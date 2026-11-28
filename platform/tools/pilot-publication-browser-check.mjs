@@ -69,6 +69,16 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   assert.equal(await evaluate('location.pathname'),'/app/publish-7','location must not be skipped');
   assert.match(await evaluate(`document.querySelector('.publish-error').textContent`),/cidade e UF|CEP válido/);
   assert.equal(await evaluate("document.activeElement === document.querySelector('.publish-error')"),true,'location validation must move focus to the error');
+  // Complete the same draft with a deliberately synthetic locality before the
+  // final submission. The prior assertion keeps the incomplete-address guard
+  // covered; without these fields the API correctly rejects the submission
+  // and the browser rehearsal would wait for a success state that can never
+  // occur.
+  await evaluate(`(() => {
+    const draft=JSON.parse(sessionStorage.getItem('fc.publishDraft'));
+    Object.assign(draft,{postalCode:'30130000',neighborhood:'Centro',city:'Belo Horizonte',state:'MG',resolvedLocation:{city:'Belo Horizonte',state:'MG',source:'synthetic-browser-check'}});
+    sessionStorage.setItem('fc.publishDraft',JSON.stringify(draft));
+  })()`);
   for(let step=1;step<=8;step++){
     await navigate('/app/publish-'+step,'[data-publish-step="'+step+'"]');
     await until(()=>evaluate(`document.querySelector('.screen-title-row .badge')?.textContent==='Rascunho nesta aba'`),'publication route initialized');
