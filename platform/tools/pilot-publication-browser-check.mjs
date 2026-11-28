@@ -162,7 +162,10 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
     assert.equal(await evaluate("document.activeElement === document.querySelector('#publication-issues a')"),true,'Tab reaches the first actionable correction');
     assert.equal(await evaluate(`sessionStorage.getItem('fc.lastListingId')`),null);
   }
-  assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).priceCents`),3790);
+  // A successful publication clears its local draft; `priceCents` is already
+  // preserved in the returned rehearsal result and asserted by the caller.
+  if(successfulPublication) assert.equal(await evaluate(`sessionStorage.getItem('fc.publishDraft')`),null);
+  else assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).priceCents`),3790);
   await navigate('/app/search','#app-search-submit');
   await until(()=>evaluate(`Boolean(document.getElementById('app-search-input'))`),'search ready');
   await evaluate(`document.querySelector('#app-search-input').focus()`);
