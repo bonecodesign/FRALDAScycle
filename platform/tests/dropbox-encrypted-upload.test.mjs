@@ -40,7 +40,7 @@ function fakeDropbox({ corruptContentHash = false, corruptReadback = false, fail
     requested.push(url);
     if (url.endsWith("/oauth2/token")) {
       assert.equal(params.body.get("grant_type"), "refresh_token");
-      assert.equal(params.body.get("client_secret"), "test-app-secret");
+      assert.equal(params.body.get("client_secret"), params.body.get("refresh_token")==="pkce-refresh-token" ? null : "test-app-secret");
       return new Response(JSON.stringify({ access_token: accessToken }), { status: 200 });
     }
     assert.equal(params.headers.Authorization, `Bearer ${accessToken}`);
@@ -262,5 +262,13 @@ test("missing Dropbox OAuth credentials are rejected before network", async () =
       fetchImpl: async () => { calls++; return new Response(null); },
     }), /PRIVATE_BACKUP_DROPBOX_AUTH_MISSING/);
     assert.equal(calls, 0);
+  }, 128);
+});
+
+test("PKCE refresh token upload does not require a stored Dropbox app secret", async () => {
+  await archiveFixture(async ({ env }) => {
+    const api = fakeDropbox();
+    const result = await uploadVerifiedArchive({ ...env, DROPBOX_APP_SECRET: "", DROPBOX_REFRESH_TOKEN: "pkce-refresh-token" }, { fetchImpl: api.fetchImpl });
+    assert.equal(result.status, "ENCRYPTED_OFFSITE_UPLOAD_COMPLETE");
   }, 128);
 });

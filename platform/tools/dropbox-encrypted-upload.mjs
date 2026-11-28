@@ -155,17 +155,21 @@ async function apiJson(url, { method = "POST", headers = {}, body = undefined } 
 }
 
 async function dropboxAccessToken(env, fetchImpl) {
-  for (const name of ["DROPBOX_APP_KEY", "DROPBOX_APP_SECRET", "DROPBOX_REFRESH_TOKEN"]) {
+  for (const name of ["DROPBOX_APP_KEY", "DROPBOX_REFRESH_TOKEN"]) {
     if (!required(env[name])) throw failure("DROPBOX_AUTH_MISSING");
   }
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: env.DROPBOX_REFRESH_TOKEN,
+    client_id: env.DROPBOX_APP_KEY,
+  });
+  // PKCE clients do not retain an app secret. Keep the legacy confidential
+  // client path when a secret is deliberately provisioned, but never require
+  // it for the App Folder OAuth bootstrap.
+  if (required(env.DROPBOX_APP_SECRET)) body.set("client_secret", env.DROPBOX_APP_SECRET);
   const tokenResponse = await apiJson("https://api.dropboxapi.com/oauth2/token", {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: env.DROPBOX_REFRESH_TOKEN,
-      client_id: env.DROPBOX_APP_KEY,
-      client_secret: env.DROPBOX_APP_SECRET,
-    }),
+    body,
   }, fetchImpl);
   if (!required(tokenResponse.access_token)) throw failure("DROPBOX_AUTH_FAILED");
   return tokenResponse.access_token;
