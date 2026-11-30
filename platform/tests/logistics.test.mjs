@@ -19,11 +19,12 @@ test("logistics creates only partner delivery and rejects retired pilot modes", 
       return { id: shipmentId, transaction_id: transactionId, mode: input.mode, insured: input.insured, status: "provider_pending" };
     },
     async attachProvider(input) {
-      return { id: input.shipmentId, transaction_id: transactionId, mode: "partner", insured: true, status: input.status, estimated_delivery_at: input.estimatedDeliveryAt };
+      return { id: input.shipmentId, transaction_id: transactionId, mode: "partner", insured: false, status: input.status, estimated_delivery_at: input.estimatedDeliveryAt };
     },
   };
+  let providerCalls=0;
   const provider = {
-    async createShipment() { return { providerReference: "remote-1", status: "assigned", estimatedDeliveryAt: new Date("2030-01-01") }; },
+    async createShipment(input) { providerCalls++; assert.equal(input.insured,false); return { providerReference: "remote-1", status: "assigned", estimatedDeliveryAt: new Date("2030-01-01") }; },
   };
   const service = createLogisticsService(repository, provider);
   for (const mode of ["pickup", "postal", "express"]) {
@@ -31,9 +32,16 @@ test("logistics creates only partner delivery and rejects retired pilot modes", 
       transactionId, mode, insured: false, idempotencyKey: `shipment-retired-${mode}-0001`,
     }), error => error.code === "invalid_shipment_mode");
   }
-  const partner = await service.create("buyer-1", {
+  await assert.rejects(service.create("buyer-1", {
     transactionId, mode: "partner", insured: true, idempotencyKey: "shipment-partner-0001",
+  }), error => error.code === "shipment_insurance_unavailable" && error.status === 409);
+  assert.equal(createdInputs.length,0);
+  assert.equal(providerCalls,0);
+  const partner = await service.create("buyer-1", {
+    transactionId, mode: "partner", insured: false, idempotencyKey: "shipment-partner-0001",
   });
+  assert.equal(partner.shipment.insured,false);
+  assert.equal(providerCalls,1);
   assert.equal(partner.shipment.status, "assigned");
   assert.equal(createdInputs[0].sellerId, "seller-1");
 });
