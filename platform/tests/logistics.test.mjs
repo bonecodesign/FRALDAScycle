@@ -174,8 +174,9 @@ test("logistics webhook blocks status regression and duplicate side effects", as
   const repository=createLogisticsRepository({async transaction(operation){return operation(client)},async query(){return{rows:[]}}});
   const ignored=await repository.processWebhook({id:"evt-regression",type:"shipment.assigned",providerReference:"remote-1",occurredAt:new Date(),payloadHash:Buffer.from("hash")});
   assert.deepEqual(ignored,{ignored:true,status:"in_transit"});assert.equal(calls,2);
-  let duplicateCalls=0;const duplicateRepository=createLogisticsRepository({async transaction(operation){return operation({async query(){duplicateCalls+=1;return{rows:[]}}})},async query(){return{rows:[]}}});
-  assert.deepEqual(await duplicateRepository.processWebhook({id:"same",type:"shipment.in_transit"}),{duplicate:true});assert.equal(duplicateCalls,1);
+  let duplicateCalls=0;const duplicateRepository=createLogisticsRepository({async transaction(operation){return operation({async query(sql){duplicateCalls+=1;return{rows:/SELECT payload_hash/.test(sql)?[{payload_hash:Buffer.from("hash")}]:[]}}})},async query(){return{rows:[]}}});
+  assert.deepEqual(await duplicateRepository.processWebhook({id:"same",type:"shipment.in_transit",payloadHash:Buffer.from("hash")}),{duplicate:true});assert.equal(duplicateCalls,2);
+  await assert.rejects(duplicateRepository.processWebhook({id:"same",type:"shipment.delivered",payloadHash:Buffer.from("different")}),error=>error.code==="logistics_webhook_event_conflict"&&error.status===409);assert.equal(duplicateCalls,4);
 });
 
 test("signed logistics webhook endpoint requires provider verification", async (context) => {

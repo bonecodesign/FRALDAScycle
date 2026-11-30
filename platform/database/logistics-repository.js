@@ -128,12 +128,21 @@ export function createLogisticsRepository(database,{pilotBh=null}={}) {
            VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING RETURNING id`,
           [event.id,event.type,event.providerReference,event.occurredAt,event.payloadHash],
         );
-        if(!inserted.rows[0])return {duplicate:true};
+        if(!inserted.rows[0]){
+          const prior=(await client.query('SELECT payload_hash FROM logistics_webhook_events WHERE id=$1',[event.id])).rows[0];
+          if(!prior||!Buffer.isBuffer(prior.payload_hash)||!Buffer.isBuffer(event.payloadHash)||!prior.payload_hash.equals(event.payloadHash)){
+            throw conflict('logistics_webhook_event_conflict','Identificador de evento logístico já utilizado com conteúdo diferente.');
+          }
+          return {duplicate:true};
+        }
         const found=await client.query(
           "SELECT id,transaction_id,status FROM shipments WHERE provider_reference=$1 FOR UPDATE",
           [event.providerReference],
         );
-        const shipment=found.rows[0];if(!shipment)return {missing:true};
+        const shipment=found.rows[0];
+        // Roll back the event insert if the provider reference is not linked yet.
+        // The same delivery event must remain retryable after attachment.
+        if(!shipment)throw Object.assign(new Error('Entrega não encontrada.'),{code:'shipment_not_found',status:404});
         const next={
           "shipment.assigned":"assigned","shipment.picked_up":"picked_up",
           "shipment.in_transit":"in_transit","shipment.delivered":"delivered",
