@@ -311,10 +311,16 @@ test('FC-309 joins authenticated HTTP creation, independent review, search, rese
       await assert.rejects(logisticsEvents.processWebhook(earlyEvent),error=>error.code==='shipment_not_found'&&error.status===404);
       const eventCount=async()=> (await database.query('SELECT count(*)::int AS n FROM logistics_webhook_events WHERE id=$1',[earlyEvent.id])).rows[0].n;
       assert.equal(await eventCount(),0,'unlinked event must not consume its id');
+      const unavailableInsurance=await post('/v1/shipments','buyer',{...shipmentInput,insured:true});
+      assert.equal(unavailableInsurance.status,409);
+      assert.equal(logisticsCalls,0);
+      assert.equal((await database.query('SELECT count(*)::int AS n FROM shipments WHERE transaction_id=$1',[transactionId])).rows[0].n,0);
       const shipmentResponse=await post('/v1/shipments','buyer',shipmentInput);
       const shipmentBody=await shipmentResponse.json();
       assert.equal(shipmentResponse.status,201,JSON.stringify(shipmentBody));
+      assert.equal(shipmentBody.shipment.insured,false);
       assert.equal(shipmentBody.shipment.freightChargeAvailable,false);
+      console.log('FC-448: unavailable insurance rejected before shipment creation or provider call; normal uninsured shipment proceeds.');
       assert.equal(shipmentBody.shipment.freightCents,null);
       const shipmentPath='/v1/shipments/'+shipmentBody.shipment.id;
       assert.deepEqual(await logisticsEvents.processWebhook(earlyEvent),{duplicate:false,status:'assigned'});
