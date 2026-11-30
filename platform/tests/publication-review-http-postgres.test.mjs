@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createHmac} from 'node:crypto';
+import {createHash,createHmac} from 'node:crypto';
 import {createPaymentProvider} from '../apps/api/payment-provider.js';
 import {createPaymentService} from '../apps/api/payment-service.js';
 import {createPaymentRepository} from '../database/payment-repository.js';
@@ -301,12 +301,32 @@ test('FC-309 joins authenticated HTTP creation, independent review, search, rese
       console.log('FC-431: HTTP publication, reservation, synthetic payment, signed confirmation and protected chat access on the same purchase; no real provider.');
       // FC-432: the same confirmed transaction, without inserting paid fixtures.
       // Delivery, proof and addresses are synthetic; no freight charge is enabled.
+      // FC-446: a provider callback can precede attachment of its reference.
+      // Reuse this same PostgreSQL purchase instead of building another fixture.
+      const logisticsEvents=createLogisticsRepository(database);
+      const earlyEvent={id:'fc446-early-assignment',type:'shipment.assigned',
+        providerReference:'fc432-synthetic-delivery',occurredAt:new Date(),
+        latitude:null,longitude:null,description:'Atribuição sintética.',
+        payloadHash:createHash('sha256').update('fc446-synthetic-assigned').digest()};
+      await assert.rejects(logisticsEvents.processWebhook(earlyEvent),error=>error.code==='shipment_not_found'&&error.status===404);
+      const eventCount=async()=> (await database.query('SELECT count(*)::int AS n FROM logistics_webhook_events WHERE id=$1',[earlyEvent.id])).rows[0].n;
+      assert.equal(await eventCount(),0,'unlinked event must not consume its id');
       const shipmentResponse=await post('/v1/shipments','buyer',shipmentInput);
       const shipmentBody=await shipmentResponse.json();
       assert.equal(shipmentResponse.status,201,JSON.stringify(shipmentBody));
       assert.equal(shipmentBody.shipment.freightChargeAvailable,false);
       assert.equal(shipmentBody.shipment.freightCents,null);
       const shipmentPath='/v1/shipments/'+shipmentBody.shipment.id;
+      assert.deepEqual(await logisticsEvents.processWebhook(earlyEvent),{duplicate:false,status:'assigned'});
+      assert.equal(await eventCount(),1);
+      assert.deepEqual(await logisticsEvents.processWebhook(earlyEvent),{duplicate:true});
+      await assert.rejects(logisticsEvents.processWebhook({...earlyEvent,type:'shipment.cancelled',
+        payloadHash:createHash('sha256').update('fc446-synthetic-cancelled').digest()}),
+        error=>error.code==='logistics_webhook_event_conflict'&&error.status===409);
+      assert.equal(await eventCount(),1);
+      assert.equal((await database.query("SELECT status FROM shipments WHERE id=$1",[shipmentBody.shipment.id])).rows[0].status,'assigned');
+      assert.equal((await database.query("SELECT count(*)::int AS n FROM audit_events WHERE entity_id=$1 AND action='shipment.webhook.processed'",[shipmentBody.shipment.id])).rows[0].n,1);
+      console.log('FC-446: early logistics event rolled back, retried after attachment, duplicate and altered replay handled without side effects.');
       assert.equal((await post('/v1/shipments','buyer',shipmentInput)).status,200);
       assert.equal(logisticsCalls,1);
       assert.equal((await post(shipmentPath+'/assign','outsider',{})).status,403);
