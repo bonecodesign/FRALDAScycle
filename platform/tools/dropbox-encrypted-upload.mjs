@@ -36,10 +36,14 @@ export function validateBackupSource(env) {
   const plan = createBackupPlan(env);
   const host = plan.env.PGHOST.toLowerCase().replace(/\.$/, "");
   const user = plan.env.PGUSER;
+  // FC-451: allow only the specifically reviewed dedicated backup identity.
+  // This is a syntactic target check, not proof of the role's grants.
   const direct = host === `db.${FRALDACYCLE_PROJECT_REF}.supabase.co` &&
-    user === "postgres";
-  const session = host.endsWith(".pooler.supabase.com") &&
-    user === `postgres.${FRALDACYCLE_PROJECT_REF}`;
+    (user === "postgres" || user === "fc_backup_reader");
+  const session = (host.endsWith(".pooler.supabase.com") &&
+    user === `postgres.${FRALDACYCLE_PROJECT_REF}`) ||
+    (/^aws-[0-9]+-sa-east-1\.pooler\.supabase\.com$/.test(host) &&
+    user === `fc_backup_reader.${FRALDACYCLE_PROJECT_REF}`);
   if (!direct && !session) throw failure("WRONG_PROJECT");
   if (plan.env.PGPORT !== "5432" ||
       plan.env.PGDATABASE !== "postgres" ||
