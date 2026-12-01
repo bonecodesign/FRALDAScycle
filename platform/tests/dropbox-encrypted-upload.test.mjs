@@ -272,3 +272,24 @@ test("PKCE refresh token upload does not require a stored Dropbox app secret", a
     assert.equal(result.status, "ENCRYPTED_OFFSITE_UPLOAD_COMPLETE");
   }, 128);
 });
+
+// A dedicated role must not weaken the project, transport or manual-run guards.
+test("FC-451 dedicated backup identity is restricted to the exact BR project and verified TLS", () => {
+  const base = "fc_backup_reader:synthetic";
+  const direct = `postgresql://${base}@db.urbrtnenrsjvgqjhfhdj.supabase.co:5432/postgres?sslmode=verify-full`;
+  const session = "postgresql://fc_backup_reader.urbrtnenrsjvgqjhfhdj:synthetic@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full";
+  assert.equal(validateBackupSource(configured({ DATABASE_URL: direct })).connectionMode, "direct");
+  assert.equal(validateBackupSource(configured({ DATABASE_URL: session })).connectionMode, "session-pooler");
+  for (const invalid of [
+    direct.replace("fc_backup_reader", "fc_other_reader"),
+    direct.replace("urbrtnenrsjvgqjhfhdj", "wrong"),
+    direct.replace("5432", "6543"),
+    direct.replace("verify-full", "require"),
+    session.replace("urbrtnenrsjvgqjhfhdj", "wrong"),
+    session.replace("sa-east-1", "us-east-1"),
+    session.replace("pooler.supabase.com", "pooler.supabase.com.invalid"),
+    session.replace("/postgres?", "/anotherdb?"),
+    session.replace("fc_backup_reader", "fc_other_reader"),
+  ]) assert.throws(() => validateBackupSource(configured({ DATABASE_URL: invalid })), /PRIVATE_BACKUP_|verify-full/);
+  assert.throws(() => validateBackupSource(configured({ DATABASE_URL: session, PRIVATE_BACKUP_RUNNER_APPROVED: undefined })), /PRIVATE_BACKUP_NOT_AUTHORIZED/);
+});
