@@ -28,12 +28,28 @@ try{
       try{await database.readiness();ready=true;break}catch{await new Promise(resolve=>setTimeout(resolve,500))}
     }
     if(!ready)throw new Error('O PostgreSQL temporário não ficou disponível.');
+    // Keep fixed-ID test fixtures in separate databases of this same
+    // disposable local container, not in the shared listing test database.
+    await database.query('CREATE DATABASE fc_delivery_quote_test');
+    await database.query('CREATE DATABASE fc_donation_pickup_test');
   }finally{await database.close()}
   console.log('Validando migrações, publicação, MFA e recuperação concorrentes em PostgreSQL temporário.');
   const result=await execute(process.execPath,['--test','--test-concurrency=1','tests/listing-creation-postgres.test.mjs','tests/admin-mfa-postgres.test.mjs','tests/password-recovery-postgres.test.mjs','tests/notification-token-postgres.test.mjs','tests/account-verification-postgres.test.mjs','tests/chat-payment-postgres.test.mjs','tests/monthly-pricing-postgres.test.mjs','tests/pilot-bh-http-postgres.test.mjs'],{
     cwd:root,env:{...process.env,FC_LISTING_TEST_DATABASE_URL:databaseUrl},timeout:90000,maxBuffer:1024*1024,
   });
   process.stdout.write(result.stdout);
+  for(const [name,file] of [
+    ['fc_delivery_quote_test','tests/delivery-quote-http-postgres.test.mjs'],
+    ['fc_donation_pickup_test','tests/donation-institutional-pickup-postgres.test.mjs'],
+  ]){
+    const isolatedUrl=new URL(databaseUrl);
+    isolatedUrl.pathname='/'+name;
+    const validation=await execute(process.execPath,['--test','--test-concurrency=1',file],{
+      cwd:root,env:{...process.env,FC_LISTING_TEST_DATABASE_URL:isolatedUrl.href},timeout:150000,maxBuffer:1024*1024,
+    });
+    process.stdout.write(validation.stdout);
+    if(!/^# skipped 0\s*$/m.test(validation.stdout))throw new Error('Validação PostgreSQL isolada não comprovada.');
+  }
 }catch(error){
   // Child-process arguments may contain the temporary database password.
   if(error.stdout)process.stdout.write(error.stdout);
