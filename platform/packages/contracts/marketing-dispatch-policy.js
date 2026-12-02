@@ -53,28 +53,37 @@ function invalidMetadata() {
   error.code = "invalid_marketing_delivery";
   throw error;
 }
-function assertNoChildProfileData(value, path = "payload", ancestors = new WeakSet(), depth = 0) {
-  if (value == null || typeof value !== "object") return;
-  // External JSON payloads must not contain cycles, class instances (e.g.
-  // Date or Map) or unbounded nesting which bypass object-key inspection.
-  if (depth > 32 || ancestors.has(value) ||
-      (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype &&
-        Object.getPrototypeOf(value) !== null)) invalidMetadata();
+// Validate and copy in one traversal; callers cannot mutate the validated
+// JSON or execute getters/serialization hooks during subsequent delivery.
+function snapshotMetadata(value, path = "payload", ancestors = new WeakSet(), depth = 0) {
+  if (depth > 32) invalidMetadata();
+  if (value === null || typeof value === "string" || typeof value === "boolean" ||
+      (typeof value === "number" && Number.isFinite(value))) return value;
+  if (typeof value !== "object" || ancestors.has(value)) invalidMetadata();
+  const array = Array.isArray(value);
+  const prototype = Object.getPrototypeOf(value);
+  if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) invalidMetadata();
   ancestors.add(value);
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => assertNoChildProfileData(item, `${path}[${index}]`, ancestors, depth + 1));
-  } else {
-    for (const [key, nested] of Object.entries(value)) {
-      if (CHILD_PROFILE_KEYS.has(normalizedKey(key))) {
-        const error = new Error("child_profile_data_forbidden_in_marketing_delivery");
-        error.code = "child_profile_data_forbidden_in_marketing_delivery";
-        error.path = `${path}.${key}`;
-        throw error;
-      }
-      assertNoChildProfileData(nested, `${path}.${key}`, ancestors, depth + 1);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const keys = Reflect.ownKeys(descriptors);
+  const copy = array ? [] : {};
+  if (array && (keys.length !== descriptors.length.value + 1 ||
+      keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= descriptors.length.value)))) invalidMetadata();
+  for (const key of keys) {
+    if (array && key === "length") continue;
+    const descriptor = descriptors[key];
+    if (typeof key !== "string" || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) invalidMetadata();
+    if (CHILD_PROFILE_KEYS.has(normalizedKey(key))) {
+      const error = new Error("child_profile_data_forbidden_in_marketing_delivery");
+      error.code = "child_profile_data_forbidden_in_marketing_delivery";
+      error.path = `${path}.${key}`;
+      throw error;
     }
+    const nested = snapshotMetadata(descriptor.value, array ? `${path}[${key}]` : `${path}.${key}`, ancestors, depth + 1);
+    Object.defineProperty(copy, key, { value: nested, enumerable: true, writable: false, configurable: false });
   }
   ancestors.delete(value);
+  return Object.freeze(copy);
 }
 
 export function internalFamilyMarketingEligibility({ consent, ageBands }) {
@@ -103,9 +112,9 @@ export function externalMarketingDeliveryPayload({ consent, campaignId, channel,
     error.code = "invalid_marketing_delivery";
     throw error;
   }
-  assertNoChildProfileData(metadata);
+  const validatedMetadata = snapshotMetadata(metadata);
   return Object.freeze({
     campaignId: String(campaignId), channel, recipient: recipient.trim(),
-    templateId: String(templateId), metadata: Object.freeze({ ...metadata }),
+    templateId: String(templateId), metadata: validatedMetadata,
   });
 }
