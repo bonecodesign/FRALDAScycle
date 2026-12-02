@@ -11,8 +11,8 @@ function fixture(){
  const calls=[],button={disabled:false,addEventListener(_,fn){handler=fn;}},output={rows:[],replaceChildren(){this.rows=[];},append(p){this.rows.push(p.textContent);}},feedback={textContent:''};
  const document={getElementById:id=>id==='donation-address'?output:button,createElement:()=>({textContent:''})};
  const apiRequest=path=>new Promise((resolve,reject)=>calls.push({path,resolve,reject}));
- const setup=new Function('document','apiRequest','feedback',"let selected={shipment_id:'synthetic-a'},selectionEpoch=0;\n"+snippet+"\nreturn {select(shipment){selectionEpoch++;selected=shipment?{shipment_id:shipment}:null;button.disabled=!shipment;output.replaceChildren();feedback.textContent='';}};");
- const view=setup(document,apiRequest,feedback);
+ const setup=new Function('document','apiRequest','feedback','button','output',"let selected={shipment_id:'synthetic-a'},selectionEpoch=0;\n"+snippet+"\nreturn {select(shipment){selectionEpoch++;selected=shipment?{shipment_id:shipment}:null;button.disabled=!shipment;output.replaceChildren();feedback.textContent='';}};");
+ const view=setup(document,apiRequest,feedback,button,output);
  return {button,output,feedback,calls,select:view.select,read:()=>handler({currentTarget:button})};
 }
 const result=name=>({items:[{address_snapshot:{street:name}}]});
