@@ -21,7 +21,7 @@ export function deliverySplit(freightCents) {
   return {
     freightCents,
     platformCents,
-    customerTotalCents: freightCents + platformCents,
+    customerTotalCents: cents(freightCents + platformCents),
     courierCents: freightCents,
   };
 }
@@ -31,7 +31,7 @@ export function externalPartnerDeliveryCharge(partnerServiceCents) {
   return {
     partnerServiceCents,
     platformCents,
-    customerTotalCents: partnerServiceCents + platformCents,
+    customerTotalCents: cents(partnerServiceCents + platformCents),
     partnerCents: partnerServiceCents,
   };
 }
