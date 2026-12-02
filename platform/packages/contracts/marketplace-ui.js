@@ -74,21 +74,25 @@ export async function renderSiteSearch() {
   if (kindFilter && ['sale', 'exchange', 'donation'].includes(requestedKind)) kindFilter.value = requestedKind;
   if (categoryFilter && ['infant', 'swim'].includes(requested.get('category'))) categoryFilter.value = requested.get('category');
   if (sizeFilter && [...sizeFilter.options].some((option) => option.value === requested.get('size'))) sizeFilter.value = requested.get('size');
-  let timer;
+  let timer, generation = 0;
   async function refresh() {
+    clearTimeout(timer);
+    const request = ++generation;
     try {
       const { items, markup } = await loadLiveSearch({
         surface: "site", query: input.value.trim(), kind: kindFilter?.value ?? '',
         category: categoryFilter?.value ?? '', size: sizeFilter?.value ?? '',
       });
+      if (request !== generation) return;
       grid.innerHTML = items.length ? markup : '<div class="ui-state empty-state"><div class="state-icon">⌕</div><h2>Nenhum anúncio encontrado</h2><p>Tente outro termo de busca.</p></div>';
       document.documentElement.dataset.marketplaceState = items.length ? "live" : "empty";
     } catch (error) {
+      if (request !== generation) return;
       document.documentElement.dataset.marketplaceState = error instanceof ApiError && error.code === "network_error" ? "fallback" : "error";
       grid.innerHTML = '<div class="ui-state error-state"><h2>Não foi possível consultar o marketplace</h2><p>Tente novamente em instantes.</p></div>';
     }
   }
-  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 250); });
+  input.addEventListener("input", () => { generation += 1; clearTimeout(timer); timer = setTimeout(refresh, 250); });
   kindFilter?.addEventListener('change', refresh);
   categoryFilter?.addEventListener('change', refresh);
   sizeFilter?.addEventListener('change', refresh);
