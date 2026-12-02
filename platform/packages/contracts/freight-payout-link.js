@@ -48,8 +48,13 @@ export function prepareFreightLinkedPayout(row, kind) {
     || !Number.isSafeInteger(fee) || !Number.isSafeInteger(total)) {
     blockers.push("freight_plan_amount_invalid");
   } else {
-    const computed = externalPartnerDeliveryCharge(base);
-    if (computed.platformCents !== fee || computed.customerTotalCents !== total) {
+    try {
+      const computed = externalPartnerDeliveryCharge(base);
+      if (computed.platformCents !== fee || computed.customerTotalCents !== total) {
+        blockers.push("freight_plan_amount_invalid");
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
       blockers.push("freight_plan_amount_invalid");
     }
   }
