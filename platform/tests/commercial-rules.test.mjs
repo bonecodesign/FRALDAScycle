@@ -37,3 +37,25 @@ test("publication preserves entered Brazilian prices and rejects absent or ambig
   assert.equal(listingPrice({kind:"donation",priceCents:4500}), null);
   assert.equal(listingPrice({kind:"exchange",priceCents:4500}), null);
 });
+
+// The input can be a safe integer while its sum with the fee is not.
+test("freight quotes reject totals outside the safe integer range", () => {
+  const limit = BigInt(Number.MAX_SAFE_INTEGER);
+  const exactTotal = (base) => base + (base * 500n + 5000n) / 10000n;
+  let low = 0n, high = limit;
+  while (low < high) {
+    const mid = (low + high + 1n) / 2n;
+    if (exactTotal(mid) <= limit) low = mid;
+    else high = mid - 1n;
+  }
+  for (const calculate of [deliverySplit, externalPartnerDeliveryCharge]) {
+    for (const base of [0n, 1n, 10n, 2000n, low - 1n, low]) {
+      const quote = calculate(Number(base));
+      assert.equal(BigInt(quote.customerTotalCents), exactTotal(base));
+      assert.equal(BigInt(quote.platformCents) + base, BigInt(quote.customerTotalCents));
+    }
+    for (const base of [low + 1n, limit]) {
+      assert.throws(() => calculate(Number(base)), RangeError);
+    }
+  }
+});
