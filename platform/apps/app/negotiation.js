@@ -68,14 +68,16 @@ async function setupProtectedChat() {
   let retryKey=null, retryBody=null;
   form.addEventListener('submit',async event=>{
     event.preventDefault();
-    if(!chatAllowed)return;
-    const message=input.value.trim();
+    if(!chatAllowed||submit.disabled)return;
+    const draft=input.value;
+    const message=draft.trim();
     if(!message) { error.textContent='Digite uma mensagem para enviar.';return; }
     if(message!==retryBody){retryBody=message;retryKey=crypto.randomUUID();}
     error.textContent=blockedChatContent(message);submit.disabled=true;
     try {
       await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/messages`,{method:'POST',body:{body:message,idempotencyKey:retryKey}});
-      input.value='';retryKey=null;retryBody=null;error.textContent='';await reloadMessages();notify('Mensagem operacional registrada');
+      if(input.value===draft)input.value='';
+      retryKey=null;retryBody=null;error.textContent='';await reloadMessages();notify('Mensagem operacional registrada');
     } catch(problem) {error.textContent=problem.message;}
     finally {submit.disabled=false;}
   });
