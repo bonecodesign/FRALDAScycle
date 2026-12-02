@@ -13,7 +13,7 @@ class Element {
   addEventListener(k,v){this.handlers[k]=v}
 }
 const fixture={id:'listing-1',kind:'sale',status:'published',title:'Fraldas M',package_condition:'sealed',quantity:24,stock_units:3,available_units:2};
-async function harness(patch={},send=async()=>({transaction:{id:'transaction-1',status:'initiated'}})){
+async function harness(patch={},send=async()=>({transaction:{id:'transaction-1',status:'initiated',listing_id:'listing-1',item_units:2}})){
   const target=new Element('section'),calls=[],navigation=[],storage=new Map();
   const listing={...fixture,...patch};
   const context=vm.createContext({
@@ -57,7 +57,7 @@ test('FC-407: concurrent activation sends one transaction and only confirmed res
   await h.context.beginPurchase(h.listing,2,h.button,h.feedback);
   assert.equal(h.calls.length,1);assert.equal(h.navigation.length,0);
   assert.equal(h.calls[0].options.body.itemUnits,2);
-  release({transaction:{id:'transaction-1',status:'initiated'}});await pending;
+  release({transaction:{id:'transaction-1',status:'initiated',listing_id:'listing-1',item_units:2}});await pending;
   assert.deepEqual(h.navigation,['/app/payment']);assert.equal(h.storage.get('fc.activeTransactionId'),'transaction-1');
 });
 test('FC-407: rejected transaction allows retry without navigating or inventing a transaction',async()=>{

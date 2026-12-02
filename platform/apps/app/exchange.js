@@ -47,9 +47,12 @@ function show(exchange,expectedId){
 propose.addEventListener('submit',e=>{
   e.preventDefault();
   return runAction(async()=>{
+    const requestedListingId=propose.elements.requestedListingId.value.trim(),offeredListingId=propose.elements.offeredListingId.value.trim();
+    if(!requestedListingId||!offeredListingId||requestedListingId===offeredListingId)throw new Error('Selecione dois anúncios diferentes para a troca.');
+    if(!propose.elements.confirmed.checked)throw new Error('Confirme os dois anúncios desta proposta.');
     const requesterDeclaredValueCents=parsePrice(propose.elements.requesterDeclaredValue.value);
-    if(requesterDeclaredValueCents===null)throw new Error('Informe o valor declarado do seu pacote.');
-    const data=await apiRequest('/v1/exchanges',{method:'POST',body:{requestedListingId:propose.elements.requestedListingId.value.trim(),offeredListingId:propose.elements.offeredListingId.value.trim(),requesterDeclaredValueCents,confirmed:propose.elements.confirmed.checked}});
+    if(!Number.isSafeInteger(requesterDeclaredValueCents)||requesterDeclaredValueCents<=0||requesterDeclaredValueCents>100_000_000)throw new Error('Informe um valor declarado válido do seu pacote.');
+    const data=await apiRequest('/v1/exchanges',{method:'POST',body:{requestedListingId,offeredListingId,requesterDeclaredValueCents,confirmed:true}});
     show(data.exchange);
     propose.elements.confirmed.checked=false;
   });
