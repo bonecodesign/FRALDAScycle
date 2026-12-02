@@ -44,7 +44,7 @@ export function renderListingCard(item, surface) {
   if (surface === "site") {
     return `<article class="product-card" data-live-listing="${escapeHtml(item.id)}"><div class="product-image approved-product-stage"><img class="approved-product" src="/source/assets/approved/${approvedAsset(item)}" alt=""></div><div class="product-body"><span class="badge">${item.kind === "sale" ? "Venda" : item.kind === "exchange" ? "Troca" : "Doação"}</span>${condition}${status}<h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.size ?? "Tamanho não informado")} · ${Number(item.quantity)} unidades${proximity}</p><div class="price">${money(item.price_cents, item.kind)}</div><a class="button secondary block small" href="${href}">Ver detalhes</a></div></article>`;
   }
-  return `<a class="phone-card" data-live-listing="${escapeHtml(item.id)}" href="${href}"><img class="phone-thumb" src="/source/assets/approved/${approvedAsset(item)}" alt=""><div><span class="result-deal">${item.kind === "sale" ? "Venda" : item.kind === "exchange" ? "Troca" : "Doação"}</span> ${condition} ${status}<h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.size ?? "Tamanho não informado")} · ${Number(item.quantity)} unidades${proximity}</p><strong>${money(item.price_cents, item.kind)}</strong></div><button class="favorite" type="button" data-live-favorite="${escapeHtml(item.id)}" aria-label="Favoritar">♡</button></a>`;
+  return `<a class="phone-card" data-live-listing="${escapeHtml(item.id)}" href="${href}"><img class="phone-thumb" src="/source/assets/approved/${approvedAsset(item)}" alt=""><div><span class="result-deal">${item.kind === "sale" ? "Venda" : item.kind === "exchange" ? "Troca" : "Doação"}</span> ${condition} ${status}<h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.size ?? "Tamanho não informado")} · ${Number(item.quantity)} unidades${proximity}</p><strong>${money(item.price_cents, item.kind)}</strong></div><button class="favorite" type="button" data-live-favorite="${escapeHtml(item.id)}" aria-label="Favoritar" aria-pressed="false">♡</button></a>`;
 }
 
 export async function loadLiveSearch({ surface, query = "", kind = "", size = "", category = "", latitude = null, longitude = null, radiusKm = null }) {
@@ -169,13 +169,18 @@ export function bindFavoriteButtons(root = document) {
   root.querySelectorAll("[data-live-favorite]").forEach((button) => button.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
+    if (button.disabled) return;
     const saved = !button.classList.contains("active");
+    button.disabled = true;
     try {
       await setFavorite(button.dataset.liveFavorite, saved);
       button.classList.toggle("active", saved);
+      button.setAttribute("aria-pressed", String(saved));
       button.textContent = saved ? "♥" : "♡";
     } catch (error) {
       if (error.status === 401) location.pathname = "/app/login";
+    } finally {
+      button.disabled = false;
     }
   }));
 }
@@ -191,7 +196,7 @@ export async function renderFavorites({ surface }) {
     target.querySelectorAll("[data-live-listing]").forEach((card) => {
       const id = card.dataset.liveListing;
       const button = card.querySelector(".favorite");
-      if (button) { button.dataset.liveFavorite = id; button.classList.add("active"); button.textContent = "♥"; }
+      if (button) { button.dataset.liveFavorite = id; button.classList.add("active"); button.setAttribute("aria-pressed", "true"); button.textContent = "♥"; }
     });
     bindFavoriteButtons(target);
   } catch (error) {
