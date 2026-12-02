@@ -50,3 +50,14 @@ test('FC-408: failed request releases guard and preserves already disabled contr
   assert.equal(h.refuse.disabled,true);assert.equal(h.load.disabled,false);assert.equal(h.status.attributes['aria-busy'],'false');
   await h.load.handlers.click();assert.equal(h.calls.length,2);
 });
+
+test('FC-481: empty, identical or unconfirmed proposals stop before API call',async()=>{
+  for(const kind of ['empty','same','unconfirmed']){
+    const h=harness(()=>Promise.resolve(response()));
+    if(kind==='empty')h.propose.elements.offeredListingId.value='';
+    if(kind==='same')h.propose.elements.requestedListingId.value=h.propose.elements.offeredListingId.value;
+    if(kind==='unconfirmed')h.propose.elements.confirmed.checked=false;
+    await h.propose.handlers.submit(evt);
+    assert.equal(h.calls.length,0);assert.match(h.status.textContent,/Selecione dois anúncios diferentes|Confirme os dois anúncios/);assert.equal(h.submit.disabled,false);
+  }
+});
