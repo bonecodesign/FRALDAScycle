@@ -190,6 +190,13 @@ function setupAuthValidation() {
         input.value = input.value.replace(/\D/g, "").slice(0, 1);
         if (input.value && digits[index + 1]) digits[index + 1].focus();
       });
+      input.addEventListener("paste", event => {
+        const pasted = event.clipboardData?.getData("text/plain").trim() ?? "";
+        if (!/^[0-9]{6}$/.test(pasted) || digits.length !== 6) return;
+        event.preventDefault();
+        digits.forEach((field, position) => { field.value = pasted[position]; });
+        digits[5].focus();
+      });
       input.addEventListener("keydown", event => {
         if (event.key === "Backspace" && !input.value && digits[index - 1]) digits[index - 1].focus();
       });
