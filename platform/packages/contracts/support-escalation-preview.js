@@ -17,10 +17,14 @@ export function previewSupportEscalation({tickets=[],duties=[],coordinators=[],o
   const ap=priorityOrder[a?.priority]??99,bp=priorityOrder[b?.priority]??99;
   return ap-bp||String(a?.first_response_due_at??'').localeCompare(String(b?.first_response_due_at??''))||String(a?.id??'').localeCompare(String(b?.id??''));
  });
+ const seenTickets=new Set();
  const routes=sorted.map(ticket=>{
   if(!idOf(ticket?.id)||!Object.hasOwn(priorityOrder,ticket?.priority)||
     ticket?.first_response_at!=null||ticket?.status==='resolved'||
     !Number.isFinite(Date.parse(ticket?.first_response_due_at??'')))fail('Preview requires only classified, overdue, unanswered tickets');
+  const ticketKey=ticket.id.toLowerCase();
+  if(seenTickets.has(ticketKey))fail('Duplicate ticket in escalation preview');
+  seenTickets.add(ticketKey);
   const required=ticket.priority==='critical'?['primary','substitute','level4','level5']:['primary','substitute'];
   const candidates={
    primary:dutyTargets.get('primary')?[dutyTargets.get('primary')]:[],
@@ -42,7 +46,7 @@ export function previewSupportEscalation({tickets=[],duties=[],coordinators=[],o
  const confirmedCritical=criticalOverdue==null?visibleCritical:criticalOverdue;
  if(!Number.isSafeInteger(confirmedTotal)||!Number.isSafeInteger(confirmedCritical)||
     confirmedTotal<routes.length||confirmedCritical<visibleCritical||confirmedCritical>confirmedTotal||
-    (confirmedTotal===0&&routes.length!==0))fail('Invalid aggregate overdue counts');
+    confirmedCritical-visibleCritical>confirmedTotal-routes.length)fail('Invalid aggregate overdue counts');
  const incompleteRouting=routes.some(x=>x.priority==='critical'&&x.missing.length>0);
  return {
   routes,overdueTotal:confirmedTotal,criticalOverdue:confirmedCritical,
