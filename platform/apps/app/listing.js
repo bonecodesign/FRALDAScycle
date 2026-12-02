@@ -30,7 +30,10 @@ async function beginPurchase(listing, itemUnits, button, feedback) {
   feedback.textContent = '';
   try {
     const result = await apiRequest(`/v1/listings/${encodeURIComponent(listing.id)}/transactions`, { method: 'POST', body: { itemUnits } });
-    if (!result.transaction?.id || result.transaction.status !== 'initiated') throw new Error('A operação não foi confirmada. Tente carregar o anúncio novamente.');
+    const transaction = result?.transaction;
+    if (typeof transaction?.id !== 'string' || !transaction.id.trim() ||
+        transaction.status !== 'initiated' || transaction.listing_id !== listing.id ||
+        transaction.item_units !== itemUnits) throw new Error('A operação não foi confirmada. Tente carregar o anúncio novamente.');
     sessionStorage.setItem('fc.activeTransactionId', result.transaction.id);
     sessionStorage.removeItem('fc.paymentIntentId');
     window.location.assign('/app/payment');
