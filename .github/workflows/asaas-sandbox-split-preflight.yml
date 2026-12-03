@@ -1,0 +1,31 @@
+name: Asaas Sandbox — diagnóstico de comissões e split
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Consultar a cobrança fictícia FC501 e inventário de subcontas, sem escrita'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_SPLIT_SANDBOX
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc492
+  cancel-in-progress: false
+jobs:
+  inspect-split:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate synthetic commission fixtures
+        run: node --test platform/tests/fc512-asaas-sandbox-split-preflight.test.mjs
+      - name: Inspect existing synthetic payment and subaccount availability
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+        run: node platform/tools/asaas-sandbox-split-preflight.mjs
