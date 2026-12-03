@@ -87,7 +87,9 @@ export async function runSandboxPremium({apiKey,fetchImpl=fetch,mode='read',now=
   checkPayment(after,p?.id,id);
   const final=await request('GET','/payments/'+after.id);checkPayment(final,after.id,id);
   if(!paid(final))fail('first_payment_not_confirmed');
-  return {ok:true,stage:'reconciliation',code:'sandbox_premium_payment_and_cancellation_observed',amountCents:1490,providerStatus:final.status,cycle:'MONTHLY',maxPayments:1,subscriptionDeleted:true,createdInRun,cancelledInRun,benefitsActivated:false,financialTransitionAllowed:false};
+  // State observed only after cancellation cannot prove preservation across cancellation.
+  if(cancelledInRun&&!confirmed)fail('first_payment_not_confirmed');
+  return {ok:true,stage:'reconciliation',code:'sandbox_premium_payment_and_cancellation_observed',amountCents:1490,providerStatus:final.status,cycle:'MONTHLY',maxPayments:1,subscriptionDeleted:true,createdInRun,cancelledInRun,paymentPreservedAcrossCancellation:cancelledInRun&&confirmed,benefitsActivated:false,financialTransitionAllowed:false};
  }catch(e){
   const allowed=/^(invalid_mode|request_outcome_unknown|invalid_response|http_[0-9]{1,3}|ambiguous_reference|customer_mismatch|subscription_mismatch|payment_mismatch|subscription_not_found_readonly|owner_contact_unavailable|invalid_card_token|subscription_already_exists|cancellation_unproven|recurrence_not_closed|paid_payment_missing|first_payment_not_confirmed)$/;
   return {ok:false,stage,code:allowed.test(e?.message??'')?e.message:'unexpected_failure',createdInRun,cancelledInRun,subscriptionLocated,benefitsActivated:false,financialTransitionAllowed:false};

@@ -58,3 +58,14 @@ test('FC525 rejected cancellation and lost paid invoice fail closed',async()=>{
  const r=await go(fixture({afterPayment:null}));assert.equal(r.code,'paid_payment_missing');assert.equal(r.cancelledInRun,true);assert.equal(r.ok,false);
 });
 test('FC525 production key never reaches network',async()=>{const m=fixture();assert.equal((await go(m,'create','$aact_prod_FAKE')).code,'sandbox_key_required');assert.deepEqual(m.calls,[]);});
+
+test('FC525 late confirmation after cancellation cannot prove preservation',async()=>{
+ for(const mode of ['create','close'])for(const payment of [null,{...pay,status:'PENDING'}]){
+  const m=fixture({existing:mode==='close'?sub:null,payment,afterPayment:pay});const r=await go(m,mode);
+  assert.equal(r.ok,false);assert.equal(r.code,'first_payment_not_confirmed');assert.equal(r.cancelledInRun,true);assert.equal(r.financialTransitionAllowed,false);assert.equal(m.calls.filter(x=>x.method==='DELETE').length,1);
+ }
+});
+test('FC525 read-only historical state is distinct from observed preservation across cancellation',async()=>{
+ const read=await go(fixture({existing:{...sub,deleted:true}}),'read');assert.equal(read.ok,true);assert.equal(read.paymentPreservedAcrossCancellation,false);
+ const created=await go(fixture());assert.equal(created.ok,true);assert.equal(created.paymentPreservedAcrossCancellation,true);
+});
