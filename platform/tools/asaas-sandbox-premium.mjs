@@ -63,7 +63,7 @@ export async function runSandboxPremium({apiKey,fetchImpl=fetch,mode='read',now=
   let p=one(await request('GET',paymentsPath));
   let confirmed=false;
   if(p){
-   checkPayment(p,undefined,id);p=await request('GET','/payments/'+p.id);checkPayment(p,undefined,id);
+   checkPayment(p,undefined,id);const paymentId=p.id;p=await request('GET','/payments/'+paymentId);checkPayment(p,paymentId,id);
    confirmed=!!paid(p);
   }
   // An existing active subscription is never removed in read/create mode.

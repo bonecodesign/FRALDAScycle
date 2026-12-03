@@ -6,7 +6,7 @@ const c={id:'cus_fixture',name:'FraldaCycle Cliente Teste',cpfCnpj:'99991111140'
 const sub={id:'sub_fixture',customer:c.id,billingType:'CREDIT_CARD',value:14.9,cycle:'MONTHLY',maxPayments:1,deleted:false,externalReference:'fraldacycle-fc525-synthetic-premium-v1',description:'FraldaCycle FC525 Premium ficticio exclusivo Sandbox'};
 const pay={id:'pay_fixture',customer:c.id,subscription:sub.id,billingType:'CREDIT_CARD',value:14.9,status:'CONFIRMED'};
 const now=new Date('2026-12-04T01:00:00Z');
-function fixture({existing=null,customer=c,payment=pay,afterPayment=payment,created=sub,denyCancel=false,timeout=false,duplicate=false}={}){
+function fixture({existing=null,customer=c,payment=pay,afterPayment=payment,beforeReadback=payment,created=sub,denyCancel=false,timeout=false,duplicate=false}={}){
  let s=existing,lists=0;const calls=[];
  const reply=(v,status=200)=>new Response(JSON.stringify(v),{status});
  return {calls,fetchImpl:async(url,o)=>{
@@ -19,7 +19,7 @@ function fixture({existing=null,customer=c,payment=pay,afterPayment=payment,crea
   if(path==='/creditCard/tokenizeCreditCard'){assert.equal(o.method,'POST');assert.equal(body.creditCard.number,'4444444444444444');return reply({creditCardToken:token});}
   if(path==='/subscriptions/'&&o.method==='POST'){assert.equal(body.creditCardToken,token);assert.equal(body.creditCard,undefined);assert.equal(body.maxPayments,1);assert.equal(body.cycle,'MONTHLY');assert.equal(body.value,14.9);assert.equal(body.customer,c.id);assert.equal(body.nextDueDate,'2026-12-03');assert.equal(body.externalReference,sub.externalReference);if(timeout)throw Error(key);s=created;return reply(s);}
   if(path==='/payments'){assert.equal(u.searchParams.get('subscription'),sub.id);const p=s?.deleted?afterPayment:payment;return reply({data:p?[p]:[],hasMore:false});}
-  if(path==='/payments/pay_fixture')return reply(s?.deleted?afterPayment:payment);
+  if(path==='/payments/pay_fixture')return reply(s?.deleted?afterPayment:beforeReadback);
   if(path==='/subscriptions/sub_fixture'&&o.method==='DELETE'){if(denyCancel)return reply({secret:key},403);s={...s,deleted:true};return reply({id:sub.id,deleted:true});}
   throw Error('unexpected');
  }};
@@ -51,6 +51,7 @@ test('FC525 no paid first charge cannot prove Premium even if recurrence safely 
 });
 test('FC525 wrong invoice cannot be treated as paid or canceled implicitly',async()=>{
  for(const payment of [{...pay,value:15},{...pay,subscription:'sub_other'},{...pay,refunds:[{}]}]){const m=fixture({existing:sub,payment});assert.equal((await go(m,'close')).code,'payment_mismatch');assert.ok(m.calls.every(x=>x.method==='GET'));}
+ const m=fixture({existing:sub,beforeReadback:{...pay,id:'pay_other'}});assert.equal((await go(m,'close')).code,'payment_mismatch');assert.ok(m.calls.every(x=>x.method==='GET'));
 });
 test('FC525 rejected cancellation and lost paid invoice fail closed',async()=>{
  const m=fixture({denyCancel:true});assert.equal((await go(m)).code,'http_403');assert.equal(m.calls.filter(x=>x.method==='DELETE').length,1);
