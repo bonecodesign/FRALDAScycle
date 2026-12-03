@@ -1,0 +1,12 @@
+# FC-501 — recuperar estorno FC498 com saldo fictício
+FC500: run 47013395078 attempt 1, job 143936711963, refund_request HTTP400. Causa não confirmada; tarifa pode tornar saldo insuficiente. Titular autorizou em 02/12/2026 crédito adicional de R$100 exclusivamente Sandbox, somente se necessário, e recuperação do estorno R$20.
+
+Reutiliza contrato, referência, cliente e proteções FC498. Primeiro confere cobrança original e histórico. Se já estornada integralmente, apenas comprova; pendência própria pode ser confirmada sob autorização de escrita, sem crédito novo. Se RECEIVED sem estorno, GET /finance/balance e validação em centavos. Se saldo >= R$20, não repetir POST cujo HTTP400 não foi explicado; diagnosticar. Se saldo < R$20, somente em execução autorizada, buscar referência FC501 única; se qualquer registro já existir, parar para investigação. Criar no máximo uma cobrança Pix R$100 no cliente sintético já verificado com notificações desabilitadas, sem split, confirmar exclusivamente Sandbox, exigir RECEIVED e saldo aumentado e suficiente, conferir novamente original, e então solicitar estorno FC498 uma vez. Não alterar valor original nem transferir valores. Se falhar, não repetir automaticamente, nem criar outra cobrança. Reexecução da mesma run somente leitura; CONSULTAR_SALDO_FICTICIO sem POST. Não expõe saldo exato ou dados de conta no log; apenas flags de suficiência e valor fixo creditado confirmado nesta execução. Se erro após criação, referência estável impede nova criação nas futuras execuções; investigar estado antes de decidir. Não garante idempotência do provedor nem concorrência com terceiros.
+
+Workflow compartilha grupo de concorrência FC492/498, main e ator bonecodesign, confirmação explícita, aprovação obrigatória ambiente asaas-sandbox existente; chave não exposta. Nenhuma alteração de produção, hospedagem, credencial ou configuração de proteção. CI integral e integração antes de executar. Dez novos testes simulados e regressão FC498; não comprovam saldo real do Sandbox. Evidência externa final REFUNDED/DONE de R$20 e financialTransitionAllowed:false. Não promover matriz.
+
+Fontes oficiais verificadas em 02/12/2026:
+- https://docs.asaas.com/reference/recuperar-saldo-da-conta
+- https://docs.asaas.com/reference/estornar-cobranca
+- https://docs.asaas.com/docs/como-adicionar-dinheiro-para-testes
+- https://docs.asaas.com/reference/confirmar-pagamento
