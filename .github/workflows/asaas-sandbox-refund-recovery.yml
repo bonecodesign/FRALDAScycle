@@ -1,0 +1,34 @@
+name: Asaas Sandbox — recuperar estorno com saldo fictício
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'AUTORIZAR_SALDO_FICTICIO para adicionar R$100 somente se necessário e recuperar FC498; CONSULTAR_SALDO_FICTICIO para leitura'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_SALDO_FICTICIO
+          - AUTORIZAR_SALDO_FICTICIO
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc492
+  cancel-in-progress: false
+jobs:
+  sandbox-refund-recovery:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'AUTORIZAR_SALDO_FICTICIO' || inputs.confirmation == 'CONSULTAR_SALDO_FICTICIO') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: asaas-sandbox
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Validate synthetic refund and recovery fixtures without secrets
+        run: node --test platform/tests/fc498-asaas-sandbox-refund.test.mjs platform/tests/fc501-asaas-sandbox-refund-recovery.test.mjs
+      - name: Execute bounded sandbox refund recovery
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC_RECOVERY_MODE: ${{ inputs.confirmation == 'AUTORIZAR_SALDO_FICTICIO' && github.run_attempt == 1 && 'fund' || 'read' }}
+        run: node platform/tools/asaas-sandbox-refund-recovery.mjs
