@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sellerRecoveryDecision as decide} from '../tools/fc530-seller-recovery-gates.mjs';
+const base={environment:'sandbox',syntheticCustodyProven:true,parentApproved:true,nonBaasConfirmed:true,zeroRealCostConfirmed:true,syntheticIdentityApproved:true,rootMailboxAccessConfirmed:true,recoveryProcedureApproved:true,inventory:'none',creationAttempted:false,targetSecretAbsent:true,writerReady:true};
+const check=(e,next,reason)=>{const r=decide(e);assert.equal(r.next,next);if(reason)assert.equal(r.reason,reason);assert.equal(r.createAllowed,false);assert.equal(r.financialTransitionAllowed,false);};
+test('FC530 production and absent evidence are blocked',()=>{for(const e of [{},{...base,environment:'production'},null])check(e,'stop','sandbox_required');});
+test('FC530 every prerequisite must be explicitly true',()=>{for(const k of ['syntheticCustodyProven','parentApproved','nonBaasConfirmed','zeroRealCostConfirmed','syntheticIdentityApproved','rootMailboxAccessConfirmed','recoveryProcedureApproved'])check({...base,[k]:false},'stop','preflight_incomplete');});
+test('FC530 clean inventory only yields review candidate, not executable creation',()=>check(base,'review_candidate'));
+test('FC530 uncertain POST never permits duplicate even if lookup is empty',()=>{for(const creationAttempted of [true,undefined,'unknown'])check({...base,creationAttempted},'reconcile_only');});
+test('FC530 no active writer or uncertain target blocks preflight',()=>{for(const k of ['targetSecretAbsent','writerReady'])check({...base,[k]:false},'stop','custody_not_ready');});
+test('FC530 multiple or incomplete inventory blocks recovery',()=>{for(const inventory of ['multiple','unknown',undefined])check({...base,inventory},'stop','inventory_unproven');});
+test('FC530 unmatched seller must not be used',()=>check({...base,inventory:'one',identityMatches:false},'stop','seller_identity_unproven'));
+test('FC530 existing missing credential recovers only through authorized panel',()=>check({...base,inventory:'one',identityMatches:true,secretState:'absent'},'recover_via_authorized_panel'));
+test('FC530 uncertain or present secret requires verification rather than overwrite',()=>{for(const secretState of ['unknown','present_unverified','verified'])check({...base,inventory:'one',identityMatches:true,secretState},'verify_existing_only');});
+test('FC530 seller authentication and old key risk must be resolved before split review',()=>{const e={...base,inventory:'one',identityMatches:true,secretState:'verified',sellerAuthVerified:true,oldKeyRiskResolved:true};check(e,'review_split');for(const k of ['sellerAuthVerified','oldKeyRiskResolved'])check({...e,[k]:false},'verify_existing_only');});
+test('FC530 result never contains supplied identifiers or secrets',()=>{const r=decide({...base,apiKey:'synthetic_not_for_output',walletId:'private_wallet'});assert.doesNotMatch(JSON.stringify(r),/synthetic_not_for_output|private_wallet/);});
