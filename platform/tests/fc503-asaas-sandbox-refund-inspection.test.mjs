@@ -37,3 +37,33 @@ test('FC503 wrong original, duplicate reference or non-refunded payment fails cl
  for(const opts of [{p:{...payment,value:21}},{duplicate:true},{p:{...payment,status:'RECEIVED'}}])assert.equal((await go(fixture(opts))).ok,false);
 });
 test('FC503 production credential never reaches network',async()=>{const m=fixture();assert.equal((await go(m,'$aact_prod_FAKE')).ok,false);assert.deepEqual(m.calls,[]);});
+
+test('FC507 diagnostic candidate is not a documented terminal refund state',async()=>{
+ const item={...r,status:'AWAITING_CRITICAL_ACTION_AUTHORIZATION'};
+ const m=fixture({p:{...payment,status:'RECEIVED',refunds:[item]}});
+ const q=await go(m);
+ assert.equal(q.ok,false);assert.equal(q.consistent,true);assert.equal(q.rawStatusAgreement,true);
+ assert.deepEqual(q.history.items[0].statusDiagnostic,{kind:'candidate',label:'AWAITING_CRITICAL_ACTION_AUTHORIZATION'});
+ assert.equal(q.history.items[0].status,'UNKNOWN');assert.equal(q.financialTransitionAllowed,false);
+ assert.ok(m.calls.every(v=>v==='GET'));
+});
+test('FC507 noncanonical DONE is diagnostic only, never financial proof',async()=>{
+ const item={...r,status:' done '};
+ const q=await go(fixture({p:{...payment,refunds:[item]}}));
+ assert.equal(q.ok,false);
+ assert.deepEqual(q.history.items[0].statusDiagnostic,{kind:'noncanonical_candidate',label:'DONE'});
+});
+test('FC507 unknown strings never leak and unequal raw statuses cannot appear consistent',async()=>{
+ const a={...r,status:'SECRET_FIXTURE_ALPHA'},b={...r,status:'SECRET_FIXTURE_BETA'};
+ const q=await go(fixture({p:{...payment,refunds:[a]},history:[b]}));
+ assert.equal(q.ok,false);assert.equal(q.rawStatusAgreement,false);assert.equal(q.consistent,false);
+ assert.deepEqual(q.history.items[0].statusDiagnostic,{kind:'unrecognized_string',enumLike:true});
+ assert.doesNotMatch(JSON.stringify(q),/SECRET_FIXTURE|private-receipt/);
+});
+test('FC507 absent, null and non-string statuses cannot prove a refund or leak contents',async()=>{
+ for(const [value,kind] of [[undefined,'missing'],[null,'null'],[{'private':'LEAK_FIXTURE'},'non_string'],[123,'non_string']]){
+  const item={...r,status:value};const q=await go(fixture({p:{...payment,refunds:[item]}}));
+  assert.equal(q.ok,false);assert.equal(q.history.items[0].statusDiagnostic.kind,kind);
+  assert.doesNotMatch(JSON.stringify(q),/LEAK_FIXTURE/);
+ }
+});
