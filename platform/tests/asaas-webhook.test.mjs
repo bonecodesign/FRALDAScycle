@@ -22,3 +22,20 @@ test("Asaas webhook remains only a candidate until provider reconciliation", () 
     requiresReconciliation: true, financialTransitionAllowed: false,
   });
 });
+
+
+test("FC533 reversal event is only a candidate requiring reconciliation", () => {
+  const r = classifyAsaasWebhook({ id: "evt-fixture", event: "PAYMENT_AWAITING_CHARGEBACK_REVERSAL", paymentId: "pay-fixture" });
+  assert.equal(r.candidate, "payment_chargeback_reversal_pending_candidate");
+  assert.equal(r.requiresReconciliation, true);
+  assert.equal(r.financialTransitionAllowed, false);
+});
+
+test("FC533 unknown and inherited event labels remain unsupported", () => {
+  for (const event of ["constructor", "toString", "__proto__", "payment_received", " PAYMENT_RECEIVED"]) {
+    const r = classifyAsaasWebhook({ id: "evt-fixture", event, paymentId: "pay-fixture" });
+    assert.equal(r.candidate, "unsupported_event");
+    assert.equal(r.requiresReconciliation, true);
+    assert.equal(r.financialTransitionAllowed, false);
+  }
+});
