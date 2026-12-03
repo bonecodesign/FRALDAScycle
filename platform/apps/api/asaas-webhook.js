@@ -28,6 +28,7 @@ const EVENT_CANDIDATES = Object.freeze({
   PAYMENT_PARTIALLY_REFUNDED: "payment_refund_candidate",
   PAYMENT_CHARGEBACK_REQUESTED: "payment_chargeback_candidate",
   PAYMENT_CHARGEBACK_DISPUTE: "payment_chargeback_candidate",
+  PAYMENT_AWAITING_CHARGEBACK_REVERSAL: "payment_chargeback_reversal_pending_candidate",
 });
 
 // A classificação nunca é uma transição financeira. O chamador deve consultar
@@ -38,7 +39,8 @@ export function classifyAsaasWebhook(event) {
   return Object.freeze({
     eventId: event.id,
     paymentId: event.paymentId,
-    candidate: EVENT_CANDIDATES[event.event] ?? "unsupported_event",
+    candidate: Object.hasOwn(EVENT_CANDIDATES, event.event)
+      ? EVENT_CANDIDATES[event.event] : "unsupported_event",
     requiresReconciliation: true,
     financialTransitionAllowed: false,
   });

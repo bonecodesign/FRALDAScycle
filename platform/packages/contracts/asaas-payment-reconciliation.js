@@ -7,6 +7,7 @@ const STATUS_CANDIDATES = Object.freeze({
   PARTIALLY_REFUNDED: "partially_refunded",
   CHARGEBACK_REQUESTED: "chargeback_pending",
   CHARGEBACK_DISPUTE: "chargeback_pending",
+  AWAITING_CHARGEBACK_REVERSAL: "chargeback_reversal_pending",
 });
 
 function cents(value) {
@@ -34,8 +35,11 @@ export function reconcileAsaasPayment({ expected, providerPayment, checkedAt = n
   if (providerPayment.reference !== expected.reference) blockers.push("reference_mismatch");
   if (providerAmountCents == null) blockers.push("provider_amount_invalid");
   else if (providerAmountCents !== expected.amountCents) blockers.push("amount_mismatch");
-  const candidateStatus = STATUS_CANDIDATES[providerPayment.status] ?? "unsupported";
+  const candidateStatus = Object.hasOwn(STATUS_CANDIDATES, providerPayment.status)
+    ? STATUS_CANDIDATES[providerPayment.status] : "unsupported";
   if (candidateStatus === "unsupported") blockers.push("provider_status_unsupported");
+  // A dispute win does not prove restored funds. Keep this state blocked.
+  if (candidateStatus === "chargeback_reversal_pending") blockers.push("chargeback_reversal_unsettled");
 
   return Object.freeze({
     provider: "asaas",

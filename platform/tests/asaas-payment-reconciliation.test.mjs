@@ -40,3 +40,22 @@ test("Asaas adverse statuses remain explicit reconciliation candidates", () => {
     assert.equal(reconcileAsaasPayment({ expected, providerPayment: { ...payment, status } }).candidateStatus, candidateStatus);
   }
 });
+
+
+test("FC533 pending chargeback reversal cannot reconcile as paid", () => {
+  const r = reconcileAsaasPayment({ expected, providerPayment: { ...payment, status: "AWAITING_CHARGEBACK_REVERSAL" } });
+  assert.equal(r.candidateStatus, "chargeback_reversal_pending");
+  assert.equal(r.matched, false);
+  assert.deepEqual(r.blockers, ["chargeback_reversal_unsettled"]);
+  assert.equal(r.financialTransitionAllowed, false);
+});
+
+test("FC533 unknown or inherited status labels are not valid provider states", () => {
+  for (const status of ["constructor", "toString", "__proto__", "received", " RECEIVED"]) {
+    const r = reconcileAsaasPayment({ expected, providerPayment: { ...payment, status } });
+    assert.equal(r.candidateStatus, "unsupported");
+    assert.equal(r.matched, false);
+    assert.deepEqual(r.blockers, ["provider_status_unsupported"]);
+    assert.equal(r.financialTransitionAllowed, false);
+  }
+});
