@@ -1,0 +1,30 @@
+name: Asaas Sandbox — cartão tokenizado fictício
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite TESTAR_CARTAO_FICTICIO (uma cobrança Sandbox de R$20; reexecução somente leitura)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc492
+  cancel-in-progress: false
+jobs:
+  test-card:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'TESTAR_CARTAO_FICTICIO' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate synthetic tokenization fixtures
+        run: node --test platform/tests/fc522-asaas-sandbox-card.test.mjs
+      - name: Tokenize and reconcile one synthetic charge
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC_CARD_MODE: create
+        run: node platform/tools/asaas-sandbox-card.mjs
