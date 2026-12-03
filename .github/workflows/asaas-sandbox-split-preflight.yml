@@ -8,6 +8,7 @@ on:
         type: choice
         options:
           - CONSULTAR_SPLIT_SANDBOX
+          - CONSULTAR_ELEGIBILIDADE_VENDEDOR
 permissions:
   contents: read
 concurrency:
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inspect-split:
-    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX' }}
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX' || inputs.confirmation == 'CONSULTAR_ELEGIBILIDADE_VENDEDOR') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: asaas-sandbox
@@ -24,8 +25,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate synthetic commission fixtures
-        run: node --test platform/tests/fc512-asaas-sandbox-split-preflight.test.mjs
+        run: node --test platform/tests/fc512-asaas-sandbox-split-preflight.test.mjs platform/tests/fc517-asaas-sandbox-seller-eligibility.test.mjs
       - name: Inspect existing synthetic payment and subaccount availability
+        if: inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX'
         env:
           ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
         run: node platform/tools/asaas-sandbox-split-preflight.mjs
+      - name: Inspect parent eligibility without exposing commercial data
+        if: inputs.confirmation == 'CONSULTAR_ELEGIBILIDADE_VENDEDOR'
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+        run: node platform/tools/asaas-sandbox-seller-eligibility.mjs
