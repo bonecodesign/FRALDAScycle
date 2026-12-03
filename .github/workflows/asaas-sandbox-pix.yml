@@ -1,0 +1,34 @@
+name: Asaas Sandbox — primeiro Pix fictício
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_PIX_FICTICIO para criar uma cobrança de teste; CONSULTAR_PIX_FICTICIO somente leitura'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_PIX_FICTICIO
+          - CONFIRMAR_PIX_FICTICIO
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc492
+  cancel-in-progress: false
+jobs:
+  sandbox-pix:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONFIRMAR_PIX_FICTICIO' || inputs.confirmation == 'CONSULTAR_PIX_FICTICIO') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Validate synthetic fixtures without secrets
+        run: node --test platform/tests/fc492-asaas-sandbox-pix.test.mjs
+      - name: Execute bounded sandbox Pix scenario
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC_PIX_MODE: ${{ inputs.confirmation == 'CONFIRMAR_PIX_FICTICIO' && github.run_attempt == 1 && 'create' || 'read' }}
+        run: node platform/tools/asaas-sandbox-pix.mjs
