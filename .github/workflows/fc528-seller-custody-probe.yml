@@ -1,0 +1,54 @@
+name: FC-528 — prova de custódia sintética
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite TESTAR_CUSTODIA_SINTETICA'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc492
+  cancel-in-progress: false
+jobs:
+  write:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.confirmation == 'TESTAR_CUSTODIA_SINTETICA' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: asaas-sandbox
+    outputs:
+      digest: ${{ steps.probe.outputs.digest }}
+      updated_at: ${{ steps.probe.outputs.updated_at }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node --test platform/tests/fc528-seller-custody-probe.test.mjs
+      - name: Write only synthetic probe
+        id: probe
+        env:
+          GH_TOKEN: ${{ secrets.FC_SELLER_CUSTODY_WRITER }}
+        run: node platform/tools/fc528-seller-custody-probe.mjs write
+  verify-and-clean:
+    needs: write
+    if: ${{ needs.write.result == 'success' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify in independent protected job
+        env:
+          FC_PROBE_VALUE: ${{ secrets.FC_SELLER_CUSTODY_PROBE }}
+          FC_PROBE_DIGEST: ${{ needs.write.outputs.digest }}
+        run: node platform/tools/fc528-seller-custody-probe.mjs verify
+      - name: Remove only verified synthetic probe
+        env:
+          GH_TOKEN: ${{ secrets.FC_SELLER_CUSTODY_WRITER }}
+          FC_PROBE_VALUE: ${{ secrets.FC_SELLER_CUSTODY_PROBE }}
+          FC_PROBE_DIGEST: ${{ needs.write.outputs.digest }}
+          FC_PROBE_UPDATED_AT: ${{ needs.write.outputs.updated_at }}
+        run: node platform/tools/fc528-seller-custody-probe.mjs cleanup
