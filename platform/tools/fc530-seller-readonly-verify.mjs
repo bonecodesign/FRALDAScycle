@@ -1,6 +1,6 @@
 const validKey=value=>typeof value==='string'&&value.length>20;
 const stop=code=>{throw Error(code);};
-export const isSafeAccount=value=>typeof value?.id==='string'&&typeof value?.name==='string';
+export const isSafeAccount=value=>typeof value?.id==='string'&&value.id.length>0;
 async function verify(key){
   if(!validKey(key))stop('seller_key_missing');
   const response=await fetch('https://api-sandbox.asaas.com/v3/myAccount',{headers:{access_token:key,'User-Agent':'FraldaCycle-FC530/1.0'}});
