@@ -41,16 +41,14 @@ jobs:
             --repo "${TARGET_REPOSITORY}" \
             --body "${probe_value}" >/dev/null
 
-          gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" \
-            --limit 100 | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null
+          gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null
 
           gh secret delete "${probe_name}" \
             --env asaas-sandbox \
             --repo "${TARGET_REPOSITORY}" \
             --yes >/dev/null
 
-          if gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" \
-            --limit 100 | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null; then
+          if gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null; then
             echo "FC530_STOP_custody_probe_cleanup_failed"
             exit 1
           fi
