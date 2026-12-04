@@ -31,8 +31,7 @@ jobs:
           cleanup() {
             gh secret delete "${probe_name}" \
               --env asaas-sandbox \
-              --repo "${TARGET_REPOSITORY}" \
-              --yes >/dev/null 2>&1 || true
+              --repo "${TARGET_REPOSITORY}" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
@@ -45,8 +44,7 @@ jobs:
 
           gh secret delete "${probe_name}" \
             --env asaas-sandbox \
-            --repo "${TARGET_REPOSITORY}" \
-            --yes >/dev/null
+            --repo "${TARGET_REPOSITORY}" >/dev/null
 
           if gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null; then
             echo "FC530_STOP_custody_probe_cleanup_failed"
