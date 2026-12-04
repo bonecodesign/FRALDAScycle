@@ -1,0 +1,58 @@
+name: FC-530 — provar custódia segura no Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite PROVAR_CUSTODIA_FC530'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-fc530-custody-writer-preflight
+  cancel-in-progress: false
+jobs:
+  prove-custody-writer:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'PROVAR_CUSTODIA_FC530' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: asaas-sandbox
+    steps:
+      - name: Prove write and cleanup without exposing a value
+        env:
+          GH_TOKEN: ${{ secrets.FC_SELLER_CUSTODY_WRITER }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_name="FC530_CUSTODY_WRITER_PROBE"
+          probe_value="fc530-synthetic-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          cleanup() {
+            gh secret delete "${probe_name}" \
+              --env asaas-sandbox \
+              --repo "${TARGET_REPOSITORY}" \
+              --yes >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          gh secret set "${probe_name}" \
+            --env asaas-sandbox \
+            --repo "${TARGET_REPOSITORY}" \
+            --body "${probe_value}" >/dev/null
+
+          gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" \
+            --limit 100 | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null
+
+          gh secret delete "${probe_name}" \
+            --env asaas-sandbox \
+            --repo "${TARGET_REPOSITORY}" \
+            --yes >/dev/null
+
+          if gh secret list --env asaas-sandbox --repo "${TARGET_REPOSITORY}" \
+            --limit 100 | awk '{print $1}' | grep -Fx "${probe_name}" >/dev/null; then
+            echo "FC530_STOP_custody_probe_cleanup_failed"
+            exit 1
+          fi
+
+          echo "FC530_CUSTODY_WRITER_OK"
