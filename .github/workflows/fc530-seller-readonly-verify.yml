@@ -1,0 +1,29 @@
+name: FC-530 — validar vendedor Sandbox somente leitura
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite VALIDAR_CUSTODIA_SELLER_FC530'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-fc530-seller-readonly
+  cancel-in-progress: false
+jobs:
+  verify-seller-readonly:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'VALIDAR_CUSTODIA_SELLER_FC530' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node --test platform/tests/fc530-seller-readonly-verify.test.mjs
+      - name: Validate seller key without exposing data
+        env:
+          FC530_CONFIRMATION: ${{ inputs.confirmation }}
+          ASAAS_SANDBOX_SELLER_API_KEY: ${{ secrets.ASAAS_SANDBOX_SELLER_API_KEY }}
+        run: node platform/tools/fc530-seller-readonly-verify.mjs
