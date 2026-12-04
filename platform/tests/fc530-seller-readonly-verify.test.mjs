@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isSafeAccount} from '../tools/fc530-seller-readonly-verify.mjs';
-test('FC530 accepts an authenticated seller account response with a non-empty opaque id',()=>assert.equal(isSafeAccount({id:'acc_sandbox'}),true));
-test('FC530 rejects missing or empty account identifiers',()=>{
+test('FC530 accepts a non-empty authenticated Sandbox JSON response without reading fields',()=>assert.equal(isSafeAccount({status:'ok'}),true));
+test('FC530 rejects empty or non-object responses',()=>{
   assert.equal(isSafeAccount({}),false);
-  assert.equal(isSafeAccount({id:''}),false);
+  assert.equal(isSafeAccount(null),false);
+  assert.equal(isSafeAccount([]),false);
 });
