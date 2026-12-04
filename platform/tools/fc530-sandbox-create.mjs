@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const repo='bonecodesign/FRALDAScycle', environment='asaas-sandbox';
-const sellerEmail='fraldacycle.fc530.seller@example.com';
+const sellerEmail='fraldacycle.fc530.seller.r2@example.com';
 const finalSecret='ASAAS_SANDBOX_SELLER_API_KEY';
 const stop=code=>{throw Error(code);};
 const safeError=e=>/^(execution_rejected|parent_key_missing|writer_required|inventory_unproven|target_exists|api_rejected|response_invalid|custody_failed)$/.test(e?.message??'')?e.message:'unexpected_failure';
