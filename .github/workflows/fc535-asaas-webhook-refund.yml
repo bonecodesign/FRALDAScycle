@@ -1,0 +1,72 @@
+name: Asaas Sandbox — prova webhook de estorno Pix
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_FC535_WEBHOOK_REFUND para criar e estornar somente um Pix sintético de R$5; CONSULTAR_FC535_WEBHOOK_REFUND para leitura'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_FC535_WEBHOOK_REFUND
+          - CONFIRMAR_FC535_WEBHOOK_REFUND
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc535-webhook-refund
+  cancel-in-progress: false
+jobs:
+  webhook-refund-proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - name: Run bounded synthetic Pix refund proof
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC535_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC535_WEBHOOK_REFUND' && github.run_attempt == 1 && 'write' || 'read' }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const origin='https://api-sandbox.asaas.com/v3';
+          const ref='fraldacycle-fc535-webhook-refund-pix-v1';
+          const customerRef='fraldacycle-fc492-synthetic-customer-v1';
+          const refundReason='FraldaCycle FC535 prova de webhook Sandbox';
+          const write=process.env.FC535_MODE==='write';
+          const req=async(method,path,body)=>{
+            const r=await fetch(origin+path,{method,headers:{access_token:process.env.ASAAS_SANDBOX_API_KEY,accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC535/1.0'},body:body?JSON.stringify(body):undefined});
+            if(!r.ok) throw Error('http_'+r.status);
+            return r.json();
+          };
+          const one=x=>{if(!x||!Array.isArray(x.data)||x.hasMore||x.data.length!==1)throw Error('reference_not_unique');return x.data[0]};
+          const customer=one(await req('GET','/customers?externalReference='+encodeURIComponent(customerRef)+'&limit=2'));
+          let list=await req('GET','/payments?externalReference='+encodeURIComponent(ref)+'&limit=2');
+          if(!Array.isArray(list.data)||list.hasMore||list.data.length>1)throw Error('payment_reference_ambiguous');
+          let p=list.data[0];
+          if(!p){
+            if(!write) throw Error('payment_missing_readonly');
+            const dueDate=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
+            p=await req('POST','/payments',{customer:customer.id,billingType:'PIX',value:5,dueDate,description:refundReason,externalReference:ref});
+          }
+          if(p.customer!==customer.id||p.billingType!=='PIX'||p.value!==5||p.externalReference!==ref)throw Error('payment_mismatch');
+          if(p.status==='PENDING'){
+            if(!write) throw Error('payment_pending_readonly');
+            p=await req('POST','/sandbox/payment/'+p.id+'/confirm');
+          }
+          p=await req('GET','/payments/'+p.id);
+          const refunds=Array.isArray(p.refunds)?p.refunds:[];
+          if(refunds.length===0){
+            if(!write||p.status!=='RECEIVED')throw Error('payment_not_refundable');
+            p=await req('POST','/payments/'+p.id+'/refund',{value:5,description:refundReason});
+          }
+          p=await req('GET','/payments/'+p.id);
+          const r=(p.refunds||[])[0];
+          if(!r||r.value!==5||r.description!==refundReason)throw Error('refund_mismatch');
+          if(r.status==='PENDING'){
+            if(!write)throw Error('refund_pending_readonly');
+            p=await req('POST','/sandbox/payment/'+p.id+'/refund/confirm');
+          }
+          p=await req('GET','/payments/'+p.id);
+          if(p.status!=='REFUNDED'||(p.refunds||[])[0]?.status!=='DONE')throw Error('refund_not_completed');
+          console.log(JSON.stringify({ok:true,reference:ref,status:p.status,refundStatus:p.refunds[0].status}));
+          NODE
