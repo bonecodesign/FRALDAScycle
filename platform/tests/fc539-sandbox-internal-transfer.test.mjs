@@ -11,8 +11,9 @@ function fixture({ prior=null, balance=20, accounts=[{email:'fraldacycle.fc530.s
     const path=new URL(url).pathname.replace('/v3',''); calls.push({method:init.method,path,body:init.body&&JSON.parse(init.body)});
     if(path==='/finance/balance') return reply({balance});
     if(path==='/accounts') return reply({data:accounts,hasMore:false});
-    if(path==='/transfers') { if(init.method==='GET') return reply({data:prior?[prior]:[],hasMore:false}); if(init.method==='POST') return reply(post); }
     if(path==='/transfers/trf_fixture') return reply(readback);
+    if(path==='/transfers') return reply({data:prior?[prior]:[],hasMore:false});
+    if(path==='/transfers/' && init.method==='POST') return reply(post);
     throw Error('unexpected');
   }};
 }
