@@ -1,7 +1,6 @@
 import { pathToFileURL } from 'node:url';
 
 const origin = 'https://api-sandbox.asaas.com/v3';
-const sellerEmail = 'fraldacycle.fc530.seller.r2@example.com';
 const reference = 'fraldacycle-fc539-internal-transfer-v1';
 const amount = 1;
 const pendingStatuses = new Set(['PENDING', 'SCHEDULED', 'BANK_PROCESSING', 'BLOCKED']);
@@ -17,53 +16,36 @@ const transferShape = transfer => ({
   status: typeof transfer?.status === 'string' ? transfer.status : null,
 });
 
-export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, allowCreate = false, now = new Date() } = {}) {
+export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, allowCreate = false } = {}) {
   let stage = 'authentication';
   try {
     if (!validKey(apiKey)) fail('sandbox_key_required');
-    const request = async (method, path, body) => {
+    if (allowCreate) fail('completed_transfer_creation_disabled');
+    const request = async (path) => {
       let response;
       try {
         response = await fetchImpl(origin + path, {
-          method, redirect: 'error', signal: AbortSignal.timeout(method === 'POST' ? 30000 : 10000),
+          method: 'GET', redirect: 'error', signal: AbortSignal.timeout(10000),
           headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'FraldaCycle-FC539/1.1', access_token: apiKey },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         });
       } catch { fail('request_outcome_unknown'); }
       if (!response?.ok) fail('http_' + (Number.isInteger(response?.status) ? response.status : 0));
       try { return await response.json(); } catch { fail('invalid_response'); }
     };
 
-    stage = 'balance';
-    const balance = await request('GET', '/finance/balance');
-    if (!Number.isFinite(balance?.balance) || balance.balance < amount) fail('insufficient_sandbox_balance');
-
-    stage = 'destination';
-    const accounts = await request('GET', '/accounts?limit=100&offset=0');
-    if (!Array.isArray(accounts?.data) || accounts.hasMore !== false) fail('account_inventory_invalid');
-    const matches = accounts.data.filter(account => account?.email === sellerEmail && validId(account?.walletId));
-    if (matches.length !== 1) fail('destination_wallet_unavailable');
-    const walletId = matches[0].walletId;
-
-    const day = now.toISOString().slice(0, 10);
+    // FC539 was completed on 2026-12-05. Historical lookup only.
     stage = 'lookup';
-    const list = await request('GET', '/transfers?dateCreated[ge]=' + day + '&dateCreated[le]=' + day + '&type=ASAAS_ACCOUNT&limit=100');
+    const list = await request('/transfers?dateCreated[ge]=2026-12-05&dateCreated[le]=2026-12-05&type=ASAAS_ACCOUNT&limit=100');
     if (!Array.isArray(list?.data) || list.hasMore !== false) fail('transfer_inventory_invalid');
     const prior = list.data.filter(transfer => transfer?.externalReference === reference);
     if (prior.length > 1) fail('ambiguous_reference');
-
+    if (prior.length === 0) fail('transfer_not_found_readonly');
     let transfer = prior[0];
-    let created = false;
-    if (!transfer) {
-      if (!allowCreate) fail('transfer_not_found_readonly');
-      stage = 'create';
-      transfer = await request('POST', '/transfers/', { value: amount, walletId, externalReference: reference });
-      created = true;
-    }
+    const created = false;
     if (!validId(transfer?.id)) fail('transfer_response_invalid');
 
     stage = 'readback';
-    transfer = await request('GET', '/transfers/' + encodeURIComponent(transfer.id));
+    transfer = await request('/transfers/' + encodeURIComponent(transfer.id));
     const observed = transferShape(transfer);
     if (!observed.hasExpectedReference || !observed.hasExpectedValue || observed.operationType !== 'INTERNAL') {
       return { ok: false, stage, code: 'transfer_mismatch', observed, financialTransitionAllowed: false };
@@ -77,7 +59,7 @@ export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, al
     }
     fail('transfer_status_unknown');
   } catch (error) {
-    const allowed = /^(sandbox_key_required|request_outcome_unknown|invalid_response|http_\d+|insufficient_sandbox_balance|account_inventory_invalid|destination_wallet_unavailable|transfer_inventory_invalid|ambiguous_reference|transfer_not_found_readonly|transfer_response_invalid|transfer_mismatch|transfer_terminal_failure|transfer_status_unknown)$/;
+    const allowed = /^(sandbox_key_required|completed_transfer_creation_disabled|request_outcome_unknown|invalid_response|http_\d+|insufficient_sandbox_balance|account_inventory_invalid|destination_wallet_unavailable|transfer_inventory_invalid|ambiguous_reference|transfer_not_found_readonly|transfer_response_invalid|transfer_mismatch|transfer_terminal_failure|transfer_status_unknown)$/;
     return { ok: false, stage, code: allowed.test(error?.message ?? '') ? error.message : 'unexpected_failure', financialTransitionAllowed: false };
   }
 }
