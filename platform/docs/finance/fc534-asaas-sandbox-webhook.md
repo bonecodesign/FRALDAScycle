@@ -1,7 +1,14 @@
 # FC-534 — receptor temporário de webhook Asaas Sandbox
 
-A função `asaas-sandbox-webhook` é exclusiva da homologação. Ela aceita apenas `POST` autenticado pelo cabeçalho `asaas-access-token`, limita o corpo a 64 KiB e processa somente `PAYMENT_REFUNDED`.
+## Estado atual
 
-Ela registra na caixa de entrada existente somente o identificador do evento, tipo, identificador da cobrança, candidato e SHA-256 do corpo. Não persiste o corpo, não cria cobranças, não altera saldo e não executa transição financeira local.
+- receptor `asaas-sandbox-webhook` ativo exclusivamente no Supabase existente;
+- aceita somente `POST` com token temporário rotacionado, validado por SHA-256;
+- limitado ao evento `PAYMENT_REFUNDED`;
+- grava apenas metadados mínimos e hash SHA-256 na caixa de entrada existente;
+- não cria cobranças, não movimenta saldo e não executa transições financeiras locais;
+- **webhook ainda não foi cadastrado no painel Asaas Sandbox**: a entrega externa e a prova ponta a ponta continuam pendentes.
 
-O hash do token é a única configuração versionada. O token em si é temporário, nunca é salvo no GitHub e será removido da configuração do Asaas e da função ao encerrar a homologação.
+O cadastro no painel exige nome, URL HTTPS, API v3, envio não sequencial, token temporário, e-mail de alerta e somente o evento `PAYMENT_REFUNDED`. O formulário reiniciou antes da persistência; nenhum token de tentativa foi salvo no Asaas.
+
+Não promover a homologação de webhook como concluída até existir prova autenticada de recepção e registro na caixa de entrada.
