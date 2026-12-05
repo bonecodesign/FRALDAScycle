@@ -1,0 +1,32 @@
+name: FC-539 — transferência interna Sandbox limitada
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONSULTAR_FC539_TRANSFER ou CONFIRMAR_FC539_TRANSFER (uma única transferência Sandbox de R$1,00)'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_FC539_TRANSFER
+          - CONFIRMAR_FC539_TRANSFER
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-fc539-internal-transfer
+  cancel-in-progress: false
+jobs:
+  internal-transfer:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node --test platform/tests/fc539-sandbox-internal-transfer.test.mjs
+      - name: Transfer exactly R$1,00 only after explicit confirmation
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC539_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC539_TRANSFER' && 'create' || 'read' }}
+        run: node platform/tools/fc539-sandbox-internal-transfer.mjs
