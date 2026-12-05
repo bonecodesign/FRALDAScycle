@@ -8,6 +8,12 @@ const amount = 1;
 const fail = code => { throw Error(code); };
 const validKey = value => typeof value === 'string' && /^\$aact_hmlg_[A-Za-z0-9_=-]+$/.test(value);
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{3,128}$/.test(value);
+const transferShape = transfer => ({
+  hasExpectedReference: transfer?.externalReference === reference,
+  hasExpectedValue: transfer?.value === amount,
+  operationType: typeof transfer?.operationType === 'string' ? transfer.operationType : null,
+  status: typeof transfer?.status === 'string' ? transfer.status : null,
+});
 
 export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, allowCreate = false, now = new Date() } = {}) {
   let stage = 'authentication';
@@ -56,7 +62,10 @@ export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, al
 
     stage = 'readback';
     transfer = await request('GET', '/transfers/' + encodeURIComponent(transfer.id));
-    if (transfer?.externalReference !== reference || transfer?.value !== amount || transfer?.operationType !== 'ASAAS_ACCOUNT') fail('transfer_mismatch');
+    const observed = transferShape(transfer);
+    if (!observed.hasExpectedReference || !observed.hasExpectedValue || observed.operationType !== 'ASAAS_ACCOUNT') {
+      return { ok: false, stage, code: 'transfer_mismatch', observed, financialTransitionAllowed: false };
+    }
     if (transfer.status !== 'DONE') fail('transfer_not_done');
     return { ok: true, code: 'sandbox_internal_transfer_reconciled', created, status: transfer.status, financialTransitionAllowed: false };
   } catch (error) {
