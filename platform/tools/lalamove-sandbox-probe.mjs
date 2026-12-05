@@ -3,13 +3,24 @@ import { pathToFileURL } from 'node:url';
 
 const URL = 'https://rest.sandbox.lalamove.com/v3/cities';
 const PATH = '/v3/cities';
-const validKey = /^pk_test[a-zA-Z0-9_-]+$/;
-const validSecret = /^sk_test[a-zA-Z0-9_-]+$/;
+// The provider documents environment prefixes, not a restricted suffix alphabet.
+function inspectCredential(value, prefix, isKey = false) {
+  if (typeof value !== 'string' || !value.trim()) return { status: 'missing' };
+  const normalized = value.trim();
+  if (!normalized.startsWith(prefix) || normalized.length === prefix.length) return { status: 'not_sandbox_prefix' };
+  if (!/^[\x21-\x7e]+$/.test(normalized) || (isKey && normalized.includes(':'))) return { status: 'invalid_format' };
+  return { status: 'valid', normalized };
+}
 
 export async function probe({ key, secret, fetchImpl = fetch, now = Date.now, nonce = randomUUID } = {}) {
-  if (!validKey.test(key ?? '') || !validSecret.test(secret ?? '')) {
-    return { ok: false, reason: 'missing_or_non_sandbox_credentials' };
+  const keyCheck = inspectCredential(key, 'pk_test', true);
+  const secretCheck = inspectCredential(secret, 'sk_test');
+  if (keyCheck.status !== 'valid' || secretCheck.status !== 'valid') {
+    return { ok: false, reason: 'missing_or_non_sandbox_credentials',
+      apiKeyStatus: keyCheck.status, apiSecretStatus: secretCheck.status };
   }
+  key = keyCheck.normalized;
+  secret = secretCheck.normalized;
   const timestamp = String(now());
   const signature = createHmac('sha256', secret)
     .update([timestamp, 'GET', PATH, '', ''].join('\r\n')).digest('hex');
