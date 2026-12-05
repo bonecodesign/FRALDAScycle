@@ -1,14 +1,13 @@
-name: FC-539 — transferência interna Sandbox limitada
+name: FC-539 — consulta histórica Sandbox (somente leitura)
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'CONSULTAR_FC539_TRANSFER ou CONFIRMAR_FC539_TRANSFER (uma única transferência Sandbox de R$1,00)'
+        description: 'CONSULTAR_FC539_TRANSFER (transferência concluída, somente leitura)'
         required: true
         type: choice
         options:
           - CONSULTAR_FC539_TRANSFER
-          - CONFIRMAR_FC539_TRANSFER
 permissions:
   contents: read
 concurrency:
@@ -25,8 +24,8 @@ jobs:
         with:
           persist-credentials: false
       - run: node --test platform/tests/fc539-sandbox-internal-transfer.test.mjs
-      - name: Transfer exactly R$1,00 only after explicit confirmation
+      - name: Read historical transfer without creating another
         env:
           ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
-          FC539_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC539_TRANSFER' && 'create' || 'read' }}
+          FC539_MODE: read
         run: node platform/tools/fc539-sandbox-internal-transfer.mjs
