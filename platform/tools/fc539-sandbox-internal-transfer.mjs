@@ -4,6 +4,8 @@ const origin = 'https://api-sandbox.asaas.com/v3';
 const sellerEmail = 'fraldacycle.fc530.seller.r2@example.com';
 const reference = 'fraldacycle-fc539-internal-transfer-v1';
 const amount = 1;
+const pendingStatuses = new Set(['PENDING', 'SCHEDULED', 'BANK_PROCESSING', 'BLOCKED']);
+const terminalFailureStatuses = new Set(['FAILED', 'CANCELLED']);
 
 const fail = code => { throw Error(code); };
 const validKey = value => typeof value === 'string' && /^\$aact_hmlg_[A-Za-z0-9_=-]+$/.test(value);
@@ -24,7 +26,7 @@ export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, al
       try {
         response = await fetchImpl(origin + path, {
           method, redirect: 'error', signal: AbortSignal.timeout(method === 'POST' ? 30000 : 10000),
-          headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'FraldaCycle-FC539/1.0', access_token: apiKey },
+          headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'FraldaCycle-FC539/1.1', access_token: apiKey },
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         });
       } catch { fail('request_outcome_unknown'); }
@@ -63,13 +65,19 @@ export async function runInternalSandboxTransfer({ apiKey, fetchImpl = fetch, al
     stage = 'readback';
     transfer = await request('GET', '/transfers/' + encodeURIComponent(transfer.id));
     const observed = transferShape(transfer);
-    if (!observed.hasExpectedReference || !observed.hasExpectedValue || observed.operationType !== 'ASAAS_ACCOUNT') {
+    if (!observed.hasExpectedReference || !observed.hasExpectedValue || observed.operationType !== 'INTERNAL') {
       return { ok: false, stage, code: 'transfer_mismatch', observed, financialTransitionAllowed: false };
     }
-    if (transfer.status !== 'DONE') fail('transfer_not_done');
-    return { ok: true, code: 'sandbox_internal_transfer_reconciled', created, status: transfer.status, financialTransitionAllowed: false };
+    if (terminalFailureStatuses.has(transfer.status)) fail('transfer_terminal_failure');
+    if (transfer.status === 'DONE') {
+      return { ok: true, code: 'sandbox_internal_transfer_reconciled', created, status: transfer.status, terminal: true, financialTransitionAllowed: false };
+    }
+    if (pendingStatuses.has(transfer.status)) {
+      return { ok: true, code: 'sandbox_internal_transfer_pending', created, status: transfer.status, terminal: false, financialTransitionAllowed: false };
+    }
+    fail('transfer_status_unknown');
   } catch (error) {
-    const allowed = /^(sandbox_key_required|request_outcome_unknown|invalid_response|http_\d+|insufficient_sandbox_balance|account_inventory_invalid|destination_wallet_unavailable|transfer_inventory_invalid|ambiguous_reference|transfer_not_found_readonly|transfer_response_invalid|transfer_mismatch|transfer_not_done)$/;
+    const allowed = /^(sandbox_key_required|request_outcome_unknown|invalid_response|http_\d+|insufficient_sandbox_balance|account_inventory_invalid|destination_wallet_unavailable|transfer_inventory_invalid|ambiguous_reference|transfer_not_found_readonly|transfer_response_invalid|transfer_mismatch|transfer_terminal_failure|transfer_status_unknown)$/;
     return { ok: false, stage, code: allowed.test(error?.message ?? '') ? error.message : 'unexpected_failure', financialTransitionAllowed: false };
   }
 }
