@@ -1,4 +1,4 @@
-const TOKEN_SHA256 = "3c30108b0d9d262d5a61be270043965d9296a94c8a688b3e3aee1a2f75d74bac";
+const TOKEN_SHA256 = "e8c375db2bae44d51490a23015df807ab155aead4be7ff2efaefff8cd565c130";
 const MAX_BODY_BYTES = 64 * 1024;
 const encoder = new TextEncoder();
 
