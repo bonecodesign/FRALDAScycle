@@ -1,0 +1,106 @@
+name: Asaas Sandbox — recuperar prova webhook com saldo sintético
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_FC536_FUNDING_REFUND para adicionar saldo fictício de R$5 e concluir apenas o estorno FC535; CONSULTAR_FC536_FUNDING_REFUND para leitura'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_FC536_FUNDING_REFUND
+          - CONFIRMAR_FC536_FUNDING_REFUND
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc536-funding-refund
+  cancel-in-progress: false
+jobs:
+  funding-refund-proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - name: Fund bounded Sandbox balance and complete FC535 refund
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC536_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC536_FUNDING_REFUND' && github.run_attempt == 1 && 'write' || 'read' }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const origin='https://api-sandbox.asaas.com/v3';
+          const customerRef='fraldacycle-fc492-synthetic-customer-v1';
+          const paymentRef='fraldacycle-fc535-webhook-refund-pix-v1';
+          const fundingRef='fraldacycle-fc536-webhook-refund-funding-pix-v1';
+          const amount=5;
+          const fundingDescription='FraldaCycle FC536 saldo fictício exclusivo Sandbox';
+          const refundReason='FraldaCycle FC535 prova de webhook Sandbox';
+          const write=process.env.FC536_MODE==='write';
+          let stage='start';
+          const fail=code=>{throw Error(code);};
+          const req=async(method,path,body)=>{
+            const r=await fetch(origin+path,{method,headers:{access_token:process.env.ASAAS_SANDBOX_API_KEY,accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC536/1.0'},body:body===undefined?undefined:JSON.stringify(body)});
+            if(!r.ok)fail(stage+'_http_'+r.status);
+            return r.json();
+          };
+          const exactlyOne=(x,code)=>{
+            if(!x||!Array.isArray(x.data)||x.hasMore!==false||x.data.length!==1)fail(code);
+            return x.data[0];
+          };
+          const lookup=async ref=>await req('GET','/payments?externalReference='+encodeURIComponent(ref)+'&limit=2');
+          stage='customer_lookup';
+          const customer=exactlyOne(await req('GET','/customers?externalReference='+encodeURIComponent(customerRef)+'&limit=2'),'customer_reference_invalid');
+          stage='payment_lookup';
+          let paymentList=await lookup(paymentRef);
+          const payment=exactlyOne(paymentList,'fc535_payment_reference_invalid');
+          if(payment.customer!==customer.id||payment.billingType!=='PIX'||payment.value!==amount||payment.externalReference!==paymentRef)fail('fc535_payment_mismatch');
+          stage='payment_readback';
+          let p=await req('GET','/payments/'+payment.id);
+          if(p.status==='REFUNDED'&&(p.refunds||[])[0]?.status==='DONE'){
+            console.log(JSON.stringify({ok:true,mode:'already_completed',reference:paymentRef,status:p.status,refundStatus:'DONE'}));
+            process.exit(0);
+          }
+          if(p.status!=='RECEIVED'||(p.refunds||[]).length!==0)fail('fc535_not_refundable');
+          stage='balance_read';
+          const before=(await req('GET','/finance/balance'))?.balance;
+          if(typeof before!=='number'||!Number.isFinite(before))fail('balance_invalid');
+          stage='funding_lookup';
+          const fundList=await lookup(fundingRef);
+          if(!fundList||!Array.isArray(fundList.data)||fundList.hasMore!==false||fundList.data.length>1)fail('funding_reference_ambiguous');
+          let funding=fundList.data[0];
+          if(!funding){
+            if(before>=amount)fail('balance_already_sufficient_no_funding');
+            if(!write)fail('funding_missing_readonly');
+            stage='funding_create';
+            funding=await req('POST','/payments',{customer:customer.id,billingType:'PIX',value:amount,dueDate:new Date(Date.now()+3*86400000).toISOString().slice(0,10),description:fundingDescription,externalReference:fundingRef});
+          }
+          if(funding.customer!==customer.id||funding.billingType!=='PIX'||funding.value!==amount||funding.externalReference!==fundingRef||funding.description!==fundingDescription)fail('funding_mismatch');
+          stage='funding_readback';
+          funding=await req('GET','/payments/'+funding.id);
+          if(funding.status==='PENDING'){
+            if(!write)fail('funding_pending_readonly');
+            stage='funding_confirm';
+            funding=await req('POST','/sandbox/payment/'+funding.id+'/confirm');
+          }
+          stage='funding_final_readback';
+          funding=await req('GET','/payments/'+funding.id);
+          if(funding.status!=='RECEIVED')fail('funding_not_received');
+          stage='balance_recheck';
+          const after=(await req('GET','/finance/balance'))?.balance;
+          if(typeof after!=='number'||!Number.isFinite(after)||after<amount||after<=before)fail('balance_not_funded');
+          stage='refund_request';
+          await req('POST','/payments/'+payment.id+'/refund',{value:amount,description:refundReason});
+          stage='refund_readback';
+          p=await req('GET','/payments/'+payment.id);
+          const refund=(p.refunds||[])[0];
+          if(!refund||refund.value!==amount||refund.description!==refundReason)fail('refund_mismatch');
+          if(refund.status==='PENDING'){
+            if(!write)fail('refund_pending_readonly');
+            stage='refund_confirm';
+            await req('POST','/sandbox/payment/'+payment.id+'/refund/confirm');
+          }
+          stage='refund_final_readback';
+          p=await req('GET','/payments/'+payment.id);
+          if(p.status!=='REFUNDED'||(p.refunds||[])[0]?.status!=='DONE')fail('refund_not_completed');
+          console.log(JSON.stringify({ok:true,reference:paymentRef,status:p.status,refundStatus:'DONE',fundingReference:fundingRef}));
+          NODE
