@@ -1,14 +1,18 @@
-# FC-534 — receptor temporário de webhook Asaas Sandbox
+# FC-534 — receptor de webhook Asaas Sandbox
 
-## Estado atual
+## Estado homologado
 
 - receptor `asaas-sandbox-webhook` ativo exclusivamente no Supabase existente;
-- aceita somente `POST` com token temporário rotacionado, validado por SHA-256;
-- limitado ao evento `PAYMENT_REFUNDED`;
-- grava apenas metadados mínimos e hash SHA-256 na caixa de entrada existente;
-- não cria cobranças, não movimenta saldo e não executa transições financeiras locais;
-- **webhook ainda não foi cadastrado no painel Asaas Sandbox**: a entrega externa e a prova ponta a ponta continuam pendentes.
+- webhook `FraldaCycle Sandbox Refund` ativo no painel Asaas Sandbox, em API v3 e com entrega não sequencial;
+- autenticação por token validado por SHA-256, com limite de corpo e deduplicação por `event_id`;
+- evento `PAYMENT_REFUNDED` permanece comprovado ponta a ponta;
+- receptor ampliado para `TRANSFER_PENDING`, `TRANSFER_DONE`, `TRANSFER_FAILED` e `TRANSFER_CANCELLED`;
+- registros de transferência usam `transfer_id`; registros de estorno continuam usando `payment_id`; a restrição de banco exige exatamente um desses identificadores;
+- não cria cobranças, não movimenta saldo e não executa transições financeiras locais (`financialTransitionAllowed: false`);
+- não há configuração, credencial ou operação de produção neste escopo.
 
-O cadastro no painel exige nome, URL HTTPS, API v3, envio não sequencial, token temporário, e-mail de alerta e somente o evento `PAYMENT_REFUNDED`. O formulário reiniciou antes da persistência; nenhum token de tentativa foi salvo no Asaas.
+## Evidência e limite atual
 
-Não promover a homologação de webhook como concluída até existir prova autenticada de recepção e registro na caixa de entrada.
+A transferência Sandbox FC-539 foi conciliada como `DONE` por fluxo interno somente de leitura. Os eventos de ciclo de transferência foram cadastrados no webhook após essa transição; portanto, a entrega externa desses eventos ainda precisa ser observada a partir de um **novo evento Sandbox** ou de uma redelivery suportada pelo Asaas.
+
+Não gerar nova transferência automaticamente. Antes de qualquer nova movimentação de teste, exigir confirmação explícita no momento da ação.
