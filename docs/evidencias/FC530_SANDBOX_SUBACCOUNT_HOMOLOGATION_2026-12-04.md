@@ -23,3 +23,13 @@ Data: 2026-12-04
 ## Próximo controle
 
 A credencial temporária de escrita deve ser revogada e seu segredo de ambiente removido após confirmação explícita de ação final.
+
+
+## Encerramento do acesso temporário
+
+Concluído após confirmação explícita do responsável:
+
+- segredo temporário `FC_SELLER_CUSTODY_WRITER` removido do ambiente protegido;
+- credencial fine-grained temporária de escrita revogada;
+- segredo persistente da subconta Sandbox preservado;
+- nenhuma chave, identificador ou dado pessoal foi exposto.
