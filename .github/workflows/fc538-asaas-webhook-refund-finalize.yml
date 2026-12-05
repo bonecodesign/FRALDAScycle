@@ -1,0 +1,61 @@
+name: Asaas Sandbox — finalizar estorno webhook pendente
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_FC538_FINALIZE_REFUND somente confirma e aguarda o estorno FC535 já solicitado; CONSULTAR_FC538_FINALIZE_REFUND para leitura'
+        required: true
+        type: choice
+        options:
+          - CONSULTAR_FC538_FINALIZE_REFUND
+          - CONFIRMAR_FC538_FINALIZE_REFUND
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc538-finalize-refund
+  cancel-in-progress: false
+jobs:
+  finalize-refund-proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - name: Confirm only the already-pending FC535 refund
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC538_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC538_FINALIZE_REFUND' && github.run_attempt == 1 && 'write' || 'read' }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const origin='https://api-sandbox.asaas.com/v3';
+          const paymentRef='fraldacycle-fc535-webhook-refund-pix-v1';
+          const refundReason='FraldaCycle FC535 prova de webhook Sandbox';
+          const write=process.env.FC538_MODE==='write';
+          let stage='lookup';
+          const fail=code=>{throw Error(code);};
+          const req=async(method,path)=>{
+            const r=await fetch(origin+path,{method,headers:{access_token:process.env.ASAAS_SANDBOX_API_KEY,accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC538/1.0'}});
+            if(!r.ok)fail(stage+'_http_'+r.status);
+            return r.json();
+          };
+          const list=await req('GET','/payments?externalReference='+encodeURIComponent(paymentRef)+'&limit=2');
+          if(!list||!Array.isArray(list.data)||list.hasMore!==false||list.data.length!==1)fail('payment_reference_invalid');
+          const id=list.data[0].id;
+          const read=()=>req('GET','/payments/'+id);
+          stage='read_initial';
+          let p=await read();
+          let refund=(p.refunds||[])[0];
+          if(p.status==='REFUNDED'&&refund?.status==='DONE'){console.log(JSON.stringify({ok:true,reference:paymentRef,status:p.status,refundStatus:refund.status,mode:'already_completed'}));process.exit(0);}
+          if(!refund||refund.value!==5||refund.description!==refundReason||refund.status!=='PENDING')fail('refund_not_pending');
+          if(!write)fail('refund_pending_readonly');
+          stage='confirm_pending';
+          await req('POST','/sandbox/payment/'+id+'/refund/confirm');
+          for(let i=0;i<5;i++){
+            stage='read_final';
+            p=await read();refund=(p.refunds||[])[0];
+            if(p.status==='REFUNDED'&&refund?.status==='DONE'){console.log(JSON.stringify({ok:true,reference:paymentRef,status:p.status,refundStatus:refund.status}));process.exit(0);}
+            await new Promise(resolve=>setTimeout(resolve,1500));
+          }
+          fail('refund_not_completed');
+          NODE
