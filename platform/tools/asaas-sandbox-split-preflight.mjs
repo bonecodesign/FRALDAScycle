@@ -70,8 +70,39 @@ export async function inspectSandboxSplit({apiKey,fetchImpl=fetch}={}){
     return {ok:false,stage,code:allowed.includes(e?.message)?e.message:'inspection_failed'};
   }
 }
+
+/* Inspect only the existing synthetic seller's Escrow configuration.
+ * A configuration response does not prove a guarantee or approve activation. */
+export async function inspectSandboxEscrow({apiKey,fetchImpl=fetch}={}){
+  let stage='authentication';
+  const result=extra=>({stage,configurationChanged:false,guaranteeProven:false,financialTransitionAllowed:false,payoutAllowed:false,...extra});
+  try{
+    const auth=await probeAsaasSandbox({apiKey,fetchImpl});
+    if(!auth.ok)return result({ok:false,code:auth.code});
+    async function get(path){
+      const response=await fetchImpl(origin+path,{method:'GET',redirect:'error',signal:AbortSignal.timeout(10000),headers:{accept:'application/json','user-agent':'FraldaCycle-sandbox-escrow-preflight/1.0',access_token:apiKey}});
+      if(!response?.ok)throw Error('http_'+(Number.isInteger(response?.status)?response.status:0));
+      return response.json();
+    }
+    stage='seller_inventory';
+    const a=await get('/accounts?limit=100&offset=0');
+    if(!Array.isArray(a?.data)||a.hasMore!==false)throw Error('inventory_incomplete');
+    const sellers=a.data.filter(v=>v?.email==='fraldacycle.fc530.seller.r2@example.com');
+    const seller=sellers[0];
+    const safeId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{3,128}$/.test(v);
+    if(sellers.length!==1||!safeId(seller?.id)||!safeId(seller?.walletId)||a.data.filter(v=>v?.id===seller.id).length!==1||a.data.filter(v=>v?.walletId===seller.walletId).length!==1)throw Error('seller_mismatch');
+    stage='escrow_configuration';
+    const config=await get('/accounts/'+encodeURIComponent(seller.id)+'/escrow');
+    if(typeof config?.enabled!=='boolean'||(config.isFeePayer!=null&&typeof config.isFeePayer!=='boolean')||(config.daysToExpire!=null&&(!Number.isInteger(config.daysToExpire)||config.daysToExpire<1||config.daysToExpire>45))||(config.enabled&&config.daysToExpire==null))throw Error('configuration_unrecognized');
+    return result({ok:true,code:'seller_escrow_configuration_observed',enabled:config.enabled,daysToExpire:config.daysToExpire??null,feePayer:typeof config.isFeePayer==='boolean'?(config.isFeePayer?'seller':'parent'):'unreported'});
+  }catch(e){
+    const known=/^(http_\d+|inventory_incomplete|seller_mismatch|configuration_unrecognized)$/;
+    return result({ok:false,code:known.test(e?.message??'')?e.message:'inspection_failed'});
+  }
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const proof=await inspectSandboxSplit({apiKey:process.env.ASAAS_SANDBOX_API_KEY});
+  const inspect=process.env.FC_SPLIT_PREFLIGHT_MODE==='escrow'?inspectSandboxEscrow:inspectSandboxSplit;
+  const proof=await inspect({apiKey:process.env.ASAAS_SANDBOX_API_KEY});
   console.log(JSON.stringify(proof));
   if(!proof.ok)process.exitCode=1;
 }

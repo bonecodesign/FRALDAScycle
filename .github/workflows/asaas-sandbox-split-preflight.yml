@@ -1,14 +1,15 @@
-name: Asaas Sandbox — diagnóstico de comissões e split
+name: Asaas Sandbox — diagnóstico de comissões, split e garantia
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Consultar a cobrança fictícia FC501 e inventário de subcontas, sem escrita'
+        description: 'Consultar dados existentes e configuração de garantia, sem escrita'
         required: true
         type: choice
         options:
           - CONSULTAR_SPLIT_SANDBOX
           - CONSULTAR_ELEGIBILIDADE_VENDEDOR
+          - CONSULTAR_ESCROW_FC530
 permissions:
   contents: read
 concurrency:
@@ -16,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inspect-split:
-    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX' || inputs.confirmation == 'CONSULTAR_ELEGIBILIDADE_VENDEDOR') }}
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_SPLIT_SANDBOX' || inputs.confirmation == 'CONSULTAR_ELEGIBILIDADE_VENDEDOR' || inputs.confirmation == 'CONSULTAR_ESCROW_FC530') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: asaas-sandbox
@@ -36,3 +37,9 @@ jobs:
         env:
           ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
         run: node platform/tools/asaas-sandbox-seller-eligibility.mjs
+      - name: Inspect existing synthetic seller escrow configuration only
+        if: inputs.confirmation == 'CONSULTAR_ESCROW_FC530'
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC_SPLIT_PREFLIGHT_MODE: escrow
+        run: node platform/tools/asaas-sandbox-split-preflight.mjs
