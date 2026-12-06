@@ -14,11 +14,11 @@ export async function runSplitProof({apiKey,fetchImpl=fetch,create=false,runNumb
   let stage='authentication',created=false,postAttempted=false;
   try{
     if(typeof apiKey!=='string'||!/^\$aact_hmlg_[A-Za-z0-9_=-]+$/.test(apiKey))fail('sandbox_key_required');
-    // Run 1 (47589343378) ended before POST in read-only mode. Only run 2 attempt 1 may create.
-    if(create&&(runNumber!=='2'||runAttempt!=='1'))fail('one_shot_creation_disabled');
-    const request=async(method,path,body)=>{
+    if(create)fail('one_shot_creation_disabled');
+    const request=async(method,path)=>{
+      if(method!=='GET')fail('one_shot_creation_disabled');
       let res;
-      try{res=await fetchImpl(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(method==='POST'?30000:10000),headers:{accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC544/1.0',access_token:apiKey},...(body===undefined?{}:{body:JSON.stringify(body)})});}
+      try{res=await fetchImpl(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(method==='POST'?30000:10000),headers:{accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC544/1.0',access_token:apiKey},});}
       catch{fail('request_outcome_unknown')}
       if(!res?.ok)fail('http_'+(Number.isInteger(res?.status)?res.status:0));
       try{return await res.json()}catch{fail('invalid_response')}
@@ -38,22 +38,18 @@ export async function runSplitProof({apiKey,fetchImpl=fetch,create=false,runNumb
     const found=await inventory('/payments?externalReference='+encodeURIComponent(reference)+'&limit=2');
     if(found.length>1||found.some(p=>p?.externalReference!==reference))fail('reference_ambiguous');
     let payment=found[0];
-    if(!payment){
-      if(!create)fail('payment_not_found_readonly');
-      stage='create';
-      const due=new Date(now.getTime()+7*86400000).toISOString().slice(0,10);
-      postAttempted=true;
-      payment=await request('POST','/payments',{customer:c.id,billingType:'PIX',value:100,dueDate:due,description,externalReference:reference,postalService:false,split:[{walletId:wallet,fixedValue:91.01}]});
-      created=true;
-    }
+    if(!payment)fail('payment_not_found_readonly');
     if(!idOk(payment?.id,'pay_'))fail('invalid_payment_id');
     const id=payment.id;
     stage='readback';
-    const p=await request('GET','/lean/payments/'+encodeURIComponent(id));
-    if(p?.id!==id||p.customer!==c.id||p.externalReference!==reference||p.billingType!=='PIX'||cents(p.value)!==10000||p.deleted===true)fail('payment_mismatch');
-    if(!Array.isArray(p.split)||p.split.length!==1)fail('split_mismatch');
-    const split=p.split[0];
-    if(!idOk(split?.id)||split.walletId!==wallet||cents(split.fixedValue)!==9101||(split.percentualValue!=null&&split.percentualValue!==0))fail('split_mismatch');
+    const p=await request('GET','/payments/'+encodeURIComponent(id));
+    const lean=await request('GET','/lean/payments/'+encodeURIComponent(id));
+    const observed={id:p?.id===id,customer:p?.customer===c.id,reference:p?.externalReference===reference,billing:p?.billingType==='PIX',gross:cents(p?.value)===10000,notDeleted:p?.deleted!==true,leanId:lean?.id===id};
+    if(!Object.values(observed).every(Boolean))return {ok:false,stage,code:'payment_mismatch',observed,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
+    if(!Array.isArray(lean.split)||lean.split.length!==1)return {ok:false,stage,code:'split_mismatch',splitCount:Array.isArray(lean.split)?lean.split.length:null,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
+    const split=lean.split[0];
+    const splitChecks={id:idOk(split?.id),wallet:split?.walletId===wallet,fixed:cents(split?.fixedValue)===9101,percentage:split?.percentualValue==null||split.percentualValue===0};
+    if(!Object.values(splitChecks).every(Boolean))return {ok:false,stage,code:'split_mismatch',splitChecks,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
     const net=cents(p.netValue);
     const pending=p.status==='PENDING'&&split.status==='PENDING';
     const feeMatches=net===9901;

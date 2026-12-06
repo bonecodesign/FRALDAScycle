@@ -1,14 +1,13 @@
-name: FC-544 — cobrança única com split Asaas Sandbox
+name: FC-544 — conciliação somente leitura do split Asaas Sandbox
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Criar uma única cobrança fictícia de R$100 somente no run 2 (run 1 foi consulta)'
+        description: 'Consultar exclusivamente a cobrança FC544 existente'
         required: true
         type: choice
-        default: CONFIRMAR_FC544_CRIACAO_SANDBOX
+        default: CONSULTAR_FC544_SANDBOX
         options:
-          - CONFIRMAR_FC544_CRIACAO_SANDBOX
           - CONSULTAR_FC544_SANDBOX
 permissions:
   contents: read
@@ -27,8 +26,8 @@ jobs:
           persist-credentials: false
       - name: Validate isolated split fixtures
         run: node --test platform/tests/fc544-asaas-sandbox-split-proof.test.mjs
-      - name: Execute bounded Sandbox split creation or readback
+      - name: Reconcile existing Sandbox split (GET only)
         env:
           ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
-          FC544_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC544_CRIACAO_SANDBOX' && 'create' || 'read' }}
+          FC544_MODE: read
         run: node platform/tools/fc544-asaas-sandbox-split-proof.mjs
