@@ -12,7 +12,7 @@ function inspectCredential(value, prefix, isKey = false) {
   return { status: 'valid', normalized };
 }
 
-export async function probe({ key, secret, fetchImpl = fetch, now = Date.now, nonce = randomUUID } = {}) {
+export async function probe({ key, secret, fetchImpl = fetch, now = Date.now, nonce = randomUUID, includeServiceKeys = false } = {}) {
   const keyCheck = inspectCredential(key, 'pk_test', true);
   const secretCheck = inspectCredential(secret, 'sk_test');
   if (keyCheck.status !== 'valid' || secretCheck.status !== 'valid') {
@@ -41,7 +41,9 @@ export async function probe({ key, secret, fetchImpl = fetch, now = Date.now, no
     // Only report fixed booleans and counts; never print the upstream payload.
     return { ok: true, environment: 'sandbox', market: 'BR', authenticated: true,
       beloHorizonteListed: Boolean(bh), serviceCount: services.length,
-      motorcycleListed: services.some(service => service?.key === 'MOTORCYCLE') };
+      motorcycleListed: services.some(service => service?.key === 'MOTORCYCLE'),
+      ...(includeServiceKeys ? { serviceKeys: [...new Set(services.map(service => service?.key)
+        .filter(key => typeof key === 'string' && /^[A-Z0-9_]{1,64}$/.test(key)))].slice(0, 30) } : {}) };
   } catch {
     return { ok: false, reason: 'transport_or_parse_failure' };
   }

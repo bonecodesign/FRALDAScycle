@@ -1,0 +1,31 @@
+name: Lalamove Sandbox - cotacoes BH
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite CONFIRMAR_COTACOES_LALAMOVE_SANDBOX (sem pedidos)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-sandbox-readonly
+  cancel-in-progress: false
+jobs:
+  sandbox-quotation:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONFIRMAR_COTACOES_LALAMOVE_SANDBOX' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: lalamove-sandbox
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Synthetic tests without credentials
+        run: node --test platform/tests/lalamove-sandbox-probe.test.mjs platform/tests/lalamove-sandbox-quotation.test.mjs platform/tests/lalamove-client.test.mjs
+      - name: Discover BH services and quote test route only
+        env:
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+        run: node platform/tools/lalamove-sandbox-quotation.mjs
