@@ -51,3 +51,21 @@ test('FC512 wrong customer, duplicate, refunded or unrelated payment is blocked'
  for(const opt of [{duplicate:true},...([{customer:'cus_other'},{value:99},{status:'CONFIRMED'},{refunds:[{value:1}]},{split:[{id:'private'}]},{description:'other'}].map(x=>({p:{...funding,...x}})))])assert.equal((await go(fixture(opt))).ok,false);
 });
 test('FC512 production credential never reaches network',async()=>{const m=fixture();assert.equal((await go(m,'$aact_prod_FAKE')).ok,false);assert.deepEqual(m.calls,[]);});
+
+import {inspectSandboxEscrow} from '../tools/asaas-sandbox-split-preflight.mjs';
+const syntheticSeller={id:'account_fixture',walletId:'wallet_fixture',email:'fraldacycle.fc530.seller.r2@example.com'};
+function escrowFixture({accounts=[syntheticSeller],more=false,config={enabled:true,daysToExpire:10,isFeePayer:false},status=200}={}){
+  const calls=[];
+  return {calls,fetchImpl:async(url,o)=>{
+    const u=new URL(url);assert.equal(u.origin,'https://api-sandbox.asaas.com');assert.equal(o.method,'GET');assert.equal(o.body,undefined);assert.equal(o.redirect,'error');calls.push(u.pathname);
+    if(u.pathname==='/v3/myAccount/status/')return reply({general:'APPROVED'});
+    if(u.pathname==='/v3/accounts')return reply({data:accounts,hasMore:more});
+    if(u.pathname==='/v3/accounts/account_fixture/escrow')return reply(config,status);
+    throw Error('unexpected');
+  }};
+}
+const escrowGo=(m,apiKey=key)=>inspectSandboxEscrow({apiKey,fetchImpl:m.fetchImpl});
+test('FC530 escrow preflight reads only the existing synthetic seller configuration',async()=>{const m=escrowFixture();const r=await escrowGo(m);assert.equal(r.ok,true);assert.equal(r.enabled,true);assert.equal(r.daysToExpire,10);assert.equal(r.feePayer,'parent');assert.equal(r.configurationChanged,false);assert.equal(r.guaranteeProven,false);assert.equal(r.payoutAllowed,false);assert.equal(m.calls.length,3);assert.doesNotMatch(JSON.stringify(r),/account_fixture|wallet_fixture|example.com|SYNTHETIC_FIXTURE/)});
+test('FC530 disabled escrow is an observation, not a guarantee',async()=>{const r=await escrowGo(escrowFixture({config:{enabled:false}}));assert.equal(r.ok,true);assert.equal(r.enabled,false);assert.equal(r.feePayer,'unreported');assert.equal(r.guaranteeProven,false)});
+test('FC530 escrow inventory ambiguity and production keys block before config lookup',async()=>{for(const opts of [{accounts:[]},{accounts:[syntheticSeller,syntheticSeller]},{more:true},{accounts:[syntheticSeller,{...syntheticSeller,email:'other'}]}]){const m=escrowFixture(opts);assert.equal((await escrowGo(m)).ok,false);assert.equal(m.calls.length,2)}const m=escrowFixture();assert.equal((await escrowGo(m,'$aact_prod_FAKE')).ok,false);assert.equal(m.calls.length,0)});
+test('FC530 escrow rejects absent, forbidden or malformed configuration without inventing disabled status',async()=>{for(const opts of [{status:403},{status:404},{config:{}},{config:{enabled:true}},{config:{enabled:true,daysToExpire:46}},{config:{enabled:false,isFeePayer:'false'}}]){const r=await escrowGo(escrowFixture(opts));assert.equal(r.ok,false);assert.equal(r.enabled,undefined);assert.equal(r.configurationChanged,false)}});
