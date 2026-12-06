@@ -1,0 +1,35 @@
+name: FC-542 — prova única do webhook de transferência Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Primeira execução autorizada: uma transferência fictícia de R$1. Execuções posteriores: consultar.'
+        required: true
+        type: choice
+        options:
+          - CONFIRMAR_FC542_WEBHOOK_SANDBOX
+          - CONSULTAR_FC542_WEBHOOK_SANDBOX
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-fc542-webhook-transfer
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify retired FC539 and new proof
+        run: |
+          node --test platform/tests/fc539-sandbox-internal-transfer.test.mjs platform/tests/fc542-asaas-transfer-webhook-proof.test.mjs
+          grep -q completed_transfer_creation_disabled platform/tools/fc539-sandbox-internal-transfer.mjs
+      - name: Execute protected Sandbox proof
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC542_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC542_WEBHOOK_SANDBOX' && 'create' || 'read' }}
+        run: node platform/tools/fc542-asaas-transfer-webhook-proof.mjs
