@@ -1,14 +1,15 @@
-name: FC-544 — conciliação somente leitura do split Asaas Sandbox
+name: FC-544 — confirmação única e conciliação do split Asaas Sandbox
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Consultar exclusivamente a cobrança FC544 existente'
+        description: 'Confirmar uma vez ou consultar a cobrança FC544 existente'
         required: true
         type: choice
         default: CONSULTAR_FC544_SANDBOX
         options:
           - CONSULTAR_FC544_SANDBOX
+          - CONFIRMAR_PAGAMENTO_FC544_SANDBOX
 permissions:
   contents: read
 concurrency:
@@ -16,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   split-proof:
-    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_FC544_SANDBOX' || (inputs.confirmation == 'CONFIRMAR_PAGAMENTO_FC544_SANDBOX' && github.run_number == '5' && github.run_attempt == '1')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     environment: asaas-sandbox
@@ -26,8 +27,8 @@ jobs:
           persist-credentials: false
       - name: Validate isolated split fixtures
         run: node --test platform/tests/fc544-asaas-sandbox-split-proof.test.mjs
-      - name: Reconcile existing Sandbox split (GET only)
+      - name: Confirm authorized existing Sandbox payment once or reconcile read-only
         env:
           ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
-          FC544_MODE: read
+          FC544_CONFIRMATION: ${{ inputs.confirmation }}
         run: node platform/tools/fc544-asaas-sandbox-split-proof.mjs

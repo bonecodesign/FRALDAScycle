@@ -27,3 +27,33 @@ test('dedicated inventory works even when full payment omits split',async()=>{co
 test('split inventory must be complete and uniquely tied to payment',async()=>{const s={...payment.split[0],payment:{id:payment.id,externalReference:ref}};for(const opts of [{splits:[]},{splits:[s,s]},{splitIncomplete:true},{splits:[{...s,payment:{id:'pay_wrong'}}]},{splits:[{...s,payment:{id:payment.id,externalReference:'wrong'}}]}]){const m=fixture(opts);assert.equal((await run(m)).ok,false);assert.ok(m.calls.every(x=>x.method==='GET'))}});
 test('full readback mismatch reports booleans without raw IDs',async()=>{const m=fixture({detail:{...payment,customer:'cus_wrong'}});const p=await run(m);assert.equal(p.code,'payment_mismatch');assert.equal(p.observed.customer,false);assert.equal(JSON.stringify(p).includes('cus_wrong'),false);});
 test('split and fee mismatch fails closed',async()=>{for(const opts of [{detail:{...payment,netValue:98.99}},{splits:[]},{splits:[{...payment.split[0],walletId:'wrong',payment:{id:payment.id}}]}]){const m=fixture(opts);assert.equal((await run(m)).ok,false);assert.ok(m.calls.every(x=>x.method==='GET'))}});
+
+import {createHash} from 'node:crypto';
+import {confirmExistingSplit} from '../tools/fc544-asaas-sandbox-split-proof.mjs';
+const hashId=v=>createHash('sha256').update(v).digest('hex');
+const pending={...payment,description:'FraldaCycle FC544 split ficticio exclusivo Sandbox',dueDate:'2026-12-13'};
+const confirmOpts={apiKey:'$aact_hmlg_fixture',confirmation:'CONFIRMAR_PAGAMENTO_FC544_SANDBOX',runNumber:'5',runAttempt:'1',expectedPaymentHash:hashId(payment.id),expectedSplitHash:hashId(payment.split[0].id)};
+function settlementFixture({already=false,awaiting=false,timeout=false,wrongBinding=false,wrongWallet=false,net=99.01,duplicate=false}={}){
+  let confirmed=already;const calls=[];
+  const res=v=>new Response(JSON.stringify(v)),inv=data=>res({data,hasMore:false});
+  const fetchImpl=async(url,init)=>{
+    const u=new URL(url),path=u.pathname.slice(3);calls.push({path,method:init.method});
+    assert.equal(u.origin,'https://api-sandbox.asaas.com');assert.equal(init.body,undefined);
+    if(init.method==='POST'){assert.equal(path,'/sandbox/payment/pay_fixture/confirm');assert.equal(confirmed,false);confirmed=true;if(timeout)throw Error('timeout');return res({id:payment.id})}
+    assert.equal(init.method,'GET');
+    const split={...payment.split[0],walletId:wrongWallet?'wrong':seller.walletId,status:confirmed?(awaiting?'AWAITING_CREDIT':'DONE'):'PENDING'};
+    if(path==='/customers')return inv([customer]);
+    if(path==='/accounts')return inv([seller]);
+    if(path==='/payments')return inv([wrongBinding?{...pending,id:'pay_wrong'}:pending]);
+    if(path==='/payments/pay_fixture')return res({...pending,netValue:net,status:confirmed?(awaiting?'CONFIRMED':'RECEIVED'):'PENDING',split:[split]});
+    if(path==='/lean/payments/pay_fixture')return res({id:payment.id,split:[split]});
+    if(path==='/payments/splits/paid'){assert.equal(u.searchParams.get('paymentId'),payment.id);const row={...split,payment:{id:payment.id,externalReference:ref}};return inv(duplicate?[row,row]:confirmed?[row]:[])}
+    throw Error('unexpected');
+  };return {fetchImpl,calls};
+}
+const settle=(m,opts={})=>confirmExistingSplit({...confirmOpts,fetchImpl:m.fetchImpl,...opts});
+const posts=m=>m.calls.filter(c=>c.method==='POST');
+test('FC544 confirms exact preverified Sandbox payment once and observes DONE',async()=>{const m=settlementFixture();const p=await settle(m);assert.equal(p.ok,true);assert.equal(p.settlementObserved,true);assert.equal(p.platformResidualCents,800);assert.equal(p.created,false);assert.equal(posts(m).length,1)});
+test('FC544 already confirmed or read-only never writes',async()=>{for(const [opts,over] of [[{already:true},{}],[{}, {confirmation:'CONSULTAR_FC544_SANDBOX'}],[{already:true},{confirmation:'CONSULTAR_FC544_SANDBOX'}]]){const m=settlementFixture(opts);await settle(m,over);assert.equal(posts(m).length,0)}});
+test('FC544 confirmation guard, binding, wallet, amount, duplicate block',async()=>{for(const opts of [{wrongBinding:true},{wrongWallet:true},{net:99},{duplicate:true}]){const m=settlementFixture(opts);assert.equal((await settle(m)).ok,false);assert.equal(posts(m).length,0)}for(const over of [{runNumber:'6'},{runAttempt:'2'},{apiKey:'production'},{confirmation:'other'}]){const m=settlementFixture();assert.equal((await settle(m,over)).ok,false);assert.equal(m.calls.length,0)}});
+test('FC544 ambiguous confirmation never retries; awaiting credit is not settlement',async()=>{for(const opts of [{timeout:true},{awaiting:true}]){const m=settlementFixture(opts);const p=await settle(m);assert.equal(p.ok,false);assert.equal(p.confirmationAttempted,true);assert.equal(posts(m).length,1);assert.notEqual(p.settlementObserved,true)}});
