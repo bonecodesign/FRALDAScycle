@@ -1,0 +1,34 @@
+name: FC-544 — cobrança única com split Asaas Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Criar uma única cobrança fictícia de R$100 na primeira execução ou consultar'
+        required: true
+        type: choice
+        default: CONSULTAR_FC544_SANDBOX
+        options:
+          - CONSULTAR_FC544_SANDBOX
+          - CONFIRMAR_FC544_CRIACAO_SANDBOX
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc544
+  cancel-in-progress: false
+jobs:
+  split-proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate isolated split fixtures
+        run: node --test platform/tests/fc544-asaas-sandbox-split-proof.test.mjs
+      - name: Execute bounded Sandbox split creation or readback
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC544_MODE: ${{ inputs.confirmation == 'CONFIRMAR_FC544_CRIACAO_SANDBOX' && 'create' || 'read' }}
+        run: node platform/tools/fc544-asaas-sandbox-split-proof.mjs
