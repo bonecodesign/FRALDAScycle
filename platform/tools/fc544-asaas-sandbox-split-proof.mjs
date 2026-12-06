@@ -14,7 +14,8 @@ export async function runSplitProof({apiKey,fetchImpl=fetch,create=false,runNumb
   let stage='authentication',created=false,postAttempted=false;
   try{
     if(typeof apiKey!=='string'||!/^\$aact_hmlg_[A-Za-z0-9_=-]+$/.test(apiKey))fail('sandbox_key_required');
-    if(create&&(runNumber!=='1'||runAttempt!=='1'))fail('one_shot_creation_disabled');
+    // Run 1 (47589343378) ended before POST in read-only mode. Only run 2 attempt 1 may create.
+    if(create&&(runNumber!=='2'||runAttempt!=='1'))fail('one_shot_creation_disabled');
     const request=async(method,path,body)=>{
       let res;
       try{res=await fetchImpl(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(method==='POST'?30000:10000),headers:{accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC544/1.0',access_token:apiKey},...(body===undefined?{}:{body:JSON.stringify(body)})});}

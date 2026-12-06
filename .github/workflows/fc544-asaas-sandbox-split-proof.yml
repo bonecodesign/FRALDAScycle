@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Criar uma única cobrança fictícia de R$100 na primeira execução ou consultar'
+        description: 'Criar uma única cobrança fictícia de R$100 somente no run 2 (run 1 foi consulta)'
         required: true
         type: choice
-        default: CONSULTAR_FC544_SANDBOX
+        default: CONFIRMAR_FC544_CRIACAO_SANDBOX
         options:
-          - CONSULTAR_FC544_SANDBOX
           - CONFIRMAR_FC544_CRIACAO_SANDBOX
+          - CONSULTAR_FC544_SANDBOX
 permissions:
   contents: read
 concurrency:
