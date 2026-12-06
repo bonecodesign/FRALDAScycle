@@ -1,0 +1,33 @@
+name: FC-549 — ajuste único do split existente Asaas Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Ajustar exclusivamente o split da cobrança FC544 existente'
+        required: true
+        type: choice
+        default: CONFIRMAR_FC549_AJUSTE_SPLIT_SANDBOX
+        options:
+          - CONFIRMAR_FC549_AJUSTE_SPLIT_SANDBOX
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-fc544
+  cancel-in-progress: false
+jobs:
+  split-repair:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_number == '1' && github.run_attempt == '1' && inputs.confirmation == 'CONFIRMAR_FC549_AJUSTE_SPLIT_SANDBOX' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment: asaas-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate isolated split fixtures
+        run: node --test platform/tests/fc549-asaas-sandbox-split-repair.test.mjs
+      - name: Apply single authorized split-only PUT and verify
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC549_CONFIRMATION: ${{ inputs.confirmation }}
+        run: node platform/tools/fc549-asaas-sandbox-split-repair.mjs
