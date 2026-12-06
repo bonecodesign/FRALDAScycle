@@ -18,7 +18,7 @@ export async function runSplitProof({apiKey,fetchImpl=fetch,create=false,runNumb
     const request=async(method,path)=>{
       if(method!=='GET')fail('one_shot_creation_disabled');
       let res;
-      try{res=await fetchImpl(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(method==='POST'?30000:10000),headers:{accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC544/1.0',access_token:apiKey},});}
+      try{res=await fetchImpl(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(10000),headers:{accept:'application/json','content-type':'application/json','user-agent':'FraldaCycle-FC544/1.0',access_token:apiKey},});}
       catch{fail('request_outcome_unknown')}
       if(!res?.ok)fail('http_'+(Number.isInteger(res?.status)?res.status:0));
       try{return await res.json()}catch{fail('invalid_response')}
@@ -43,12 +43,13 @@ export async function runSplitProof({apiKey,fetchImpl=fetch,create=false,runNumb
     const id=payment.id;
     stage='readback';
     const p=await request('GET','/payments/'+encodeURIComponent(id));
-    const lean=await request('GET','/lean/payments/'+encodeURIComponent(id));
-    const observed={id:p?.id===id,customer:p?.customer===c.id,reference:p?.externalReference===reference,billing:p?.billingType==='PIX',gross:cents(p?.value)===10000,notDeleted:p?.deleted!==true,leanId:lean?.id===id};
+    const observed={id:p?.id===id,customer:p?.customer===c.id,reference:p?.externalReference===reference,billing:p?.billingType==='PIX',gross:cents(p?.value)===10000,notDeleted:p?.deleted!==true};
     if(!Object.values(observed).every(Boolean))return {ok:false,stage,code:'payment_mismatch',observed,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
-    if(!Array.isArray(lean.split)||lean.split.length!==1)return {ok:false,stage,code:'split_mismatch',splitCount:Array.isArray(lean.split)?lean.split.length:null,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
-    const split=lean.split[0];
-    const splitChecks={id:idOk(split?.id),wallet:split?.walletId===wallet,fixed:cents(split?.fixedValue)===9101,percentage:split?.percentualValue==null||split.percentualValue===0};
+    stage='split_inventory';
+    const splits=await inventory('/payments/splits/paid?paymentId='+encodeURIComponent(id)+'&limit=100&offset=0');
+    if(splits.length!==1)return {ok:false,stage,code:'split_mismatch',splitCount:splits.length,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
+    const split=splits[0];
+    const splitChecks={id:idOk(split?.id),payment:split?.payment?.id===id,reference:split?.payment?.externalReference==null||split.payment.externalReference===reference,wallet:split?.walletId===wallet,fixed:cents(split?.fixedValue)===9101,percentage:split?.percentualValue==null||split.percentualValue===0};
     if(!Object.values(splitChecks).every(Boolean))return {ok:false,stage,code:'split_mismatch',splitChecks,created,postAttempted,financialTransitionAllowed:false,paymentConfirmationAllowed:false};
     const net=cents(p.netValue);
     const pending=p.status==='PENDING'&&split.status==='PENDING';
