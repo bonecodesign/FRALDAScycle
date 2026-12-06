@@ -73,7 +73,7 @@ export async function confirmExistingSplit({apiKey,fetchImpl=fetch,confirmation,
     if(typeof apiKey!=='string'||!/^\$aact_hmlg_[A-Za-z0-9_=-]+$/.test(apiKey))fail('sandbox_key_required');
     const confirm=confirmation==='CONFIRMAR_PAGAMENTO_FC544_SANDBOX';
     if(!confirm&&confirmation!=='CONSULTAR_FC544_SANDBOX')fail('unapproved_mode');
-    if(confirm&&(runNumber!=='5'||runAttempt!=='1'))fail('one_shot_guard');
+    if(confirm&&(fetchImpl===fetch||runNumber!=='5'||runAttempt!=='1'))fail('one_shot_guard');
     if(fetchImpl===fetch&&(expectedPaymentHash!==approvedPaymentHash||expectedSplitHash!==approvedSplitHash))fail('binding_mismatch');
     let permittedPath=null;
     const request=async(method,path)=>{
@@ -113,11 +113,20 @@ export async function confirmExistingSplit({apiKey,fetchImpl=fetch,confirmation,
       if(!all.length)fail('split_mismatch');
       const pending=full.status==='PENDING'&&all.every(s=>s.status==='PENDING');
       const confirmed=['CONFIRMED','RECEIVED'].includes(full.status);
-      const settled=full.status==='RECEIVED'&&paid.length===1&&paid[0].status==='DONE';
+      let directVerified=false;
+      // A completed embedded split with an empty paid inventory needs a
+      // separate provider record. Never infer settlement from the embedded status alone.
+      if(!confirm&&full.status==='RECEIVED'&&paid.length===0&&all.every(s=>s.status==='DONE')){
+        stage='individual_split';
+        const direct=await request('GET','/payments/splits/paid/'+encodeURIComponent(all[0].id));
+        if(!matching(direct)||direct.payment?.id!==id||(direct.payment?.externalReference!=null&&direct.payment.externalReference!==reference)||direct.status!=='DONE')fail('individual_split_mismatch');
+        directVerified=true;
+      }
+      const settled=full.status==='RECEIVED'&&((paid.length===1&&paid[0].status==='DONE')||directVerified);
       if(!pending&&!confirmed)fail('unexpected_status');
-      return {pending,confirmed,settled,dueDate:full.dueDate,paymentStatus:full.status,splitStatus:paid[0]?.status??all[0].status,paidCount:paid.length};
+      return {pending,confirmed,settled,dueDate:full.dueDate,paymentStatus:full.status,splitStatus:paid[0]?.status??all[0].status,paidCount:paid.length,directVerified};
     };
-    const proof=v=>outcome({ok:v.settled,code:v.settled?'split_settlement_observed':v.confirmed?'payment_confirmed_split_pending':'split_configured_pending_payment',paymentStatus:v.paymentStatus,splitStatus:v.splitStatus,paidCount:v.paidCount,grossCents:10000,netCents:9901,splitFixedCents:9101,platformResidualCents:800,settlementObserved:v.settled,paymentIdSha256:expectedPaymentHash,splitIdSha256:expectedSplitHash});
+    const proof=v=>outcome({ok:v.settled,code:v.settled?'split_settlement_observed':v.confirmed?'payment_confirmed_split_pending':'split_configured_pending_payment',paymentStatus:v.paymentStatus,splitStatus:v.splitStatus,paidCount:v.paidCount,directVerified:v.directVerified,listDivergence:v.directVerified&&v.paidCount===0,grossCents:10000,netCents:9901,splitFixedCents:9101,platformResidualCents:800,settlementObserved:v.settled,paymentIdSha256:expectedPaymentHash,splitIdSha256:expectedSplitHash});
     stage='preflight';
     const before=await inspect();
     if(!confirm||before.confirmed)return proof(before);
@@ -134,11 +143,11 @@ export async function confirmExistingSplit({apiKey,fetchImpl=fetch,confirmation,
     if(after.dueDate!==before.dueDate)fail('post_confirmation_changed');
     return proof(after);
   }catch(e){
-    const allowed=/^(sandbox_key_required|unapproved_mode|one_shot_guard|binding_mismatch|write_forbidden|request_outcome_unknown|http_\d+|invalid_response|inventory_incomplete|customer_mismatch|seller_mismatch|wallet_ambiguous|payment_mismatch|split_mismatch|unexpected_status|preflight_changed|confirmation_identity_mismatch|post_confirmation_changed)$/;
+    const allowed=/^(sandbox_key_required|unapproved_mode|one_shot_guard|binding_mismatch|write_forbidden|request_outcome_unknown|http_\d+|invalid_response|inventory_incomplete|customer_mismatch|seller_mismatch|wallet_ambiguous|payment_mismatch|split_mismatch|individual_split_mismatch|unexpected_status|preflight_changed|confirmation_identity_mismatch|post_confirmation_changed)$/;
     return outcome({ok:false,code:allowed.test(e?.message??'')?e.message:'unexpected_failure'});
   }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const proof=await confirmExistingSplit({apiKey:process.env.ASAAS_SANDBOX_API_KEY,confirmation:process.env.FC544_CONFIRMATION,runNumber:process.env.GITHUB_RUN_NUMBER,runAttempt:process.env.GITHUB_RUN_ATTEMPT});
+  const proof=await confirmExistingSplit({apiKey:process.env.ASAAS_SANDBOX_API_KEY,confirmation:'CONSULTAR_FC544_SANDBOX'});
   console.log(JSON.stringify(proof));if(!proof.ok)process.exitCode=1;
 }
