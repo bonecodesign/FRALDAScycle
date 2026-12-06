@@ -35,3 +35,10 @@ test('missing or duplicate legs and shared plan fail closed',()=>{
  const x=fixture();change(x);assert.equal(evaluateSyntheticExchangeCorrelation(x).syntheticEvidenceMatched,false);
  }
 });
+
+test('paid leg requires locked quote and independent recipient confirmation',()=>{
+ const x=fixture();x.rows[1].quote_status='confirmed';x.rows[1].quote_expires_at='2030-01-11T00:00:00Z';
+ assert.ok(evaluateSyntheticExchangeCorrelation(x).legs[1].blockers.includes('leg_quote_not_locked'));
+ const y=fixture();delete y.evidence[1].payment.chargebackPending;
+ assert.ok(evaluateSyntheticExchangeCorrelation(y).legs[1].blockers.includes('leg_financial_case'));
+});

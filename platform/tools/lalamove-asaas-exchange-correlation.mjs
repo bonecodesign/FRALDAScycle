@@ -24,6 +24,7 @@ export function evaluateSyntheticExchangeCorrelation({transactionId,buyerId,sell
      !same(b.orderId,s.orderId)||
      !same(b.paymentReference,p.reference)||
      !same(row.shipment_payer_id,p.payerId,s.recipientId))issues.push('leg_identity_mismatch');
+  if(row.quote_status!=='locked')issues.push('leg_quote_not_locked');
   if(row.quote_provider!=='lalamove'||p.provider!=='asaas'||p.currency!=='BRL'||p.status!=='paid'||
     !Number.isSafeInteger(p.amountCents)||p.amountCents!==row.plan_total_cents||p.paidCount!==1)
     issues.push('leg_payment_mismatch');
