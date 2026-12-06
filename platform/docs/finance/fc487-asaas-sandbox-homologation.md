@@ -42,3 +42,21 @@ Após merge e revisão:
 5. Se houver dúvida sobre chave, revogar no Sandbox e não executar; não desativar proteção para destravar o teste. Nenhuma etapa autoriza produção.
 
 Referências: https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments e https://docs.asaas.com/docs/autentica%C3%A7%C3%A3o-1 .
+
+## Atualização consolidada em 06/12/2026 — estado observado (FC-554)
+
+Este registro atualiza as pendências históricas acima, sem promover gates comerciais nem substituir as evidências originais. Não executar novamente testes positivos já comprovados.
+
+| Frente | Evidência | Limite |
+|---|---|---|
+| Autenticação e Pix | FC497, run 47009908002: RECEIVED R$20, conforme FC498 | Sandbox, sem efeitos locais |
+| Estorno | FC511 run 47085986490, REFUNDED/DONE R$20, conforme FC512; webhook PAYMENT_REFUNDED registrado na FC534 | Não prova todas as hipóteses de estorno parcial ou disputa |
+| Cartão tokenizado | FC524 run 47143945513, job 144386682675: ok=true, CONFIRMED, R$20, tokenizedInRun=true | Não equivale a crédito disponível ou chargeback homologado |
+| Premium | FC525 run 47157167533, job 144434293481: ok=true, sandbox_premium_payment_and_cancellation_observed, R$14,90, CONFIRMED, subscriptionDeleted=true | Primeira mensalidade e encerramento; segundo ciclo e eventos externos específicos não comprovados |
+| Subconta | FC530 run 47413864340; docs/evidencias/FC530_SANDBOX_SUBACCOUNT_HOMOLOGATION_2026-12-04.md | Custódia verificada; segredo temporário removido e credencial revogada conforme registro |
+| Transferência | FC542 run 47586820240 e evento TRANSFER_DONE correlacionado, FC534/543 | Transferência fictícia R$1; não prova todos os estados de falha |
+| Split | FC549 run 47664784294: already_configured_no_write; FC544 run 47669609108 job 146145413263: RECEIVED/DONE, directVerified=true, settlementObserved=true | Bruto 10000, líquido 9901, vendedor 9101, residual 800 centavos. Listagem geral vazia; consulta individual comprovada. Taxa observada não é tarifa contratual |
+| Escrow | FC552, runs 47716901776 e 47717246909: HTTP 404 em ambos os escopos | Disponibilidade, custo, retenção e liberação não comprovados. Nenhuma ativação. Não repetir diagnóstico idêntico |
+| Chargeback | FC533 proteção interna de reversão pendente; FC522/524 cartão já existente | Elegibilidade atual e ciclo externo não comprovados. FC553 teve gravação bloqueada pelo conector; não contornar controle nem executar mutação. Consulta manual autorizada ao painel Sandbox ou Work, sem novos custos |
+
+Próximos requisitos: comprovar elegibilidade atual do cartão FC522 de R$20 exclusivamente por leitura; autorização específica antes de qualquer contestação simulada; esclarecer Escrow com fornecedor e tarifa/arquitetura comercial. Verificar também cobertura dos webhooks de pagamento e recorrência, sem confundir testes internos com entrega externa. Preservar matriz oficial até revisão formal; NO-GO comercial. Nenhuma nova cobrança, transferência, ativação ou contratação nesta atualização.
