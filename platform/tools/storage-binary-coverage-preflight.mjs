@@ -15,6 +15,31 @@ export const STORAGE_INVENTORY_QUERY =
 const execFileAsync = promisify(execFile);
 function fail(reason) { return new Error(`STORAGE_COVERAGE_${reason}`); }
 
+
+// Report fixed categories only; never include child-process error messages,
+// command arguments, environment, stdout or stderr in diagnostics.
+export function classifyStorageExecutionFailure(error) {
+  if (error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return "OUTPUT_LIMIT";
+  if (error?.code === "ENOENT" || error?.code === "EACCES") return "CLIENT_UNAVAILABLE";
+  if (error?.killed || error?.signal === "SIGTERM" || error?.signal === "SIGKILL") return "CLIENT_INTERRUPTED";
+  if ([125,126,127].includes(error?.code)) return "CONTAINER_EXECUTION";
+  const stderr = typeof error?.stderr === "string" ? error.stderr : "";
+  if (/password authentication failed|authentication failed/i.test(stderr)) return "AUTHENTICATION";
+  if (/certificate verify failed|certificate verification failed|root certificate|certificate.*does not match/i.test(stderr)) return "TLS_VALIDATION";
+  if (/permission denied for (schema|table|relation)/i.test(stderr)) return "SQL_PERMISSION";
+  if (/connection refused|connection timed out|could not translate host name|network is unreachable|remaining connection slots|too many connections/i.test(stderr)) return "CONNECTION";
+  return "DATABASE_INVENTORY_UNAVAILABLE";
+}
+const SAFE_FAILURES = new Set([
+  "OUTPUT_LIMIT","CLIENT_UNAVAILABLE","CLIENT_INTERRUPTED","CONTAINER_EXECUTION",
+  "AUTHENTICATION","TLS_VALIDATION","SQL_PERMISSION","CONNECTION",
+  "DATABASE_INVENTORY_UNAVAILABLE","UNTRUSTED_RESPONSE",
+  "EXTERNAL_FILES_NOT_BACKED_UP","WORKDIR_UNAVAILABLE"
+].map(reason => "STORAGE_COVERAGE_" + reason));
+export function storageFailureCode(error) {
+  return SAFE_FAILURES.has(error?.message) ? error.message : "STORAGE_COVERAGE_PREFLIGHT_FAILED";
+}
+
 export function inspectStorageInventoryOutput(stdout) {
   if (typeof stdout !== "string" || stdout.length > 128) throw fail("UNTRUSTED_RESPONSE");
   const status = stdout.trim();
@@ -52,12 +77,13 @@ export async function verifyNoUnprotectedStorageBinaries(env = process.env, {
   try {
     result = await execute("psql", args, {
       env: commandEnvironment, encoding: "utf8", timeout: 30_000,
-      maxBuffer: 1024, windowsHide: true,
+      // Cold container pulls may emit progress on stderr; stdout still has the strict 128-byte check.
+      maxBuffer: 64 * 1024, windowsHide: true,
     });
-  } catch {
+  } catch (error) {
     // Neither stderr nor underlying execution errors may be shown: libpq can
     // include hostname/user/connection details in errors and Github logs.
-    throw fail("DATABASE_INVENTORY_UNAVAILABLE");
+    throw fail(classifyStorageExecutionFailure(error));
   }
   return inspectStorageInventoryOutput(result?.stdout);
 }
@@ -65,8 +91,8 @@ export async function verifyNoUnprotectedStorageBinaries(env = process.env, {
 if (isMainModule(import.meta.url)) {
   verifyNoUnprotectedStorageBinaries().then(report => {
     console.log(JSON.stringify(report));
-  }).catch(() => {
-    console.error("STORAGE_COVERAGE_PREFLIGHT_FAILED");
+  }).catch(error => {
+    console.error(storageFailureCode(error));
     process.exitCode = 1;
   });
 }
