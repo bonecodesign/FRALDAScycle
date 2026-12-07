@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   inspectStorageInventoryOutput, STORAGE_INVENTORY_QUERY, verifyNoUnprotectedStorageBinaries,
+  classifyStorageExecutionFailure, storageFailureCode,
 } from "../tools/storage-binary-coverage-preflight.mjs";
 
 function configured(ca) {
@@ -81,7 +82,7 @@ test("preflight calls PostgreSQL without password/connection string in args or l
         assert.equal(options.env.DATABASE_URL, undefined);
         assert.equal(options.env.DROPBOX_APP_SECRET, undefined);
         assert.equal(options.env.RECOVERY_ARCHIVE_KEY_B64, undefined);
-        assert.equal(options.maxBuffer, 1024);
+        assert.equal(options.maxBuffer, 64 * 1024);
         return { stdout: "STORAGE_EMPTY_DB_ONLY\n", stderr: "" };
       },
     });
@@ -126,4 +127,30 @@ test("nonempty Storage blocks upload even when credentials and CA are valid", as
       execute: async () => ({ stdout: "STORAGE_EXTERNAL_COPY_REQUIRED\n" }),
     }), /STORAGE_COVERAGE_EXTERNAL_FILES_NOT_BACKED_UP/);
   });
+});
+
+test("FC-558: runner diagnostics are fixed categories and never expose raw errors", async () => {
+  const scenarios = [
+    [{code:"ERR_CHILD_PROCESS_STDIO_MAXBUFFER"}, "OUTPUT_LIMIT"],
+    [{code:"ENOENT"}, "CLIENT_UNAVAILABLE"],
+    [{code:125}, "CONTAINER_EXECUTION"],
+    [{killed:true}, "CLIENT_INTERRUPTED"],
+    [{stderr:"password authentication failed for user synthetic-secret"}, "AUTHENTICATION"],
+    [{stderr:"certificate verify failed synthetic-secret"}, "TLS_VALIDATION"],
+    [{stderr:"permission denied for table synthetic-secret"}, "SQL_PERMISSION"],
+    [{stderr:"connection refused synthetic-secret"}, "CONNECTION"],
+    [{stderr:"synthetic-secret",message:"synthetic-secret"}, "DATABASE_INVENTORY_UNAVAILABLE"],
+  ];
+  await withFixture(async env => {
+    for (const [err, reason] of scenarios) {
+      assert.equal(classifyStorageExecutionFailure(err), reason);
+      await assert.rejects(verifyNoUnprotectedStorageBinaries(env, {
+        execute: async () => { throw err; },
+      }), error => storageFailureCode(error) === "STORAGE_COVERAGE_" + reason &&
+        !error.message.includes("synthetic-secret"));
+    }
+  });
+  assert.equal(storageFailureCode(Error("synthetic-secret")), "STORAGE_COVERAGE_PREFLIGHT_FAILED");
+  assert.equal(storageFailureCode(Error("STORAGE_COVERAGE_EXTERNAL_FILES_NOT_BACKED_UP")), "STORAGE_COVERAGE_EXTERNAL_FILES_NOT_BACKED_UP");
+  assert.throws(() => inspectStorageInventoryOutput("x".repeat(1024)), /UNTRUSTED_RESPONSE/);
 });
