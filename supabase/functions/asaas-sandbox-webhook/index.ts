@@ -1,7 +1,7 @@
+import { classifySandboxEvent } from "./event-candidate.mjs";
 const TOKEN_SHA256 = "bf153272631aed35219b357bb27b4f8564c2f44ac058f1ff378845a16f381c24";
 const MAX_BODY_BYTES = 64 * 1024;
 const encoder = new TextEncoder();
-const TRANSFER_EVENTS = new Set(["TRANSFER_PENDING", "TRANSFER_DONE", "TRANSFER_FAILED", "TRANSFER_CANCELLED"]);
 
 function hex(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -28,13 +28,10 @@ Deno.serve(async request => {
     return json(400, { ok: false, code: "invalid_event" });
   }
 
-  const isRefund = payload.event === "PAYMENT_REFUNDED" && typeof payload.payment?.id === "string" && !!payload.payment.id;
-  const isTransfer = TRANSFER_EVENTS.has(payload.event) && typeof payload.transfer?.id === "string" && !!payload.transfer.id;
-  if (!isRefund && !isTransfer) return json(202, { ok: true, ignored: true, financialTransitionAllowed: false });
-
-  const row = isRefund
-    ? { event_id: payload.id, event_type: payload.event, payment_id: payload.payment!.id, candidate: "payment_refund_candidate", payload_sha256: await sha256(raw) }
-    : { event_id: payload.id, event_type: payload.event, transfer_id: payload.transfer!.id, candidate: "transfer_lifecycle_candidate", payload_sha256: await sha256(raw) };
+  const classified = classifySandboxEvent(payload);
+  if (classified.kind === "invalid") return json(400, { ok: false, code: "invalid_financial_subject" });
+  if (classified.kind === "ignored") return json(202, { ok: true, ignored: true, financialTransitionAllowed: false });
+  const row = { ...classified.row, payload_sha256: await sha256(raw) };
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const write = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/asaas_webhook_inbox`, {
     method: "POST",
