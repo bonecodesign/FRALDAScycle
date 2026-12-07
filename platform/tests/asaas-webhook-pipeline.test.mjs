@@ -57,3 +57,39 @@ test('FC-370: wrong payment identity or provider is blocked before subscription 
     }
   }
 });
+
+test('FC-556: existing external refund without a local intent is blocked without financial effects',async()=>{
+  const finished=[],effects=[];
+  const repository={recover:async()=>0,acquire:async()=>[{event_id:'evt-synthetic-refund',event_type:'PAYMENT_REFUNDED',payment_id:'pay-synthetic',intent_id:null,reference:null,amount_cents:null}],finish:async value=>finished.push(value),subscriptionContext:async()=>effects.push('lookup')};
+  const client={getPayment:async id=>({provider:'asaas',paymentId:id,reference:'synthetic-external',status:'REFUNDED',value:20})};
+  const result=await reconcileAsaasInbox({repository,client,premiumBillingService:{applyReconciled:async()=>effects.push('billing')}});
+  assert.deepEqual(result,{recovered:0,checked:1,reconciled:0,blocked:1,financialTransitions:0});
+  assert.deepEqual(effects,[]);
+  assert.equal(finished.length,1);
+  assert.equal(finished[0].status,'blocked');
+  assert.equal(finished[0].failureCode,'local_payment_not_found');
+  assert.equal(finished[0].evidence.financialTransitionAllowed,false);
+});
+test('FC-556: isolated refund evidence requires local reference, value and provider identity',async()=>{
+  for(const scenario of [
+    {change:{},matched:true,blocker:null},
+    {change:{value:19.12},matched:false,blocker:'amount_mismatch'},
+    {change:{reference:'other'},matched:false,blocker:'reference_mismatch'},
+    {change:{paymentId:'pay-other'},matched:false,blocker:'provider_payment_identity_mismatch'},
+    {change:{status:'AWAITING_CHARGEBACK_REVERSAL'},matched:false,blocker:'chargeback_reversal_unsettled'},
+  ]){
+    const finished=[],effects=[];
+    const repository={recover:async()=>0,acquire:async()=>[{event_id:'evt-synthetic-refund',event_type:'PAYMENT_REFUNDED',payment_id:'pay-synthetic',intent_id:'intent-synthetic',reference:'intent-synthetic',amount_cents:2000}],finish:async value=>finished.push(value)};
+    const client={getPayment:async()=>({provider:'asaas',paymentId:'pay-synthetic',reference:'intent-synthetic',status:'REFUNDED',value:20,...scenario.change})};
+    const result=await reconcileAsaasInbox({repository,client,premiumBillingService:{applyReconciled:async()=>effects.push('billing')}});
+    assert.deepEqual(effects,[]);
+    assert.equal(result.financialTransitions,0);
+    assert.equal(result.reconciled,scenario.matched?1:0);
+    assert.equal(result.blocked,scenario.matched?0:1);
+    assert.equal(finished.length,1);
+    assert.equal(finished[0].status,scenario.matched?'reconciled':'blocked');
+    assert.equal(finished[0].evidence.financialTransitionAllowed,false);
+    if(scenario.blocker)assert.ok(finished[0].evidence.blockers.includes(scenario.blocker));
+    else assert.equal(finished[0].evidence.candidateStatus,'refunded');
+  }
+});
