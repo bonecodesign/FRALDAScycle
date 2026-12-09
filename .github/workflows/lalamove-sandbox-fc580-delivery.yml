@@ -22,7 +22,7 @@ jobs:
       - name: Checkout exact delivery executor
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: cf98eab2bbb9ff17f0351e19b48ca53783d0e756
+          ref: 8b4a038ec93b462b91c0782ba6b96a9f900a07b9
           persist-credentials: false
       - name: Synthetic tests without credentials
         run: node --test platform/tests/fc580-lalamove-delivery-pod.test.mjs
