@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runDeliveryPOD} from '../tools/fc580-lalamove-delivery-pod.mjs';
 const base={approval:'FC580_DELIVERY_POD_SANDBOX',key:'pk_test_fixture',secret:'sk_test_fixture',phone:'+5531999999999',now:()=>Date.parse('2030-01-01T00:00:00Z'),pause:async()=>{}};
-function fixture({amount='4.96',fail=false,wrongStop=false,missingPod=false}={}){
+function fixture({amount='4.96',fail=false,wrongStop=false,missingPod=false,omitIds=false,wrongCoordinates=false}={}){
  const marks=[],calls=[],seen=[];
  const journal={inspect:async()=>({state:marks.length?'used':'empty'}),reserve:async()=>{marks.push('claim');return {state:'creation_uncertain'};},bindOrder:async()=>{marks.push('bound');return {state:'order_bound'};},recordTerminal:async()=>{marks.push('terminal');return {state:'terminal'};}};
  let i=0;
@@ -16,7 +16,7 @@ function fixture({amount='4.96',fail=false,wrongStop=false,missingPod=false}={})
   }
   assert.ok(marks.includes('bound'));assert.equal(url,'https://rest.sandbox.lalamove.com/v3/orders/o');assert.equal(o.method,'GET');
   const status=['ASSIGNING_DRIVER','ON_GOING','PICKED_UP','COMPLETED'][Math.min(i++,3)];
-  return Response.json({data:{orderId:'o',quotationId:'q',status,stops:[{stopId:'a'},{stopId:wrongStop?'c':'b',POD:missingPod?null:{status:'DELIVERED',image:'https://example.invalid/pod',deliveredAt:'2030-01-01T00:01:00Z'}}]}});
+  return Response.json({data:{orderId:'o',quotationId:'q',status,stops:[{...(omitIds?{coordinates:{lat:'-19.9319',lng:'-43.9375'}}:{stopId:'a'})},{...(omitIds?{coordinates:{lat:wrongCoordinates?'-19.0000':'-19.9191',lng:'-43.9386'}}:{stopId:wrongStop?'c':'b'}),POD:missingPod?null:{status:'DELIVERED',image:'https://example.invalid/pod',deliveredAt:'2030-01-01T00:01:00Z'}}]}});
  };
  return {journal,fetchImpl,marks,calls,seen,observe:s=>seen.push(s)};
 }
@@ -36,4 +36,12 @@ test('FC580 uncertain POST never retries and missing or unrelated POD cannot pas
  for(const options of [{wrongStop:true},{missingPod:true}]){
   const g=fixture(options),r=await runDeliveryPOD({...base,...g});assert.equal(r.ok,false);assert.equal(r.podMetadataVerified,false);assert.equal(r.reason,'observation_window_ended_no_retry');assert.deepEqual(g.marks,['claim','bound']);assert.equal(g.calls.filter(x=>x==='POST').length,2);
  }
+});
+
+test('FC580 documented GET details without stop IDs require matching ordered coordinates',async()=>{
+ const f=fixture({omitIds:true});
+ assert.equal((await runDeliveryPOD({...base,...f})).ok,true);
+ const g=fixture({omitIds:true,wrongCoordinates:true});
+ assert.equal((await runDeliveryPOD({...base,...g})).podMetadataVerified,false);
+ assert.deepEqual(g.marks,['claim','bound']);
 });
