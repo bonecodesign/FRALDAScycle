@@ -1,0 +1,78 @@
+name: Lalamove Sandbox - FC578 pedido unico e cancelamento
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_FC578_SANDBOX_UNICO_SEM_CUSTO_REAL'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: fraldacycle-lalamove-fc578-one-shot
+  cancel-in-progress: false
+jobs:
+  sandbox-one-shot:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.confirmation == 'CONFIRMAR_FC578_SANDBOX_UNICO_SEM_CUSTO_REAL' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: lalamove-sandbox
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout previously reviewed executor
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 619285431f443cd0bf6936cbdbcebcf8d24c02f2
+          persist-credentials: false
+      - name: Test executor without credentials
+        run: node --test platform/tests/fc578-private-lalamove-sandbox-cancellation.test.mjs
+      - name: One sandbox order only - durable public non-sensitive claim
+        env:
+          FC578_GITHUB_TOKEN: ${{ github.token }}
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+          LALAMOVE_SANDBOX_AUTHORIZED_PHONE: ${{ secrets.LALAMOVE_SANDBOX_AUTHORIZED_PHONE }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {runOneSandboxCancellation} from './platform/tools/fc578-private-lalamove-sandbox-cancellation.mjs';
+          const e=process.env;
+          if(e.GITHUB_REPOSITORY!=='bonecodesign/FRALDAScycle'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_ACTOR!=='bonecodesign'||e.GITHUB_TRIGGERING_ACTOR!=='bonecodesign'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_RUN_ATTEMPT!=='1'||!e.FC578_GITHUB_TOKEN||!/^[a-f0-9]{40}$/.test(e.GITHUB_SHA??'')) {
+            console.error('FC578_EXECUTION_GUARD_REJECTED'); process.exit(1);
+          }
+          const base='https://api.github.com/repos/bonecodesign/FRALDAScycle/git/';
+          const prefix='fc578-sandbox-order-';
+          const headers={authorization:'Bearer '+e.FC578_GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','content-type':'application/json'};
+          async function request(path,method,body){
+            return fetch(base+path,{method,headers,redirect:'error',signal:AbortSignal.timeout(10000),...(body?{body:JSON.stringify(body)}:{})});
+          }
+          async function mark(name){
+            const r=await request('refs','POST',{ref:'refs/tags/'+prefix+name+'-v1',sha:e.GITHUB_SHA});
+            if(r.status!==201)throw Error('durable_marker_not_confirmed');
+          }
+          // Only fixed tags and the reviewed workflow commit SHA are public.
+          // No phone, provider identifiers, payload, or credentials are written to GitHub.
+          // The first atomic tag creation is the global one-time reservation.
+          // Never delete the claim, even if the request times out or the job fails.
+          // Provider identity remains in the Lalamove portal; uncertainty needs manual reconciliation.
+          const journal={
+            async inspect(){
+              const r=await request('ref/tags/'+prefix+'claimed-v1','GET');
+              if(r.status===200)return {state:'used'};
+              if(r.status!==404)throw Error('claim_lookup_failed');
+              return {state:'empty'};
+            },
+            async reserve(){await mark('claimed');return {state:'creation_uncertain'};},
+            async bindOrder(){await mark('bound');return {state:'order_bound'};},
+            async recordTerminal(){await mark('canceled');return {state:'terminal'};}
+          };
+          const proof=await runOneSandboxCancellation({
+            approval:'FC578_ONE_SANDBOX_ORDER_CANCEL',
+            key:e.LALAMOVE_SANDBOX_API_KEY,
+            secret:e.LALAMOVE_SANDBOX_API_SECRET,
+            phone:e.LALAMOVE_SANDBOX_AUTHORIZED_PHONE,
+            journal,
+            runId:e.GITHUB_RUN_ID
+          });
+          console.log(JSON.stringify(proof));
+          if(!proof.ok)process.exitCode=1;
+          NODE
