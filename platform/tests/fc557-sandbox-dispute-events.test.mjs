@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { classifySandboxEvent } from '../../supabase/functions/asaas-sandbox-webhook/event-candidate.mjs';
+import { createSandboxReceiver } from '../../supabase/functions/asaas-sandbox-webhook/receiver.mjs';
 
 test('FC-557: all six payment events are classified as evidence only, preserving exact event identity',()=>{
   const expected={
@@ -39,9 +40,12 @@ test('FC-557: unknown and prototype names are ignored',()=>{
   }
 });
 test('FC-557: candidate receiver hashes payload and keeps idempotent inbox-only persistence',async()=>{
-  const source=await readFile(new URL('../../supabase/functions/asaas-sandbox-webhook/index.ts',import.meta.url),'utf8');
+  const source=await readFile(new URL('../../supabase/functions/asaas-sandbox-webhook/receiver.mjs',import.meta.url),'utf8');
+  const entry=await readFile(new URL('../../supabase/functions/asaas-sandbox-webhook/index.ts',import.meta.url),'utf8');
+  assert.match(entry,/Deno\.serve\(createSandboxReceiver\(/);
+  assert.match(entry,/tokenSha256: TOKEN_SHA256/);
   assert.match(source,/classifySandboxEvent\(payload\)/);
-  assert.match(source,/payload_sha256: await sha256\(raw\)/);
+  assert.match(source,/payload_sha256: await sha256\(raw, cryptoImpl\)/);
   assert.match(source,/resolution=ignore-duplicates/);
   assert.match(source,/rest\/v1\/asaas_webhook_inbox/);
   assert.match(source,/financialTransitionAllowed: false/);
@@ -51,22 +55,16 @@ test('FC-557: candidate receiver hashes payload and keeps idempotent inbox-only 
 
 test('FC-574: receiver contract fails closed with malformed payload and unavailable inbox',async()=>{
   const {createHash,webcrypto}=await import('node:crypto');
-  const {stripTypeScriptTypes}=await import('node:module');
-  const {runInNewContext}=await import('node:vm');
   const token='FC574-fictitious-test-token';
   const digest=createHash('sha256').update(token).digest('hex');
-  const source=await readFile(new URL('../../supabase/functions/asaas-sandbox-webhook/index.ts',import.meta.url),'utf8');
-  const marker=/const TOKEN_SHA256 = "[a-f0-9]{64}";/g;
-  assert.equal((source.match(marker)||[]).length,1);
-  const script=source.replace(marker,'const TOKEN_SHA256 = "'+digest+'";')
-    .replace('import { classifySandboxEvent } from "./event-candidate.mjs";','');
-  let handler, calls=0, mode='ok', configured=true;
+  let calls=0, mode='ok', configured=true;
   const endpoint='http://fc574.invalid';
   const seen=new Set();
-  runInNewContext(stripTypeScriptTypes(script),{
-    classifySandboxEvent,crypto:webcrypto,TextEncoder,TextDecoder,Uint8Array,Response,AbortSignal,
-    Deno:{serve:h=>{handler=h;},env:{get:n=>configured?({SUPABASE_URL:endpoint,SUPABASE_SERVICE_ROLE_KEY:'synthetic-key'})[n]:undefined}},
-    fetch:async(url,options)=>{
+  const handler=createSandboxReceiver({
+    tokenSha256:digest,
+    cryptoImpl:webcrypto,
+    getEnv:n=>configured?({SUPABASE_URL:endpoint,SUPABASE_SERVICE_ROLE_KEY:'synthetic-key'})[n]:undefined,
+    fetchImpl:async(url,options)=>{
       calls++;
       assert.equal(url,endpoint+'/rest/v1/asaas_webhook_inbox');
       assert.equal(options.redirect,'error');
@@ -82,7 +80,7 @@ test('FC-574: receiver contract fails closed with malformed payload and unavaila
       seen.add(row.event_id);
       return Response.json([row],{status:201});
     }
-  },{timeout:1000});
+  });
   const call=(body,t=token)=>handler(new Request(endpoint,{method:'POST',headers:{'asaas-access-token':t},body}));
   const check=async(r,status,code)=>{
     assert.equal(r.status,status);const b=await r.json();if(code)assert.equal(b.code,code);return b;
