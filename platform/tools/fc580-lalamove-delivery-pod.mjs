@@ -5,11 +5,16 @@ const origin='https://rest.sandbox.lalamove.com',orders=origin+'/v3/orders',quot
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 const states=['ASSIGNING_DRIVER','ON_GOING','PICKED_UP','COMPLETED'];
 const stops=[{address:'Praça da Liberdade, Belo Horizonte, MG, Brasil',coordinates:{lat:-19.9319,lng:-43.9375}},{address:'Praça Sete de Setembro, Belo Horizonte, MG, Brasil',coordinates:{lat:-19.9191,lng:-43.9386}}];
-function podMetadata(data,stopId){
+function coordinatesMatch(a,b){
+ return ['lat','lng'].every(k=>a?.[k]!=null&&b?.[k]!=null&&String(a[k]).trim()!==''&&String(b[k]).trim()!==''&&Number.isFinite(Number(a[k]))&&Number.isFinite(Number(b[k]))&&Math.abs(Number(a[k])-Number(b[k]))<=0.0001);
+}
+function podMetadata(data,quotation){
  if(!Array.isArray(data.stops)||data.stops.length!==2)return false;
- const matches=data.stops.filter(s=>s?.stopId===stopId);
- if(matches.length!==1)return false;
- const p=matches[0].POD;
+ // Order Details documents ordered stops with coordinates but may omit stopId.
+ // Reject contradictory IDs; when omitted, independently check the coordinates.
+ if(!data.stops.every((s,i)=>s&&
+  (s.stopId==null?coordinatesMatch(s.coordinates,quotation.stops[i].coordinates??stops[i].coordinates):s.stopId===quotation.stops[i].stopId)))return false;
+ const p=data.stops[1].POD;
  if(!['DELIVERED','SIGNED'].includes(p?.status)||typeof p.deliveredAt!=='string'||!Number.isFinite(Date.parse(p.deliveredAt)))return false;
  try{const u=new URL(p.image);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}
 }
@@ -55,7 +60,7 @@ export async function runDeliveryPOD({approval,key,secret,phone,journal,fetchImp
    if(d?.orderId!==orderId||d.quotationId!==quotation.quotationId)throw Error('detail_mismatch');
    if(!states.includes(d.status))return result(false,'terminal_or_unknown_status_no_retry');
    if(!seen.has(d.status)){seen.add(d.status);observe('FC580_STATUS_'+d.status);}
-   if(d.status==='COMPLETED'&&podMetadata(d,quotation.stops[1].stopId)){
+   if(d.status==='COMPLETED'&&podMetadata(d,quotation)){
     if((await journal.recordTerminal())?.state!=='terminal')throw Error('terminal_unconfirmed');
     return result(true,'delivery_and_pod_metadata_confirmed',true);
    }
