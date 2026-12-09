@@ -1,8 +1,8 @@
 import {createHmac,randomUUID} from 'node:crypto';
 import {constants} from 'node:fs';
 import {lstat,realpath,open} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join,resolve,sep} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createLalamoveClient} from '../apps/api/lalamove-client.js';
 
 const origin='https://rest.sandbox.lalamove.com',orders=origin+'/v3/orders',quotes=origin+'/v3/quotations';
@@ -15,6 +15,8 @@ const stops=[{address:'Praça da Liberdade, Belo Horizonte, MG, Brasil',coordina
 export async function createPrivateFileJournal(directory){
  if(typeof directory!=='string'||!directory||!process.getuid)throw Error('private_directory_required');
  const dir=resolve(directory),stat=await lstat(dir);
+ const checkout=resolve(fileURLToPath(new URL('../../',import.meta.url)));
+ if(dir===checkout||dir.startsWith(checkout+sep))throw Error('journal_inside_checkout');
  if(!stat.isDirectory()||stat.uid!==process.getuid()||(stat.mode&0o077)!==0||await realpath(dir)!==dir)throw Error('private_directory_rejected');
  const intent=join(dir,'fc578-intent.json'),binding=join(dir,'fc578-binding.json'),terminal=join(dir,'fc578-terminal.json');
  async function exists(path){try{await lstat(path);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
