@@ -1,0 +1,68 @@
+name: Lalamove Sandbox - FC580 entrega e comprovante
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONFIRMAR_FC580_ENTREGA_SANDBOX_SEM_CUSTO_REAL'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: fraldacycle-lalamove-fc580-delivery
+  cancel-in-progress: false
+jobs:
+  sandbox-delivery:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.confirmation == 'CONFIRMAR_FC580_ENTREGA_SANDBOX_SEM_CUSTO_REAL' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    environment: lalamove-sandbox
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact delivery executor
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: cf98eab2bbb9ff17f0351e19b48ca53783d0e756
+          persist-credentials: false
+      - name: Synthetic tests without credentials
+        run: node --test platform/tests/fc580-lalamove-delivery-pod.test.mjs
+      - name: Create once and observe portal simulation
+        env:
+          FC580_GITHUB_TOKEN: ${{ github.token }}
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+          LALAMOVE_SANDBOX_AUTHORIZED_PHONE: ${{ secrets.LALAMOVE_SANDBOX_AUTHORIZED_PHONE }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {runDeliveryPOD} from './platform/tools/fc580-lalamove-delivery-pod.mjs';
+          const e=process.env;
+          if(e.GITHUB_REPOSITORY!=='bonecodesign/FRALDAScycle'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_ACTOR!=='bonecodesign'||e.GITHUB_TRIGGERING_ACTOR!=='bonecodesign'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_RUN_ATTEMPT!=='1'||!e.FC580_GITHUB_TOKEN||!/^[a-f0-9]{40}$/.test(e.GITHUB_SHA??'')){
+            console.error('FC580_EXECUTION_GUARD_REJECTED');process.exit(1);
+          }
+          const base='https://api.github.com/repos/bonecodesign/FRALDAScycle/git/';
+          const prefix='fc580-sandbox-delivery-';
+          const headers={authorization:'Bearer '+e.FC580_GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','content-type':'application/json'};
+          async function request(path,method,body){
+            return fetch(base+path,{method,headers,redirect:'error',signal:AbortSignal.timeout(10000),...(body?{body:JSON.stringify(body)}:{})});
+          }
+          async function mark(name){
+            const r=await request('refs','POST',{ref:'refs/tags/'+prefix+name+'-v1',sha:e.GITHUB_SHA});
+            if(r.status!==201)throw Error('durable_marker_not_confirmed');
+          }
+          const journal={
+            async inspect(){
+              const previous=await request('ref/tags/fc578-sandbox-order-canceled-v1','GET');
+              if(previous.status!==200)throw Error('previous_test_not_confirmed');
+              const r=await request('ref/tags/'+prefix+'claimed-v1','GET');
+              if(r.status===200)return {state:'used'};
+              if(r.status!==404)throw Error('claim_lookup_failed');
+              return {state:'empty'};
+            },
+            async reserve(){await mark('claimed');return {state:'creation_uncertain'};},
+            async bindOrder(){await mark('bound');return {state:'order_bound'};},
+            async recordTerminal(){await mark('completed-pod');return {state:'terminal'};}
+          };
+          const proof=await runDeliveryPOD({approval:'FC580_DELIVERY_POD_SANDBOX',key:e.LALAMOVE_SANDBOX_API_KEY,secret:e.LALAMOVE_SANDBOX_API_SECRET,phone:e.LALAMOVE_SANDBOX_AUTHORIZED_PHONE,journal,observe:s=>console.log(s)});
+          console.log(JSON.stringify(proof));
+          if(!proof.ok)process.exitCode=1;
+          NODE
