@@ -42,3 +42,54 @@ test("Lalamove refuses missing addresses and expired quotes before network reque
   await assert.rejects(client.placeOrder({ quotation, sender: { name: "Ana", phone: "1" }, recipient: { name: "Bia", phone: "2" } }), /unexpired quotation/);
   assert.equal(calls, 0);
 });
+
+test("FC577 rejects malformed, expired or ambiguous quotation before sending an order", async () => {
+  let calls = 0;
+  const client = createLalamoveClient({
+    key: "pk_test_fixture", secret: "sk_test_fixture", now: () => Date.parse("2030-01-01T00:00:00Z"),
+    fetchImpl: async () => { calls++; throw new Error("unexpected network"); },
+  });
+  const sender = { name: "Fixture sender", phone: "00000000000" };
+  const recipient = { name: "Fixture recipient", phone: "00000000000" };
+  for (const invalid of [
+    { ...quotation, expiresAt: "invalid" },
+    { ...quotation, expiresAt: undefined },
+    { ...quotation, expiresAt: "2030-01-01T00:00:00Z" },
+    { ...quotation, quotationId: "" },
+    { ...quotation, stops: [null, { stopId: "b" }] },
+    { ...quotation, stops: [{ stopId: "" }, { stopId: "b" }] },
+    { ...quotation, stops: [{ stopId: "a" }, { stopId: "a" }] },
+  ]) {
+    await assert.rejects(client.placeOrder({ quotation: invalid, sender, recipient }), /unexpired quotation/);
+  }
+  await assert.rejects(client.placeOrder({ quotation, sender: { ...sender, phone: " " }, recipient }), /unexpired quotation/);
+  assert.equal(calls, 0);
+});
+
+test("FC577 rejects invalid provider quotation and prevents authenticated redirects", async () => {
+  let calls = 0;
+  const client = createLalamoveClient({
+    key: "pk_test_fixture", secret: "sk_test_fixture", now: () => Date.parse("2030-01-01T00:00:00Z"),
+    fetchImpl: async (url, options) => {
+      calls++;
+      assert.equal(url, "https://rest.sandbox.lalamove.com/v3/quotations");
+      assert.equal(options.redirect, "error");
+      return new Response(JSON.stringify({ data: { ...quotation, stops: [{ stopId: "a" }, { stopId: "a" }] } }), { status: 201 });
+    },
+  });
+  await assert.rejects(client.quote({ stops }), /Invalid Lalamove quotation/);
+  assert.equal(calls, 1);
+});
+
+test("FC577 does not accept a blank provider order identity", async () => {
+  const client = createLalamoveClient({
+    key: "pk_test_fixture", secret: "sk_test_fixture", now: () => Date.parse("2030-01-01T00:00:00Z"),
+    fetchImpl: async (url, options) => {
+      assert.equal(url, "https://rest.sandbox.lalamove.com/v3/orders");
+      assert.equal(options.redirect, "error");
+      return new Response(JSON.stringify({ data: { orderId: "" } }), { status: 201 });
+    },
+  });
+  const contact = { name: "Fixture only", phone: "00000000000" };
+  await assert.rejects(client.placeOrder({ quotation, sender: contact, recipient: contact }), /Invalid Lalamove order/);
+});

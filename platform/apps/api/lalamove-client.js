@@ -2,6 +2,15 @@ import { createHmac, randomUUID } from "node:crypto";
 
 // Isolated native client. The production logistics flow must not call this until
 // address consent, tariff approval and provider reconciliation are wired.
+const validId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+function validQuotation(quotation) {
+  return validId(quotation?.quotationId) && typeof quotation.expiresAt === "string"
+    && Number.isFinite(Date.parse(quotation.expiresAt))
+    && Array.isArray(quotation.stops) && quotation.stops.length === 2
+    && quotation.stops.every(stop => validId(stop?.stopId))
+    && quotation.stops[0].stopId !== quotation.stops[1].stopId;
+}
+
 export function createLalamoveClient({ key, secret, environment = "sandbox", fetchImpl = fetch, now = Date.now }) {
   if (!key || !secret || !["sandbox", "production"].includes(environment)) throw new Error("Invalid Lalamove configuration");
   const origin = environment === "sandbox" ? "https://rest.sandbox.lalamove.com" : "https://rest.lalamove.com";
@@ -16,11 +25,11 @@ export function createLalamoveClient({ key, secret, environment = "sandbox", fet
         authorization: `hmac ${key}:${timestamp}:${signature}`,
         market: "BR", "request-id": randomUUID(), "content-type": "application/json",
       },
-      body, signal: AbortSignal.timeout(5_000),
+      body, redirect: "error", signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) throw new Error(`Lalamove request failed (${response.status})`);
     const result = await response.json();
-    if (!result?.data || typeof result.data !== "object") throw new Error("Invalid Lalamove response");
+    if (!result?.data || typeof result.data !== "object" || Array.isArray(result.data)) throw new Error("Invalid Lalamove response");
     return result.data;
   }
   return Object.freeze({
@@ -41,16 +50,14 @@ export function createLalamoveClient({ key, secret, environment = "sandbox", fet
           },
         })),
       });
-      if (typeof data.quotationId !== "string" || !Number.isFinite(Date.parse(data.expiresAt))
-        || !Array.isArray(data.stops) || data.stops.length !== 2
-        || data.stops.some(stop => typeof stop.stopId !== "string")) throw new Error("Invalid Lalamove quotation");
+      if (!validQuotation(data)) throw new Error("Invalid Lalamove quotation");
       return data;
     },
     async placeOrder({ quotation, sender, recipient }) {
-      if (!quotation || Date.parse(quotation.expiresAt) <= now()
-        || !Array.isArray(quotation.stops) || quotation.stops.length !== 2
-        || typeof quotation.quotationId !== "string"
-        || [sender, recipient].some(person => !person?.name || !person?.phone)) {
+      const clock = now();
+      if (!validQuotation(quotation) || !Number.isFinite(clock) || Date.parse(quotation.expiresAt) <= clock
+        || [sender, recipient].some(person => typeof person?.name !== "string" || !person.name.trim()
+          || typeof person?.phone !== "string" || !person.phone.trim())) {
         throw new Error("Valid unexpired quotation and contacts are required");
       }
       const data = await request("/v3/orders", {
@@ -59,7 +66,7 @@ export function createLalamoveClient({ key, secret, environment = "sandbox", fet
         recipients: [{ stopId: quotation.stops[1].stopId, name: recipient.name, phone: recipient.phone }],
         isPODEnabled: true,
       });
-      if (typeof data.orderId !== "string") throw new Error("Invalid Lalamove order");
+      if (!validId(data.orderId)) throw new Error("Invalid Lalamove order");
       return data;
     },
   });
