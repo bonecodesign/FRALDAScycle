@@ -71,4 +71,6 @@ export function createLabHandler({mode,key,secret,store,now=Date.now}={}){
 }
 let store;
 try{if(process.env.FC_WEBHOOK_MODE==='active')store=createLabReceiptStore(process.env.FC_WEBHOOK_LAB_DATABASE_URL);}catch{}
-export default createLabHandler({mode:process.env.FC_WEBHOOK_MODE,key:process.env.LALAMOVE_SANDBOX_API_KEY,secret:process.env.LALAMOVE_SANDBOX_API_SECRET,store});
+const handler=createLabHandler({mode:process.env.FC_WEBHOOK_MODE,key:process.env.LALAMOVE_SANDBOX_API_KEY,secret:process.env.LALAMOVE_SANDBOX_API_SECRET,store});
+// Neon Functions require a default export with a fetch(Request) method.
+export default Object.freeze({fetch:handler});
