@@ -1,0 +1,38 @@
+name: FC584 - Neon webhook lab HTTPS inactive check
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/fc584-neon-runtime-health.yml"
+      - "platform/tools/fc583-neon-webhook-lab.mjs"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  probe:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'bonecodesign/FRALDAScycle' && github.head_ref == 'fc584-neon-runtime-health') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: HTTPS health and inactive rejection without credentials
+        run: |
+          node --input-type=module <<'NODE'
+          const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech';
+          async function check(path,method,status,reason,body){
+            try {
+              const r=await fetch(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(20000),...(body!==undefined?{body}: {})});
+              let data;try{data=await r.json();}catch{}
+              const passed=r.status===status&&data?.reason===reason;
+              console.log(JSON.stringify({check:reason,httpStatus:r.status,passed}));
+              return passed;
+            }catch{
+              console.log(JSON.stringify({check:reason,passed:false,transportFailure:true}));
+              return false;
+            }
+          }
+          const results=[
+            await check('/health','GET',200,'inactive'),
+            await check('/fc-lalamove-v3','POST',503,'sandbox_inactive',''),
+            await check('/fc-lalamove-v3','POST',503,'sandbox_inactive','{}')
+          ];
+          if(!results.every(Boolean))process.exitCode=1;
+          NODE

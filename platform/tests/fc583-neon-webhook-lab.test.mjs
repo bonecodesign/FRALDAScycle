@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {createLabHandler,createLabReceiptStore} from '../tools/fc583-neon-webhook-lab.mjs';
+import deployedModule,{createLabHandler,createLabReceiptStore} from '../tools/fc583-neon-webhook-lab.mjs';
 const path='/fc-lalamove-v3',origin='https://example.invalid';
 const key='pk_test_fixture',secret='sk_test_fixture',now=Date.parse('2030-01-01T00:00:00Z');
 function signed(orderId='fixture-order'){
@@ -44,4 +44,10 @@ test('FC583 receipt transport only permits restricted lab identity and fixed par
  });
  assert.equal(await store({signedDigest:fake,rawDigest:fake,orderDigest:fake}),'inserted');
  await assert.rejects(store({signedDigest:'invalid',rawDigest:fake,orderDigest:fake}));assert.equal(calls,1);
+});
+
+test('FC584 Neon runtime entry exports a fetch method',async()=>{
+ assert.equal(typeof deployedModule.fetch,'function');
+ const r=await deployedModule.fetch(new Request(origin+'/health'));
+ assert.equal(r.status,200);
 });
