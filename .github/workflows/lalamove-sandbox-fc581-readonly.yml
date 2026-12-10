@@ -1,0 +1,28 @@
+name: Lalamove Sandbox - FC581 consultar entrega existente
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc581-readonly
+  cancel-in-progress: false
+jobs:
+  consult:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: lalamove-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 4113c7b25b5f5deea980a8942dfd4abaa099d305
+          persist-credentials: false
+      - name: Test without secrets
+        run: node --test platform/tests/fc581-lalamove-pod-readonly.test.mjs
+      - name: GET existing FC580 only
+        env:
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+          LALAMOVE_SANDBOX_AUTHORIZED_PHONE: ${{ secrets.LALAMOVE_SANDBOX_AUTHORIZED_PHONE }}
+          FC580_SANDBOX_ORDER_ID: ${{ secrets.FC580_SANDBOX_ORDER_ID }}
+        run: node platform/tools/fc581-lalamove-pod-readonly.mjs
