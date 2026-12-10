@@ -1,0 +1,64 @@
+name: Lalamove Sandbox - FC586 diagnostico somente leitura
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'FC586_DIAGNOSTICO (chave restrita ao laboratorio)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.confirmation == 'FC586_DIAGNOSTICO' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: lalamove-sandbox
+    steps:
+      - name: Read-only scoped Neon preflight
+        env:
+          FC585_NEON_LAB_API_KEY: ${{ secrets.FC585_NEON_LAB_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const token=process.env.FC585_NEON_LAB_API_KEY;
+          const endpoint='https://console.neon.tech/api/v2/projects/sparkling-recipe-71051335/branches/br-young-union-bejx6393/functions/lalamovewebhook';
+          const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech';
+          function report(check, result){console.log(JSON.stringify({check,result}));}
+          async function get(url,headers){
+            try{return await fetch(url,{method:'GET',headers,redirect:'error',signal:AbortSignal.timeout(20000)});}
+            catch(e){report('transport',e?.name==='TimeoutError'?'timeout':'network_or_redirect');return null;}
+          }
+          let ok=true;
+          if(typeof token!=='string'||token.length<20||!/^[\x21-\x7e]+$/.test(token)){
+            report('credential','missing_or_invalid_format');process.exit(1);
+          }
+          const r=await get(endpoint,{authorization:'Bearer '+token,accept:'application/json'});
+          if(!r){ok=false;}
+          else {
+            report('neon_http',r.status);
+            if(r.status!==200){ok=false;}
+            else {
+              let raw=null;try{raw=await r.json();}catch{}
+              const d=raw?.data??raw;
+              const contract=d?.slug==='lalamovewebhook'&&d?.invocation_url===origin+'/'&&!!d?.active_deployment;
+              report('function_contract',contract?'matches':'mismatch');
+              const deployment=d?.active_deployment?.id===2&&d?.active_deployment?.status==='completed'&&d?.current_deployment?.id===2;
+              report('deployment',deployment?'expected_2':'unexpected');
+              ok=ok&&contract&&deployment;
+            }
+          }
+          const h=await get(origin+'/health',{accept:'application/json'});
+          if(!h){ok=false;}
+          else{
+            report('health_http',h.status);
+            let raw=null;try{raw=await h.json();}catch{}
+            const inactive=h.status===200&&raw?.reason==='inactive';
+            report('health',inactive?'inactive_confirmed':'unexpected');
+            ok=ok&&inactive;
+          }
+          report('preflight',ok?'confirmed':'not_confirmed');
+          if(!ok)process.exitCode=1;
+          NODE
