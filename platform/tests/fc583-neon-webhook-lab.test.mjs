@@ -51,3 +51,21 @@ test('FC584 Neon runtime entry exports a fetch method',async()=>{
  const r=await deployedModule.fetch(new Request(origin+'/health'));
  assert.equal(r.status,200);
 });
+
+test('FC589 identifies effective build and mode consistently for health and callback without disclosing credentials',async()=>{
+ for(const mode of ['inactive','active']){
+  const h=createLabHandler({mode,key,secret,now:()=>now,store:async()=>{throw Error('no write expected');}});
+  const health=await h(new Request(origin+'/health'));
+  const callback=await h(req(null));
+  for(const r of [health,callback]){
+   assert.equal(r.headers.get('x-fc-build'),'FC589');
+   assert.equal(r.headers.get('x-fc-mode'),mode);
+   assert.equal(r.headers.get('cache-control'),'no-store');
+   assert.doesNotMatch(JSON.stringify([...r.headers]),/pk_test|sk_test/);
+  }
+  assert.equal(callback.status,mode==='active'?200:503);
+ }
+ const missing=createLabHandler({mode:'active',key,secret});
+ const r=await missing(new Request(origin+'/health'));
+ assert.equal(r.headers.get('x-fc-mode'),'inactive');
+});
