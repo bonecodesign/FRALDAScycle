@@ -1,0 +1,88 @@
+name: Lalamove Sandbox - FC596 entrega unica (somente sem evento reaproveitavel)
+on:
+  workflow_dispatch:
+    inputs:
+      no_reusable_event:
+        description: 'Confirme que o portal Sandbox tem a URL FC595 e nao ha evento reaproveitavel'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  delivery:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.no_reusable_event }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: lalamove-sandbox
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 70795306fa70960077bfdddc9dbf3e445fdb7677
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc596-lalamove-genuine-delivery.test.mjs
+      - name: Wait for lease and execute one authorized Sandbox delivery
+        env:
+          FC596_GITHUB_TOKEN: ${{ github.token }}
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+          LALAMOVE_SANDBOX_AUTHORIZED_PHONE: ${{ secrets.LALAMOVE_SANDBOX_AUTHORIZED_PHONE }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {runGenuineDeliveryPOD} from './platform/tools/fc596-lalamove-genuine-delivery.mjs';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          const e=process.env;
+          if(e.GITHUB_REPOSITORY!=='bonecodesign/FRALDAScycle'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_ACTOR!=='bonecodesign'||e.GITHUB_TRIGGERING_ACTOR!=='bonecodesign'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_RUN_ATTEMPT!=='1'||!e.FC596_GITHUB_TOKEN||!/^[a-f0-9]{40}$/.test(e.GITHUB_SHA??''))process.exit(1);
+          const base='https://api.github.com/repos/bonecodesign/FRALDAScycle/git/';
+          const prefix='fc596-sandbox-genuine-';
+          const headers={authorization:'Bearer '+e.FC596_GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','content-type':'application/json'};
+          async function request(path,method,body){
+            return fetch(base+path,{method,headers,redirect:'error',signal:AbortSignal.timeout(10000),...(body?{body:JSON.stringify(body)}:{})});
+          }
+          async function mark(name){
+            const r=await request('refs','POST',{ref:'refs/tags/'+prefix+name+'-v1',sha:e.GITHUB_SHA});
+            if(r.status!==201)throw Error('durable_marker_not_confirmed');
+          }
+          const journal={
+            async inspect(){
+              if((await request('ref/tags/fc580-sandbox-delivery-bound-v1','GET')).status!==200)throw Error('previous_delivery_not_confirmed');
+              const r=await request('ref/tags/'+prefix+'claimed-v1','GET');
+              if(r.status===200)return {state:'used'};
+              if(r.status!==404)throw Error('claim_lookup_failed');
+              return {state:'empty'};
+            },
+            async reserve(){await mark('claimed');return {state:'creation_uncertain'};},
+            async bindOrder(){await mark('bound');return {state:'order_bound'};},
+            async recordTerminal(){await mark('completed-pod');return {state:'terminal'};}
+          };
+          const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech';
+          async function probe(method,path,reason){
+            const r=await fetch(origin+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+            const body=await r.json();
+            return r.status===200&&r.headers.get('x-fc-build')==='FC591'&&r.headers.get('x-fc-mode')==='active'&&body.reason===reason;
+          }
+          const pair=async()=>await probe('GET','/health','configured_not_external_proof')&&await probe('POST','/fc-lalamove-v3','connection_check');
+          let first=true;
+          async function ready(){
+            if(!first)return pair();
+            first=false;
+            console.log('FC596_WAITING_FOR_OPERATOR_LEASE');
+            const end=Date.now()+180000;let consecutive=0;
+            while(Date.now()<end){
+              consecutive=await pair()?consecutive+1:0;
+              console.log(JSON.stringify({phase:'readiness',consecutive}));
+              if(consecutive===4)return true;
+              await sleep(3000);
+            }
+            return false;
+          }
+          const proof=await runGenuineDeliveryPOD({approval:'FC596_DELIVERY_POD_SANDBOX',key:e.LALAMOVE_SANDBOX_API_KEY,secret:e.LALAMOVE_SANDBOX_API_SECRET,phone:e.LALAMOVE_SANDBOX_AUTHORIZED_PHONE,journal,ready,observe:s=>console.log(s)});
+          console.log(JSON.stringify(proof));
+          if(!proof.ok)process.exitCode=1;
+          NODE
