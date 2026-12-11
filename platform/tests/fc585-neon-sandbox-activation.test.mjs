@@ -5,8 +5,8 @@ import {activateSandboxWebhook} from '../tools/fc585-neon-sandbox-activation.mjs
 const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech',path='/fc-lalamove-v3';
 const neon='https://console.neon.tech/api/v2/projects/sparkling-recipe-71051335/branches/br-young-union-bejx6393/functions/lalamovewebhook';
 const key='pk_test_fixture',secret='sk_test_fixture',neonToken='fixture_token_only_neon',now=()=>Date.parse('2030-01-01T00:00:00Z');
-const base={approval:'FC585_ATIVAR_WEBHOOK_SANDBOX',key,secret,neonToken,now,pause:async()=>{}};
-function fixture({wrongVersion=false,storeFails=false,registrationFails=false}={}){
+const base={approval:'FC587_ATIVAR_WEBHOOK_SANDBOX',key,secret,neonToken,now,pause:async()=>{}};
+function fixture({wrongVersion=false,storeFails=false,registrationFails=false,badFunctionEnvelope=false,badDeploymentEnvelope=false}={}){
  let deployed=false;
  const calls=[],receipts=new Set();
  const fetchImpl=async(url,o)=>{
@@ -16,13 +16,14 @@ function fixture({wrongVersion=false,storeFails=false,registrationFails=false}={
    assert.equal(o.headers.authorization,'Bearer '+neonToken);
    const id=wrongVersion?9:deployed?3:2;
    const active_deployment={id,status:'completed'};
-   return Response.json({slug:'lalamovewebhook',invocation_url:origin+'/',active_deployment,current_deployment:active_deployment});
+   const fn={slug:'lalamovewebhook',invocation_url:origin+'/',active_deployment,current_deployment:active_deployment};
+   return Response.json(badFunctionEnvelope?{data:fn}:{function:fn});
   }
   if(url===neon+'/deployments'){
    assert.equal(o.method,'POST');assert.equal(o.headers.authorization,'Bearer '+neonToken);
    assert.deepEqual(JSON.parse(o.body.get('environment')),{FC_WEBHOOK_MODE:'active',LALAMOVE_SANDBOX_API_KEY:key,LALAMOVE_SANDBOX_API_SECRET:secret});
    assert.equal(o.body.has('zip'),false);
-   deployed=true;return Response.json({id:3,status:'completed'},{status:201});
+   deployed=true;return Response.json(badDeploymentEnvelope?{id:3,status:'completed'}:{deployment:{id:3,status:'completed'}},{status:201});
   }
   if(url===origin+'/health')return Response.json({reason:deployed?'configured_not_external_proof':'inactive'});
   if(url===origin+path){
@@ -62,4 +63,9 @@ test('FC585 unexpected deployment and failed receipt never register webhook',asy
 test('FC585 uncertain registration is reported without automatic retry',async()=>{
  const f=fixture({registrationFails:true});const r=await activateSandboxWebhook({...base,...f});
  assert.equal(r.reason,'registration_unconfirmed_no_retry');assert.equal(r.registrationAttempted,true);assert.equal(f.calls.filter(x=>x[1]==='PATCH').length,1);
+});
+
+test('FC587 rejects undocumented envelopes before subsequent mutations',async()=>{
+ const a=fixture({badFunctionEnvelope:true});const x=await activateSandboxWebhook({...base,...a});assert.equal(x.ok,false);assert.equal(x.phase,'preflight');assert.equal(a.calls.length,1);
+ const b=fixture({badDeploymentEnvelope:true});const y=await activateSandboxWebhook({...base,...b});assert.equal(y.reason,'deployment_identity_uncertain');assert.equal(b.calls.filter(c=>c[1]==='POST').length,1);assert.equal(b.calls.filter(c=>c[1]==='PATCH').length,0);
 });
