@@ -1,0 +1,33 @@
+name: Lalamove Sandbox - FC589 diagnostico de runtime
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Compare inactive health and callback runtime without credentials
+        run: |
+          node --input-type=module <<'NODE'
+          const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech';
+          let ok=true;
+          for(const [method,path,status,reason] of [['GET','/health',200,'inactive'],['POST','/fc-lalamove-v3',503,'sandbox_inactive']]){
+            try{
+              const r=await fetch(origin+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+              const b=r.headers.get('x-fc-build')==='FC589'?'FC589':'missing_or_other';
+              const m=r.headers.get('x-fc-mode');
+              const mode=['active','inactive'].includes(m)?m:'missing_or_other';
+              let actual=null;try{actual=(await r.json())?.reason;}catch{}
+              const valid=r.status===status&&actual===reason&&b==='FC589'&&mode==='inactive';
+              console.log(JSON.stringify({method,http:r.status,build:b,mode,expectedReason:actual===reason,valid}));
+              ok=ok&&valid;
+            }catch{console.log(JSON.stringify({method,transport:'failed'}));ok=false;}
+          }
+          if(!ok)process.exitCode=1;
+          NODE
