@@ -1,0 +1,25 @@
+name: Lalamove Sandbox - FC594 prova de recibo apos estabilizacao
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    environment: lalamove-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 5ec44227d0a6c637ce0315dba1fa7d63639fb473
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc594-neon-settled-receipt.test.mjs
+      - name: Prove synthetic receipt only after four stable active pairs
+        env:
+          FC585_NEON_LAB_API_KEY: ${{ secrets.FC585_NEON_LAB_API_KEY }}
+        run: node platform/tools/fc594-neon-settled-receipt.mjs
