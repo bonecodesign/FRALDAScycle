@@ -7,7 +7,7 @@ const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-eas
 const path='/fc-lalamove-v3',callback=origin+path;
 const lala='https://rest.sandbox.lalamove.com/v3/webhook';
 const project='sparkling-recipe-71051335';
-const confirmation='FC587_ATIVAR_WEBHOOK_SANDBOX';
+const confirmation='FC588_ATIVAR_WEBHOOK_SANDBOX';
 const tokenOk=v=>typeof v==='string'&&v.length>=20&&/^[\x21-\x7e]+$/.test(v);
 
 export async function activateSandboxWebhook({approval,key,secret,neonToken,fetchImpl=fetch,now=Date.now,pause=sleep,observe=()=>{}}={}){
@@ -31,7 +31,7 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
  try{
   const f=await getFunction();
   // Never deploy over an unexpected or pending version. Any ambiguous result requires inspection.
-  if(f.active_deployment.id!==2||f.active_deployment.status!=='completed'||f.current_deployment?.id!==2||
+  if(f.active_deployment.id!==4||f.active_deployment.status!=='completed'||f.current_deployment?.id!==4||
     !await probe('GET','/health',200,'inactive'))return result(false,'unexpected_initial_deployment');
   phase='deploy';
   const form=new FormData();
@@ -40,7 +40,7 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
   if(!response.ok)return result(false,'deployment_rejected');
   deployed=true;
   const raw=await json(response),d=raw?.deployment,id=d?.id;
-  if(!Number.isSafeInteger(id)||id<=2)return result(false,'deployment_identity_uncertain');
+  if(!Number.isSafeInteger(id)||id<=4)return result(false,'deployment_identity_uncertain');
   let ready=false;
   for(let i=0;i<18;i++){
    const g=await getFunction();
@@ -53,7 +53,11 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
   await pause(65000);
   phase='synthetic_receipt';
   if(!await probe('GET','/health',200,'configured_not_external_proof'))return result(false,'active_health_failed');
-  if(!await probe('POST',path,200,'connection_check',''))return result(false,'handshake_failed');
+  // Lalamove documents an initial request without a body. Do not manufacture an empty JSON entity.
+  const handshake=await request(callback,{method:'POST'});
+  const handshakeReason=(await json(handshake))?.reason;
+  observe(JSON.stringify({check:'handshake',http:handshake.status,reason:['connection_check','invalid_body','sandbox_inactive','authentication_rejected','not_found','method_not_allowed'].includes(handshakeReason)?handshakeReason:'unrecognized'}));
+  if(handshake.status!==200||handshakeReason!=='connection_check')return result(false,'handshake_failed');
   const timestamp=Math.floor(now()/1000),data={order:{orderId:'FC585_SYNTHETIC_RECEIPT',status:'COMPLETED'}};
   if(!Number.isSafeInteger(timestamp)||timestamp<=0)return result(false,'clock_invalid');
   const signature=createHmac('sha256',secret).update([String(timestamp),'POST',path,'',JSON.stringify(data)].join('\r\n')).digest('hex');
@@ -77,7 +81,7 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const e=process.env;
  if(e.GITHUB_REPOSITORY!=='bonecodesign/FRALDAScycle'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_ACTOR!=='bonecodesign'||e.GITHUB_TRIGGERING_ACTOR!=='bonecodesign'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_RUN_ATTEMPT!=='1'){
-  console.error('FC587_EXECUTION_GUARD_REJECTED');process.exit(1);
+  console.error('FC588_EXECUTION_GUARD_REJECTED');process.exit(1);
  }
  const r=await activateSandboxWebhook({approval:e.FC585_APPROVAL,key:e.LALAMOVE_SANDBOX_API_KEY,secret:e.LALAMOVE_SANDBOX_API_SECRET,neonToken:e.FC585_NEON_LAB_API_KEY,observe:s=>console.log(s)});
  console.log(JSON.stringify(r));if(!r.ok)process.exitCode=1;
