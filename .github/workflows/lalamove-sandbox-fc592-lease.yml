@@ -1,0 +1,22 @@
+name: Lalamove Sandbox - FC592 prova de controle temporario
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 20bc7cdd7397f208e0bd8da64e23055065ecef2e
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc592-neon-lease-proof.test.mjs
+      - name: Observe closed active closed without secrets
+        run: node platform/tools/fc592-neon-lease-proof.mjs
