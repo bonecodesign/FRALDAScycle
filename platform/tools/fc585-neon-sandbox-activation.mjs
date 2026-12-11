@@ -7,7 +7,7 @@ const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-eas
 const path='/fc-lalamove-v3',callback=origin+path;
 const lala='https://rest.sandbox.lalamove.com/v3/webhook';
 const project='sparkling-recipe-71051335';
-const confirmation='FC585_ATIVAR_WEBHOOK_SANDBOX';
+const confirmation='FC587_ATIVAR_WEBHOOK_SANDBOX';
 const tokenOk=v=>typeof v==='string'&&v.length>=20&&/^[\x21-\x7e]+$/.test(v);
 
 export async function activateSandboxWebhook({approval,key,secret,neonToken,fetchImpl=fetch,now=Date.now,pause=sleep,observe=()=>{}}={}){
@@ -19,8 +19,8 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
  const json=async r=>{try{return await r.json();}catch{return null;}};
  async function getFunction(){
   const r=await request(neon,{method:'GET',headers});
-  if(r.status!==200)throw Error('function_lookup');
-  const raw=await json(r),d=raw?.data??raw;
+  if(r.status!==200)throw Error('function_lookup_'+r.status);
+  const raw=await json(r),d=raw?.function;
   if(d?.slug!=='lalamovewebhook'||d.invocation_url!==origin+'/'||!d.active_deployment)throw Error('wrong_function');
   return d;
  }
@@ -39,7 +39,7 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
   const response=await request(neon+'/deployments',{method:'POST',headers,body:form});
   if(!response.ok)return result(false,'deployment_rejected');
   deployed=true;
-  const raw=await json(response),d=raw?.data??raw,id=d?.id;
+  const raw=await json(response),d=raw?.deployment,id=d?.id;
   if(!Number.isSafeInteger(id)||id<=2)return result(false,'deployment_identity_uncertain');
   let ready=false;
   for(let i=0;i<18;i++){
@@ -77,7 +77,7 @@ export async function activateSandboxWebhook({approval,key,secret,neonToken,fetc
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const e=process.env;
  if(e.GITHUB_REPOSITORY!=='bonecodesign/FRALDAScycle'||e.GITHUB_REF!=='refs/heads/main'||e.GITHUB_ACTOR!=='bonecodesign'||e.GITHUB_TRIGGERING_ACTOR!=='bonecodesign'||e.GITHUB_EVENT_NAME!=='workflow_dispatch'||e.GITHUB_RUN_ATTEMPT!=='1'){
-  console.error('FC585_EXECUTION_GUARD_REJECTED');process.exit(1);
+  console.error('FC587_EXECUTION_GUARD_REJECTED');process.exit(1);
  }
  const r=await activateSandboxWebhook({approval:e.FC585_APPROVAL,key:e.LALAMOVE_SANDBOX_API_KEY,secret:e.LALAMOVE_SANDBOX_API_SECRET,neonToken:e.FC585_NEON_LAB_API_KEY,observe:s=>console.log(s)});
  console.log(JSON.stringify(r));if(!r.ok)process.exitCode=1;
