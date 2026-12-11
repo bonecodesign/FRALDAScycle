@@ -1,0 +1,25 @@
+name: Lalamove Sandbox - FC593 prova de persistencia e replay
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: lalamove-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ce4345e3fbb05b96a704c85d4cfd36d394dfe217
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc593-neon-receipt-proof.test.mjs
+      - name: Deploy synthetic fixture and prove receipt under operator lease
+        env:
+          FC585_NEON_LAB_API_KEY: ${{ secrets.FC585_NEON_LAB_API_KEY }}
+        run: node platform/tools/fc593-neon-receipt-proof.mjs
