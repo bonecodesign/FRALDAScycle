@@ -4,7 +4,7 @@ import {verifyLalamoveSandboxWebhook} from './lalamove-sandbox-webhook-verifier.
 const callbackPath='/fc-lalamove-v3';
 const labHost='ep-round-hat-be9qj4p4.c-9.us-east-2.aws.neon.tech';
 const MAX_BYTES=65536;
-const respond=(status,reason)=>new Response(JSON.stringify({reason}),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+const build='FC589';
 
 export function createLabReceiptStore(connectionString,fetchImpl=fetch){
  let u;
@@ -46,6 +46,8 @@ async function boundedBody(request){
 }
 export function createLabHandler({mode,key,secret,store,now=Date.now}={}){
  const active=mode==='active'&&typeof key==='string'&&/^pk_test[\x21-\x7e]+$/.test(key)&&!key.includes(':')&&typeof secret==='string'&&/^sk_test[\x21-\x7e]+$/.test(secret)&&typeof store==='function';
+ const state=active?'active':'inactive';
+ const respond=(status,reason)=>new Response(JSON.stringify({reason}),{status,headers:{'content-type':'application/json','cache-control':'no-store','x-fc-build':build,'x-fc-mode':state}});
  return async request=>{
   const u=new URL(request.url);
   if(u.search)return respond(404,'not_found');
