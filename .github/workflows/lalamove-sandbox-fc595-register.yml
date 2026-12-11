@@ -1,0 +1,27 @@
+name: Lalamove Sandbox - FC595 cadastrar webhook (somente se URL atual estiver vazia)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  registration:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    environment: lalamove-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 8a644f91ca7cd13c964d05d3ee769a52cc588a6e
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc595-lalamove-registration.test.mjs
+      - name: Register only after operator lease and stable active pairs
+        env:
+          FC585_NEON_LAB_API_KEY: ${{ secrets.FC585_NEON_LAB_API_KEY }}
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+        run: node platform/tools/fc595-lalamove-registration.mjs
