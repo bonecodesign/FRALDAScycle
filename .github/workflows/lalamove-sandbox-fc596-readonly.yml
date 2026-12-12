@@ -1,0 +1,29 @@
+name: Lalamove Sandbox - FC596 reconciliar pedido existente
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  read-only:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: lalamove-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 503613be78c3fd6a6568757c63241de34058d915
+          persist-credentials: false
+      - name: Test without credentials
+        run: node --test platform/tests/fc596-lalamove-pod-readonly.test.mjs
+      - name: GET existing FC596 only
+        env:
+          LALAMOVE_SANDBOX_API_KEY: ${{ secrets.LALAMOVE_SANDBOX_API_KEY }}
+          LALAMOVE_SANDBOX_API_SECRET: ${{ secrets.LALAMOVE_SANDBOX_API_SECRET }}
+          LALAMOVE_SANDBOX_AUTHORIZED_PHONE: ${{ secrets.LALAMOVE_SANDBOX_AUTHORIZED_PHONE }}
+          FC596_SANDBOX_ORDER_ID: ${{ secrets.FC596_SANDBOX_ORDER_ID }}
+          FC596_EXPECTED_DIGEST: '3fcec824bced748ebc203767804818ed8b3633c0c435a285b13aa14d7f3625fd'
+        run: node platform/tools/fc596-lalamove-pod-readonly.mjs
