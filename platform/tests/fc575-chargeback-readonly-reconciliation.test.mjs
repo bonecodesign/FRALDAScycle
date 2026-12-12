@@ -83,3 +83,33 @@ test('FC575 ignores unrelated identified transaction but rejects unmatched inbox
  const r=await go(f,{matchInbox:async()=>({refundMatches:0,disputeMatches:0,reconciledRefundMatches:0})});
  assert.equal(r.ok,false);assert.equal(r.code,'inbox_identity_not_proven');
 });
+
+import {createHash} from 'node:crypto';
+import {runSeparatedReconciliation} from '../tools/fc576-separated-readonly.mjs';
+const now=1797120000;
+const challenge=(id=payment.id,issued=now)=>{
+ const context='v1:'+issued+':'+('a'.repeat(32))+':1:0:0';
+ return context+':'+createHash('sha256').update('FraldaCycle:FC576:separated:'+context+':'+id).digest('hex');
+};
+const envFor=token=>({ASAAS_SANDBOX_API_KEY:key,FC576_SEPARATED_APPROVAL:'CONSULTAR_FC522_SEPARADO_READONLY',FC576_INBOX_COMPARISON:token});
+test('FC576 separated matches only exact identity and preserves evidence limits',async()=>{
+ const token=challenge(),f=fixture();
+ const r=await runSeparatedReconciliation({env:envFor(token),fetchImpl:f.fetchImpl,nowSeconds:now});
+ assert.equal(r.ok,true);assert.equal(r.refundInboxIdentityVerified,true);
+ assert.equal(r.evidenceMode,'separated_readonly');assert.equal(r.directDatabaseSessionVerified,false);
+ assert.equal(r.internalReconciliationObserved,false);assert.equal(r.disputeEventObserved,false);
+ assert.equal(r.financialTransitionAllowed,false);
+ assert.ok(!JSON.stringify(r).includes(token));assert.ok(!JSON.stringify(r).includes(payment.id));
+});
+test('FC576 separated rejects wrong identity without publishing digest',async()=>{
+ const token=challenge('pay_other'),f=fixture();
+ const r=await runSeparatedReconciliation({env:envFor(token),fetchImpl:f.fetchImpl,nowSeconds:now});
+ assert.equal(r.ok,false);assert.equal(r.code,'inbox_identity_not_proven');
+ assert.ok(!JSON.stringify(r).includes(token));assert.equal(r.financialTransitionAllowed,false);
+});
+test('FC576 separated fails closed before network for stale, invalid or unauthorized token',async()=>{
+ for(const env of [envFor(challenge(payment.id,now-86401)),envFor('bad'),{...envFor(challenge()),NODE_ENV:'production'},{...envFor(challenge()),FC576_SEPARATED_APPROVAL:''}]){
+  const f=fixture(),r=await runSeparatedReconciliation({env,fetchImpl:f.fetchImpl,nowSeconds:now});
+  assert.equal(r.ok,false);assert.equal(f.calls.length,0);assert.equal(r.financialTransitionAllowed,false);
+ }
+});

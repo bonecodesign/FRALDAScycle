@@ -1,0 +1,30 @@
+name: Asaas Sandbox - FC576 conciliacao separada somente leitura
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-asaas-sandbox-readonly
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: asaas-sandbox
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 2f96b81c0460d59ba5ebd8b01106f8132c0ded38
+          persist-credentials: false
+      - name: Verify synthetic contract without credentials
+        run: node --test platform/tests/fc575-chargeback-readonly-reconciliation.test.mjs
+      - name: Compare existing FC522 using GET only
+        env:
+          ASAAS_SANDBOX_API_KEY: ${{ secrets.ASAAS_SANDBOX_API_KEY }}
+          FC576_INBOX_COMPARISON: ${{ secrets.FC576_INBOX_COMPARISON }}
+          FC576_SEPARATED_APPROVAL: CONSULTAR_FC522_SEPARADO_READONLY
+          NODE_ENV: test
+          PILOT_BH_ENABLED: 'false'
+        run: node platform/tools/fc576-separated-readonly.mjs
