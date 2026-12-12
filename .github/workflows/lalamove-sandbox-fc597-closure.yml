@@ -1,0 +1,37 @@
+name: Lalamove Sandbox - FC597 prova de encerramento
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-lalamove-fc585-activation
+  cancel-in-progress: false
+jobs:
+  verify-closed:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify four inactive pairs without credentials
+        run: |
+          node --input-type=module <<'NODE'
+          import {setTimeout as sleep} from 'node:timers/promises';
+          const origin='https://br-young-union-bejx6393-lalamovewebhook.compute.c-9.us-east-2.aws.neon.tech';
+          let ok=true;
+          for(let i=1;i<=4;i++){
+            for(const [method,path,status,reason] of [['GET','/health',200,'inactive'],['POST','/fc-lalamove-v3',503,'sandbox_inactive']]){
+              try{
+                const r=await fetch(origin+path,{method,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+                const build=r.headers.get('x-fc-build')==='FC591'?'FC591':'other';
+                const mode=r.headers.get('x-fc-mode')==='inactive'?'inactive':'other';
+                let actual;try{actual=(await r.json())?.reason;}catch{}
+                const valid=r.status===status&&actual===reason&&build==='FC591'&&mode==='inactive';
+                console.log(JSON.stringify({phase:'closure',pair:i,method,http:r.status,build,mode,valid}));
+                ok=ok&&valid;
+              }catch{ok=false;console.log(JSON.stringify({phase:'closure',pair:i,method,valid:false}));}
+            }
+            if(i<4)await sleep(3000);
+          }
+          console.log(JSON.stringify({ok,reason:ok?'four_inactive_pairs':'closure_unconfirmed'}));
+          if(!ok)process.exitCode=1;
+          NODE
