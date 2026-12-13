@@ -56,7 +56,7 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
   if((dispute.payment!==p.id&&dispute.paymentId!==p.id)||(dispute.payment!=null&&dispute.payment!==p.id)||(dispute.paymentId!=null&&dispute.paymentId!==p.id)||dispute.installment!=null)fail('chargeback_identity_not_proven');
   stage='statement';
   const selected=[],seen=new Set();
-  let finished=false,unlinkedRelevant=0;
+  let finished=false;
   // Fetch the documented date window, not unsupported payment filters.
   for(let offset=0;offset<1000;offset+=100){
    const page=await get('/financialTransactions?startDate=2026-12-06&finishDate=2026-12-06&order=asc&limit=100&offset='+offset);
