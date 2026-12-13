@@ -70,9 +70,12 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
    if(!page.hasMore){finished=true;break;}
   }
   if(!finished)fail('statement_incomplete');
-  // Only the fixed historical four-line proof. Unknown/extra linked
-  // transactions require manual interpretation, never silently ignored.
-  if(selected.length!==4||unlinkedRelevant)fail('statement_linkage_incomplete');
+  // Only the fixed historical four-line proof. Unknown/extra transactions
+  // explicitly linked to this payment require manual interpretation. Rows
+  // without paymentId may belong to other operations: the Asaas contract says
+  // resource identifiers are present only when available, so they cannot
+  // invalidate four rows already linked explicitly to the FC522 payment.
+  if(selected.length!==4)fail('statement_linkage_incomplete');
   for(const [type,amount] of Object.entries(amounts)){
    const rows=selected.filter(x=>x.type===type);
    if(rows.length!==1||cents(rows[0].value)!==amount)fail('statement_mismatch');
