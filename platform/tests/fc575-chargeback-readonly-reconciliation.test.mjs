@@ -11,7 +11,7 @@ const rows=[
  {id:'fixture_3',type:'PAYMENT_REVERSAL',value:-20,paymentId:payment.id},
  {id:'fixture_4',type:'PAYMENT_FEE_REVERSAL',value:0.88,paymentId:payment.id},
 ];
-function fixture({statement=rows,lookup=[payment],exact=payment,dispute={status:'REJECTED',paymentId:payment.id},hasMore=false}={}){
+function fixture({statement=rows,lookup=[payment],exact=payment,dispute={status:'DONE',payment:payment.id,installment:null},hasMore=false}={}){
  const calls=[];
  const fetchImpl=async(url,options)=>{
   calls.push(url);
@@ -60,7 +60,7 @@ test('FC575 rejects ambiguous payment identity, unfinished refund and mismatched
   [{lookup:[payment,payment]},'ambiguous_reference'],
   [{exact:{...payment,customer:'cus_other'}},'payment_mismatch'],
   [{exact:{...payment,refunds:[{status:'PENDING',value:20}]}},'refund_not_proven'],
-  [{dispute:{status:'REJECTED',paymentId:'pay_other'}},'chargeback_not_proven'],
+  [{dispute:{status:'DONE',payment:'pay_other'}},'chargeback_identity_not_proven'],
  ]){
   const f=fixture(opts);const r=await go(f,{matchInbox:()=>assert.fail('should not match')});
   assert.equal(r.ok,false);assert.equal(r.code,code);
@@ -111,5 +111,24 @@ test('FC576 separated fails closed before network for stale, invalid or unauthor
  for(const env of [envFor(challenge(payment.id,now-86401)),envFor('bad'),{...envFor(challenge()),NODE_ENV:'production'},{...envFor(challenge()),FC576_SEPARATED_APPROVAL:''}]){
   const f=fixture(),r=await runSeparatedReconciliation({env,fetchImpl:f.fetchImpl,nowSeconds:now});
   assert.equal(r.ok,false);assert.equal(f.calls.length,0);assert.equal(r.financialTransitionAllowed,false);
+ }
+});
+
+test('FC576 requires documented final chargeback and explicit matching payment identity',async()=>{
+ for(const [dispute,code] of [
+  ...['REQUESTED','IN_DISPUTE','DISPUTE_LOST','REVERSED'].map(status=>[{status,payment:payment.id},'chargeback_not_final']),
+  [{status:'REJECTED',payment:payment.id},'chargeback_unknown_status'],
+  [{status:'unexpected_private_value',payment:payment.id},'chargeback_unknown_status'],
+  [{status:'DONE'},'chargeback_identity_not_proven'],
+  [{status:'DONE',payment:payment.id,paymentId:'pay_other'},'chargeback_identity_not_proven'],
+  [{status:'DONE',payment:payment.id,installment:'ins_fixture'},'chargeback_identity_not_proven'],
+  [null,'chargeback_invalid_response'],
+ ]){
+  const f=fixture({dispute});
+  const r=await go(f,{matchInbox:()=>assert.fail('must not compare')});
+  assert.equal(r.ok,false);assert.equal(r.code,code);
+  assert.equal(r.financialTransitionAllowed,false);
+  assert.ok(!f.calls.some(url=>url.includes('/financialTransactions')));
+  assert.doesNotMatch(JSON.stringify(r),/unexpected_private_value|pay_fixture|pay_other|ins_fixture/);
  }
 });
