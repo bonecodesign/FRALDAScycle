@@ -39,7 +39,7 @@ Este documento organiza os pontos que precisam de análise profissional antes de
 
 ## 6. Certidões de entregadores e doações institucionais (P-01/P-02)
 
-Registro técnico de 08/11/2026: [P-01/P-02 — prontidão e gates](p01-p02-technical-readiness-2026-11-08.md). A [PR #215](https://github.com/bonecodesign/FRALDAScycle/pull/215) continua em rascunho mesmo após 4/4 jobs de CI verdes; os testes PostgreSQL são sintéticos.
+Registro técnico de 08/11/2026: [P-01/P-02 — prontidão e gates](p01-p02-technical-readiness-2026-11-08.md). A [PR #215](https://github.com/bonecodesign/FRALDAScycle/pull/215) foi posteriormente integrada (estado conferido em 13/12/2026); os testes PostgreSQL continuam sendo evidência sintética. A integração não aprova retenção, descarte real ou operação institucional.
 
 - **P-01:** deliberar fundamento e minimização de retenção de cópia de certidão; confirmar prazo de até 30 dias a partir da verificação, independência em relação à validade do emissor e tratamento de documentos legados sem decisão histórica datada. A migração técnica recusa esses legados, sem presumir datas.
 - **P-01:** aprovar conservação mínima de comprovação opaca sem dados da certidão, proteção da auditoria, exclusão do objeto e referências criptográficas, prova independente, correção de falhas do provedor e retenção nas cópias de segurança. Não confundir recibo de teste com prova de purga em armazenamento real.
@@ -58,3 +58,9 @@ Registro técnico de 08/11/2026: [P-01/P-02 — prontidão e gates](p01-p02-tech
 ## Critério de encerramento
 
 O bloqueio só pode ser removido quando houver aprovação profissional registrada, versão dos documentos aprovada e responsáveis definidos para operação, segurança e incidentes. Até lá, o projeto permanece NO-GO.
+
+## Atualização de evidências para revisão profissional — 13/12/2026
+
+- O PR #424 (FC-529) foi integrado em 12/12, com CI 5/5 e 1.902 testes aprovados. A consulta histórica agregada de homologação consta no registro do PR; não repetir nem inferir ausência de dados em produção. O inventário é somente leitura, limitado às três fontes descritas em `docs/child-legacy-metadata-readonly.md`.
+- O pacote formal continua sendo `docs/approval-packets/01-privacidade-dados-infantis.md`, com PRIV-01 a PRIV-07 pendentes de revisão humana no quadro `config/cross-functional-decision-gates.v1.json`. As minutas LEG-01 a LEG-30 estão em `docs/legal/`; existência do arquivo não significa texto final ou parecer aprovado. Não reabrir deliberações internas do fundador.
+- Os requisitos 26, 27, 28, 31, 32, 33 e 46 continuam bloqueados; o 45 continua parcial. CNPJ, identificação da controladora, revisão profissional, contratos, retenção e comprovação operacional permanecem condicionantes. Não ativar coleta, publicar minutas, alterar Supabase ou promover a matriz.
