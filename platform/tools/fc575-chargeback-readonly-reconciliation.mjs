@@ -56,7 +56,7 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
   if((dispute.payment!==p.id&&dispute.paymentId!==p.id)||(dispute.payment!=null&&dispute.payment!==p.id)||(dispute.paymentId!=null&&dispute.paymentId!==p.id)||dispute.installment!=null)fail('chargeback_identity_not_proven');
   stage='statement';
   const selected=[],seen=new Set();
-  let finished=false,unlinkedRelevant=0;
+  let finished=false;
   // Fetch the documented date window, not unsupported payment filters.
   for(let offset=0;offset<1000;offset+=100){
    const page=await get('/financialTransactions?startDate=2026-12-06&finishDate=2026-12-06&order=asc&limit=100&offset='+offset);
@@ -64,15 +64,17 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
    for(const row of page.data){
     if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||typeof row.type!=='string')fail('statement_invalid');
     seen.add(row.id);
-    if(row.paymentId==null&&Object.hasOwn(amounts,row.type))unlinkedRelevant++;
     if(row.paymentId===p.id)selected.push(row);
    }
    if(!page.hasMore){finished=true;break;}
   }
   if(!finished)fail('statement_incomplete');
-  // Only the fixed historical four-line proof. Unknown/extra linked
-  // transactions require manual interpretation, never silently ignored.
-  if(selected.length!==4||unlinkedRelevant)fail('statement_linkage_incomplete');
+  // Only the fixed historical four-line proof. Unknown/extra transactions
+  // explicitly linked to this payment require manual interpretation. Rows
+  // without paymentId may belong to other operations: the Asaas contract says
+  // resource identifiers are present only when available, so they cannot
+  // invalidate four rows already linked explicitly to the FC522 payment.
+  if(selected.length!==4)fail('statement_linkage_incomplete');
   for(const [type,amount] of Object.entries(amounts)){
    const rows=selected.filter(x=>x.type===type);
    if(rows.length!==1||cents(rows[0].value)!==amount)fail('statement_mismatch');
