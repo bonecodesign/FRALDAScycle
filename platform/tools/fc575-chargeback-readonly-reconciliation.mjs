@@ -64,7 +64,6 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
    for(const row of page.data){
     if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||typeof row.type!=='string')fail('statement_invalid');
     seen.add(row.id);
-    if(row.paymentId==null&&Object.hasOwn(amounts,row.type))unlinkedRelevant++;
     if(row.paymentId===p.id)selected.push(row);
    }
    if(!page.hasMore){finished=true;break;}
