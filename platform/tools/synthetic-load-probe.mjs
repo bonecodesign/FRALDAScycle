@@ -38,12 +38,12 @@ export async function runSyntheticLoadProbe({
   }
   const stages = [];
   for (const concurrentUsers of [100, 300]) stages.push(await executeStage(concurrentUsers, operation));
-  await executeStage(peakUsers, operation);
+  const controlledPeak = await executeStage(peakUsers, operation);
   const integrity = await integrityProbe();
   const recoveredAfterPeak = await recoveryProbe() === true;
   const report = Object.freeze({
     environment: "isolated-synthetic", syntheticDataOnly: true, stages: Object.freeze(stages),
-    controlledPeak: Object.freeze({ concurrentUsers: peakUsers }),
+    controlledPeak,
     integrity: Object.freeze({
       lostRecords: integrity?.lostRecords,
       corruptedRecords: integrity?.corruptedRecords,
