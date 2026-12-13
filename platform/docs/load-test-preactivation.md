@@ -9,3 +9,7 @@ O resultado possível é `synthetic-pass`, nunca autorização de lançamento. A
 Validação local: `tests/load-test-readiness.test.mjs`. Os números do teste são fixtures e não representam capacidade medida da FraldaCycle.
 
 O executor `runSyntheticLoadProbe`, em `tools/synthetic-load-probe.mjs`, prepara a execução: dispara as etapas de 100 e 300 usuários virtuais, um pico configurável entre 300 e 1.000, calcula p95, p99 e taxa de falhas, solicita uma verificação separada de integridade e confirma a recuperação posterior. Falhas das operações entram na taxa de erro em vez de serem ocultadas. O executor exige confirmação explícita e retorna o relatório junto ao portão acima; cabe à homologação fornecer operações e verificações conectadas somente ao ambiente autorizado.
+
+## Evidência do pico controlado
+
+O relatório `controlledPeak` conserva a concorrência, p95, p99 e taxa de falhas efetivamente medidas, inclusive quando as duas etapas regulares passam e o pico apresenta erros. Os limites de aceite vigentes para as etapas de 100 e 300 usuários não foram alterados; o pico serve para identificar limites e verificar integridade/recuperação, sem criar um SLA adicional por suposição. A decisão de capacidade operacional exige avaliação das métricas do pico e da infraestrutura homologada. O teste de regressão injeta falhas somente no pico (80 de 320 operações); isso é fixture, não medição de capacidade real. Nenhum tráfego externo ou lançamento é autorizado.

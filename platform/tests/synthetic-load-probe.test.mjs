@@ -37,3 +37,24 @@ test("requires explicit confirmation, bounded peak and all probes", async () => 
   await assert.rejects(runSyntheticLoadProbe({ ...valid, peakUsers: 1001 }), /between 300 and 1000/);
   await assert.rejects(runSyntheticLoadProbe({ ...valid, recoveryProbe: null }), /requires operation/);
 });
+
+test("preserves measured peak failures and latency instead of discarding the peak report", async () => {
+  const result = await runSyntheticLoadProbe({
+    confirmed: true,
+    async operation({ concurrentUsers, virtualUser }) {
+      if (concurrentUsers === 320 && virtualUser <= 80) throw new Error("synthetic peak failure");
+    },
+    async integrityProbe() { return { lostRecords: 0, corruptedRecords: 0, duplicateCommitments: 0 }; },
+    async recoveryProbe() { return true; },
+    peakUsers: 320,
+  });
+  assert.equal(result.report.controlledPeak.concurrentUsers, 320);
+  assert.equal(result.report.controlledPeak.internalErrorRatePercent, 25);
+  assert.ok(Number.isFinite(result.report.controlledPeak.p95Ms));
+  assert.ok(Number.isFinite(result.report.controlledPeak.p99Ms));
+  assert.ok(result.report.controlledPeak.p95Ms >= 0);
+  assert.ok(result.report.controlledPeak.p99Ms >= result.report.controlledPeak.p95Ms);
+  assert.ok(Object.isFrozen(result.report.controlledPeak));
+  assert.ok(result.report.stages.every(stage => stage.internalErrorRatePercent === 0));
+  assert.equal(result.readiness.launchAuthorized, false);
+});
