@@ -8,7 +8,7 @@
 - A doação institucional é retirada **diretamente pela instituição**, sem frete, cobrança, comissão logística, entregador ou repasse da plataforma. O recebimento exige representante atualmente habilitado e validação independente, em ordem, com idempotência. Fontes: `docs/requirement-18-institution-receipt-order.md`, `tests/donation-institutional-pickup-postgres.test.mjs`.
 - O suporte interno tem fila, atribuição, proteção contra respostas concorrentes, RBAC, notas internas e auditoria; **não significa equipe em atendimento**, SLA contratual ou capacidade real. Fontes: `docs/support-queue-assignment.md`, `tests/support-operations-http-postgres.test.mjs`.
 - Sanções, incidentes e retomada possuem portões humanos; nenhum bot deve conceder sanção crítica ou autorizar retomada. A futura automação determinística/IA assistiva é uma **opção de planejamento, não autorização de implementar**.
-- **IDs diretamente relacionados ainda abertos:** 18, 51, 56, 62, 67. Os itens 50 e 42 foram concluídos tecnicamente em 14/11/2026; a capacidade humana continua sendo portão transversal do piloto. As ligações com 41, 49, 57, 59 e 61 devem ser repassadas às trilhas correspondentes do quadro Codex.
+- **IDs diretamente relacionados ainda abertos:** 51, 56, 62, 67. Os itens 18, 42 e 50 estão concluídos no escopo da matriz vigente em 13/12/2026; a capacidade humana continua sendo portão transversal do piloto. As ligações com 41, 49, 57, 59 e 61 devem ser repassadas às trilhas correspondentes do quadro Codex.
 
 ## Portões que exigem pessoas e evidência real
 
@@ -19,7 +19,7 @@
 | OPS-03 | Aprovar roteiro de retirada direta, confirmação/recusa, entrega física, dano, perda, disputa e protocolos de contato sem presumir seguro ativo. | Jornada de ensaio autorizada, registro de entrega/retirada, tratamento de exceções e limites de responsabilidade |
 | OPS-04 | Definir horário de atendimento, prioridade, SLA **a determinar**, escalonamento, férias/ausências, respostas a denúncia e canal externo oficial. | Dimensionamento com dados de carga, plano de contingência e canais aprovados |
 | OPS-05 | Validar suspensão, recurso, decisão independente, evento de incidente, pausa/retomada com identidades reais e segundo aprovador em ações críticas. | Simulado humano com participantes nomeados, evidência e auditoria, sem dados reais de clientes |
-| OPS-06 | Planejar acessibilidade com leitor de tela e responsável humano de rollback; distinguir 19 evidências sintéticas de 21 exigidas no pré-voo do piloto BH. | Resultado de leitor de tela, aceite do rollback e ata separada de GO/NO-GO |
+| OPS-06 | Planejar acessibilidade com leitor de tela e responsável humano de rollback; distinguir as 16 evidências cobertas e as cinco pendentes das 21 exigidas no preflight oficial do piloto BH (`config/pilot-technical-preflight.v1.json`); ver FC-311 e o roteiro de homologação humana. | Resultado de leitor de tela, aceite do rollback e ata separada de GO/NO-GO |
 | OPS-07 | Aprovar limites de capacidade e de custo do modelo de operação enxuta, quando interromper automações e encaminhar ao humano. | Orçamento de atendimento, limites de fila, responsável de plantão, escalonamento, teste de saturação |
 
 A eventual ausência de equipe permanente **não elimina** responsabilidade, escalonamento, contingência ou necessidade de supervisão humana. Se os papéis não puderem ser preenchidos de forma segura, o piloto não começa.
@@ -36,4 +36,4 @@ A eventual ausência de equipe permanente **não elimina** responsabilidade, esc
 
 **Não abrir suporte externo, captar instituição, lançar anúncios, emitir convite de piloto ou publicar documentos.** O pacote só muda de `needs_human_review` para estado aprovado mediante evidência documental privada, assinaturas e autorização de execução adequada, fora do alcance deste preparo técnico.
 
-**Situação atual:** os itens 50 e 42 tiveram o escopo técnico concluído após as provas de suporte e do ciclo graduado de sanção, recurso e reversão. Nenhuma mudança no status dos IDs 18, 51, 56, 62 e 67. Piloto BH: **NO-GO**.
+**Situação atual:** os itens 50 e 42 tiveram o escopo técnico concluído após as provas de suporte e do ciclo graduado de sanção, recurso e reversão. Retificação de 13/12/2026: o item 18 consta como concluído na matriz vigente; os itens 51, 56, 62 e 67 continuam pendentes (51 bloqueado; demais parciais). Nenhuma promoção de estado por este documento. Piloto BH: **NO-GO**.
