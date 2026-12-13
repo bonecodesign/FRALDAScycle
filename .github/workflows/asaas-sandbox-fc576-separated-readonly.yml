@@ -16,7 +16,7 @@ jobs:
       - name: Checkout reviewed source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: e80503f0adc7d570f1223a187ad0baf9af250603
+          ref: 22b375c3d09b98048dbfde54bf695f41db58c35b
           persist-credentials: false
       - name: Verify synthetic contract without credentials
         run: node --test platform/tests/fc575-chargeback-readonly-reconciliation.test.mjs
