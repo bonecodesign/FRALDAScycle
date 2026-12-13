@@ -78,6 +78,13 @@ test('FC575 rejects amount, duplicate, missing linkage, extra linked rows and in
   assert.equal(r.ok,false);assert.equal(r.code,code);
  }
 });
+test('FC575 ignores unrelated unlinked relevant transaction when four FC522 rows are explicitly linked',async()=>{
+ const unrelated={id:'other_unlinked',paymentId:null,type:'CHARGEBACK',value:-1};
+ const f=fixture({statement:[...rows,unrelated]});
+ const r=await go(f,{matchInbox:async()=>({refundMatches:1,disputeMatches:0,reconciledRefundMatches:0})});
+ assert.equal(r.ok,true);assert.equal(r.statementVerified,true);assert.equal(r.netCents,-1912);
+ assert.doesNotMatch(JSON.stringify(r),/other_unlinked/);
+});
 test('FC575 ignores unrelated identified transaction but rejects unmatched inbox',async()=>{
  const f=fixture({statement:[...rows,{id:'other',paymentId:'pay_other',type:'PAYMENT_RECEIVED',value:99}]});
  const r=await go(f,{matchInbox:async()=>({refundMatches:0,disputeMatches:0,reconciledRefundMatches:0})});
