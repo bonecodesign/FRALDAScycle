@@ -45,7 +45,15 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
   if(exact.status!=='REFUNDED'||!Array.isArray(exact.refunds)||exact.refunds.length!==1||exact.refunds[0]?.status!=='DONE'||cents(exact.refunds[0]?.value)!==2000)fail('refund_not_proven');
   stage='chargeback';
   const dispute=await get('/payments/'+p.id+'/chargeback');
-  if(dispute?.status!=='REJECTED'||(dispute.payment!=null&&dispute.payment!==p.id)||(dispute.paymentId!=null&&dispute.paymentId!==p.id))fail('chargeback_not_proven');
+  // Asaas documents DONE as final chargeback; DISPUTE_LOST is not final.
+  // The earlier REJECTED fixture was not a documented chargeback status.
+  // Require explicit linkage and reject conflicting identity fields.
+  if(!dispute||typeof dispute!=='object'||Array.isArray(dispute))fail('chargeback_invalid_response');
+  if(dispute.status!=='DONE'){
+   if(['REQUESTED','IN_DISPUTE','DISPUTE_LOST','REVERSED'].includes(dispute.status))fail('chargeback_not_final');
+   fail('chargeback_unknown_status');
+  }
+  if((dispute.payment!==p.id&&dispute.paymentId!==p.id)||(dispute.payment!=null&&dispute.payment!==p.id)||(dispute.paymentId!=null&&dispute.paymentId!==p.id)||dispute.installment!=null)fail('chargeback_identity_not_proven');
   stage='statement';
   const selected=[],seen=new Set();
   let finished=false,unlinkedRelevant=0;
@@ -77,7 +85,7 @@ export async function reconcileExistingChargeback({apiKey,fetchImpl=fetch,matchI
   if(inbox?.refundMatches!==1||!Number.isInteger(inbox?.disputeMatches)||inbox.disputeMatches<0||!Number.isInteger(inbox?.reconciledRefundMatches)||inbox.reconciledRefundMatches<0||inbox.reconciledRefundMatches>1)fail('inbox_identity_not_proven');
   return result(true,'readonly_identity_and_statement_verified',{providerIdentityVerified:true,refundVerified:true,chargebackVerified:true,statementVerified:true,netCents,refundInboxIdentityVerified:true,disputeEventObserved:inbox.disputeMatches>0,internalReconciliationObserved:inbox.reconciledRefundMatches===1});
  }catch(e){
-  const allowed=/^(http_[0-9]{1,3}|transport_unavailable|invalid_response|ambiguous_reference|customer_mismatch|payment_mismatch|invalid_money|refund_not_proven|chargeback_not_proven|statement_incomplete|statement_invalid|statement_linkage_incomplete|statement_mismatch|inbox_identity_not_proven)$/;
+  const allowed=/^(http_[0-9]{1,3}|transport_unavailable|invalid_response|ambiguous_reference|customer_mismatch|payment_mismatch|invalid_money|refund_not_proven|chargeback_not_proven|chargeback_invalid_response|chargeback_not_final|chargeback_unknown_status|chargeback_identity_not_proven|statement_incomplete|statement_invalid|statement_linkage_incomplete|statement_mismatch|inbox_identity_not_proven)$/;
   return result(false,allowed.test(e?.message??'')?e.message:'unexpected_failure');
  }
 }
