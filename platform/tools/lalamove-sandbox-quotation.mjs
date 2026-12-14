@@ -26,8 +26,8 @@ export async function quoteProbe({ key, secret, fetchImpl = fetch, now = Date.no
   if (!catalog.ok || !catalog.beloHorizonteListed || !catalog.serviceKeys?.length) return { ok: false, reason: 'catalog_not_ready' };
   // Only use actual returned keys; exclude hourly, rental and special delivery variants.
   const candidates = catalog.serviceKeys.filter(k => !/HOUR|RENT|FOURH|SIXH|EIGHTH|ROUND|POOL|PRIORITY/.test(k));
-  const moto = candidates.find(k => /MOTO|MOTORBIKE|LALAGO/.test(k));
-  const car = candidates.find(k => /^(CAR|CARRO|LALAPRO|SEDAN|HATCHBACK)(_|$)/.test(k));
+  const moto = candidates.find(k => /MOTO|MOTORBIKE|LALAGO|LALAPRO/.test(k));
+  const car = candidates.find(k => /^(CAR|CARRO|SEDAN|HATCHBACK)(_|$)/.test(k));
   const selected = [...new Set([moto, car].filter(Boolean))];
   if (!selected.length) return { ok: false, reason: 'service_selection_requires_review', serviceKeys: catalog.serviceKeys };
   const client = createLalamoveClient({ key: key.trim(), secret: secret.trim(), environment: 'sandbox', fetchImpl: guardedFetch, now });
