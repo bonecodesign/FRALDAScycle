@@ -49,3 +49,24 @@ test('rejects wrong currency, expired quote and wrong service', async () => {
     assert.equal(result.quotes[0].reason,'invalid_quote');
   }
 });
+
+test('LalaPro is a motorcycle, never a substitute for a car quotation', async () => {
+  for (const [keys, expected] of [
+    [['LALAPRO', 'CAR'], ['LALAPRO', 'CAR']],
+    [['LALAGO', 'LALAPRO', 'CAR'], ['LALAGO', 'CAR']],
+    [['LALAGO', 'LALAPRO'], ['LALAGO']],
+    [['LALAPRO'], ['LALAPRO']],
+  ]) {
+    const selected = [];
+    const result = await quoteProbe({ ...config, fetchImpl: async (url, options) => {
+      if (options.method === 'GET') return cities(keys);
+      const { data } = JSON.parse(options.body);
+      selected.push(data.serviceType);
+      return quotation(data.serviceType);
+    } });
+    assert.equal(result.ok, true);
+    assert.deepEqual(selected, expected);
+    assert.deepEqual(result.quotes.map(q => q.serviceType), expected);
+    assert.equal(result.pricesAreMock, true);
+  }
+});
