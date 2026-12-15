@@ -67,11 +67,6 @@ export async function runSandboxPremiumCycle2({apiKey,fetchImpl=fetch,mode='read
   checkSubscription(s);const subId=s.id;
   stage='subscription_readback';
   s=one(await request('GET','/subscriptions'+query));checkSubscription(s,subId);
-  if(!s.deleted&&createdInRun){
-   const future=dateInZone(now,1);
-   stage='future_invoice_generation';
-   await request('GET','/subscriptions/'+subId+'/paymentBook?month='+future.month+'&year='+future.year,undefined,{json:false});
-  }
   const paymentsPath='/payments?subscription='+encodeURIComponent(subId)+'&limit=3';
   stage='payments_readback';
   let list=await request('GET',paymentsPath);
@@ -83,14 +78,23 @@ export async function runSandboxPremiumCycle2({apiKey,fetchImpl=fetch,mode='read
   let second=await request('GET','/payments/'+payments[1].id);checkPayment(second,subId);
   if(!paid(first))fail('first_payment_not_confirmed');
   if(!paid(second)){
-   if(!createdInRun||!token)fail('second_payment_not_confirmed');
+   if(mode!=='create')fail('second_payment_not_confirmed');
+   if(!token){
+    stage='recovery_owner_contact';
+    const owner=await request('GET','/myAccount/commercialInfo/');
+    const email=owner?.email,phone=typeof owner?.mobilePhone==='string'?owner.mobilePhone.replace(/\D/g,''):'';
+    if(owner?.personType!=='JURIDICA'||typeof email!=='string'||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{10,11}$/.test(phone))fail('owner_contact_unavailable');
+    stage='recovery_tokenization';
+    token=(await request('POST','/creditCard/tokenizeCreditCard',{customer:c.id,creditCard:{holderName:name,number:'4444444444444444',expiryMonth:'12',expiryYear:String(now.getUTCFullYear()+3),ccv:'123'},creditCardHolderInfo:{name,email,cpfCnpj:cpf,postalCode:'89223005',addressNumber:'277',phone,mobilePhone:phone},remoteIp}))?.creditCardToken;
+    if(typeof token!=='string'||!/^[A-Za-z0-9_-]{16,256}$/.test(token)||token===apiKey)fail('invalid_card_token');
+   }
    stage='manual_second_payment';
    await request('POST','/payments/'+second.id+'/payWithCreditCard',{creditCardToken:token});
    manualSecondPayment=true;
    second=await request('GET','/payments/'+second.id);checkPayment(second,subId);
    if(!paid(second))fail('second_payment_not_confirmed');
   }
-  if(!s.deleted&&(createdInRun||mode==='close')){
+  if(!s.deleted&&(createdInRun||manualSecondPayment||mode==='close')){
    stage='cancel_recheck';
    s=one(await request('GET','/subscriptions'+query));checkSubscription(s,subId);
    if(!s.deleted){
