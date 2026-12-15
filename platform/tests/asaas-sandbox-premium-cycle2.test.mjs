@@ -21,7 +21,6 @@ function fixture({existing=null,second=p2}={}){
   if(path==='/myAccount/commercialInfo/')return reply({personType:'JURIDICA',email:'owner@example.test',mobilePhone:'31999999999'});
   if(path==='/creditCard/tokenizeCreditCard')return reply({creditCardToken:token});
   if(path==='/subscriptions/'&&o.method==='POST'){assert.equal(body.maxPayments,2);assert.equal(body.nextDueDate,'2026-12-15');s=sub;return reply(s);}
-  if(path==='/subscriptions/sub_fixture/paymentBook')return new Response('pdf',{status:200});
   if(path==='/payments'&&o.method==='GET')return reply({data:[p1,secondState],hasMore:false});
   if(path==='/payments/pay_one')return reply(p1);
   if(path==='/payments/pay_two'&&o.method==='GET')return reply(secondState);
@@ -44,9 +43,17 @@ test('read mode never mutates and requires both invoices already paid',async()=>
  assert.equal(r.ok,true);assert.equal(r.manualSecondPayment,false);assert.ok(m.calls.every(x=>x.method==='GET'));
 });
 
-test('existing pending second invoice fails closed without payment or cancellation',async()=>{
+test('existing active scenario resumes without duplicate subscription and closes after paying only the pending second invoice',async()=>{
  const m=fixture({existing:sub});
  const r=await runSandboxPremiumCycle2({apiKey:key,fetchImpl:m.fetchImpl,mode:'create',now});
+ assert.equal(r.ok,true);assert.equal(r.createdInRun,false);assert.equal(r.manualSecondPayment,true);assert.equal(r.cancelledInRun,true);
+ assert.equal(m.calls.filter(x=>x.path==='/subscriptions/').length,0);
+ assert.deepEqual(m.calls.filter(x=>x.method!=='GET').map(x=>x.method+' '+x.path),['POST /creditCard/tokenizeCreditCard','POST /payments/pay_two/payWithCreditCard','DELETE /subscriptions/sub_fixture']);
+});
+
+test('read mode refuses to pay or cancel an active pending second invoice',async()=>{
+ const m=fixture({existing:sub});
+ const r=await runSandboxPremiumCycle2({apiKey:key,fetchImpl:m.fetchImpl,mode:'read',now});
  assert.equal(r.code,'second_payment_not_confirmed');assert.ok(m.calls.every(x=>x.method==='GET'));
 });
 
