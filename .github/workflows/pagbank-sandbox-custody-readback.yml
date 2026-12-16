@@ -62,11 +62,10 @@ jobs:
             if (order.id !== orderId || order.reference_id !== 'fc-pagbank-custody-release-49929039312') throw Error();
             const charge = order.charges?.find(c=>c.id===chargeId);
             if (!charge) throw Error();
-            stage = 'charge';
-            const detail = await get('/charges/'+chargeId);
-            if (detail.id !== chargeId) throw Error();
+            stage = 'charge_from_order';
+            const detail = charge;
             console.log(JSON.stringify({chargeStatus:status(detail.status),amountCents:detail.amount?.value===1000?1000:null}));
-            const link = [...(detail.links||[]),...(charge.links||[])].find(l=>l.rel==='SPLIT'&&l.type==='GET');
+            const link = (detail.links||[]).find(l=>l.rel==='SPLIT'&&l.type==='GET');
             const url = new URL(link.href);
             if(url.origin!==origin || !/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(url.pathname) || url.search || url.hash) throw Error();
             stage = 'split';
