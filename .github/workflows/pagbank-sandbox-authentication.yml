@@ -17,103 +17,25 @@ jobs:
         env:
           PAGBANK_SANDBOX_TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
         run: |
-          python3 - <<'PY'
-          import os
-          import urllib.request
-          import urllib.error
-          import sys
-          import ssl
-          import json
-          import uuid
-
-          token = os.environ.get("PAGBANK_SANDBOX_TOKEN", "")
-          if not token or any(c.isspace() for c in token):
-              sys.exit("BLOCKED_MISSING_OR_MALFORMED_SECRET")
-
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl):
-                  return None
-
-          opener = urllib.request.build_opener(
-              urllib.request.ProxyHandler({}),
-              urllib.request.HTTPSHandler(context=ssl.create_default_context()),
-              NoRedirect(),
-          )
-
-          def classify_error(exc):
-              # Never print body, headers, identifiers or arbitrary remote strings.
-              try:
-                  content_type = exc.headers.get("Content-Type", "").lower()
-                  data = exc.read(8192)
-                  if "html" in content_type:
-                      return "HTML_ERROR"
-                  try:
-                      obj = json.loads(data)
-                  except (ValueError, UnicodeError):
-                      return "OTHER_ERROR"
-                  if not isinstance(obj, dict):
-                      return "JSON_OTHER"
-                  codes = [obj.get("code"), obj.get("error")]
-                  messages = [obj.get("message"), obj.get("description")]
-                  errors = obj.get("error_messages", [])
-                  if isinstance(errors, list):
-                      for item in errors[:10]:
-                          if isinstance(item, dict):
-                              codes.append(item.get("code"))
-                              messages.extend([item.get("message"), item.get("description")])
-                  codes = [c.upper() for c in codes if isinstance(c, str)]
-                  if any(c in ("ACCESS_DENIED", "FORBIDDEN") for c in codes):
-                      return "ACCESS_DENIED"
-                  if any(c in ("INVALID_CREDENTIAL", "INVALID_CREDENTIALS", "UNAUTHORIZED", "INVALID_TOKEN") for c in codes):
-                      return "CREDENTIAL_REJECTED"
-                  if any(c in ("NOT_FOUND", "ORDER_NOT_FOUND", "RESOURCE_NOT_FOUND") for c in codes):
-                      return "NOT_FOUND"
-                  if any("invalid credential" in m.lower() for m in messages if isinstance(m, str)):
-                      return "CREDENTIAL_REJECTED"
-                  if any("whitelist" in m.lower() for m in messages if isinstance(m, str)):
-                      return "WHITELIST_MENTIONED"
-                  if any("missing authentication token" in m.lower() or "authorization header requires" in m.lower() for m in messages if isinstance(m, str)):
-                      return "GATEWAY_AUTH_FORMAT"
-                  return "JSON_OTHER"
-              except Exception:
-                  return "UNCLASSIFIED_ERROR"
-
-          def probe(url, value):
-              try:
-                  req = urllib.request.Request(url, method="GET", headers={
-                      "Authorization": "Bearer " + value,
-                      "Accept": "application/json",
-                  })
-                  with opener.open(req, timeout=10) as response:
-                      return response.status, "RESPONSE"
-              except urllib.error.HTTPError as exc:
-                  try:
-                      return exc.code, classify_error(exc)
-                  finally:
-                      exc.close()
-              except Exception:
-                  return 0, "NETWORK_OR_TLS"
-
-          base = "https://sandbox.api.pagseguro.com"
-          endpoints = (
-              ("CARD_KEY", base + "/public-keys/card"),
-              ("SYNTHETIC_ORDER", base + "/orders/ORDE_" + str(uuid.uuid4()).upper()),
-          )
-          passed = False
-          differential = False
-          for label, url in endpoints:
-              negative = probe(url, "invalid-sandbox-control-not-a-credential")
-              actual = probe(url, token)
-              print(label + "_NEGATIVE_HTTP=" + str(negative[0]) + " CLASS=" + negative[1])
-              print(label + "_ACTUAL_HTTP=" + str(actual[0]) + " CLASS=" + actual[1])
-              if negative[0] in (401, 403) and actual[0] == 200:
-                  passed = True
-              if negative[0] in (401, 403) and actual[0] in (400, 404):
-                  differential = True
-          if passed:
-              print("PASS_SANDBOX_READ_ONLY_AUTH")
-          elif differential:
-              sys.exit("INCONCLUSIVE_DIFFERENTIAL_RESPONSE")
-          else:
-              sys.exit("BLOCKED_OR_INCONCLUSIVE_SANDBOX_AUTH")
-          PY
+          set +x
+          if [[ -z "${PAGBANK_SANDBOX_TOKEN:-}" || "$PAGBANK_SANDBOX_TOKEN" =~ [[:space:]] ]]; then
+            echo BLOCKED_MISSING_OR_MALFORMED_SECRET
+            exit 1
+          fi
+          URL="https://sandbox.api.pagseguro.com/public-keys/card"
+          negative=$(curl -q -sS --proto '=https' --max-time 15 -o /dev/null \
+            -w '%{http_code}' -H 'Authorization: Bearer invalid-control' "$URL") || {
+            echo BLOCKED_NETWORK_OR_TLS; exit 1;
+          }
+          actual=$(printf 'Authorization: Bearer %s\n' "$PAGBANK_SANDBOX_TOKEN" |
+            curl -q -sS --proto '=https' --max-time 15 -o /dev/null -w '%{http_code}' -H @- "$URL") || {
+            echo BLOCKED_NETWORK_OR_TLS; exit 1;
+          }
+          unset PAGBANK_SANDBOX_TOKEN
+          printf 'CONTROLE_HTTP=%s\nTOKEN_HTTP=%s\n' "$negative" "$actual"
+          if [[ "$negative" =~ ^(401|403)$ && "$actual" == 200 ]]; then
+            echo PASS_SANDBOX_READ_ONLY_AUTH
+          else
+            echo BLOCKED_OR_INCONCLUSIVE_SANDBOX_AUTH
+            exit 1
+          fi
