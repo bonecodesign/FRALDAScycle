@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Validate embedded JavaScript without secrets
         run: |
-          sed -n "/node --input-type=module <<'JS'/,/^          JS$/p" .github/workflows/pagbank-sandbox-custody-readback.yml | sed '1d;$d' > /tmp/custody-readback.mjs
+          sed -n "/^          node --input-type=module <<'JS'/,/^          JS$/p" .github/workflows/pagbank-sandbox-custody-readback.yml | sed '1d;$d' > /tmp/custody-readback.mjs
           test -s /tmp/custody-readback.mjs
           node --check /tmp/custody-readback.mjs
           grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
