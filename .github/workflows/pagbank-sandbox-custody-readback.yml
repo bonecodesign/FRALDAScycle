@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'CONSULTAR_CUSTODIA ou LIBERAR_CUSTODIA'
+        description: 'CONSULTAR_CUSTODIA, LIBERAR_CUSTODIA ou ESTORNAR_SANDBOX'
         required: true
         type: string
 permissions:
@@ -30,7 +30,7 @@ jobs:
           grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
           grep -F "https://sandbox.api.pagseguro.com" /tmp/custody-readback.mjs
   inspect:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_CUSTODIA' || inputs.confirmation == 'LIBERAR_CUSTODIA') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_CUSTODIA' || inputs.confirmation == 'LIBERAR_CUSTODIA' || inputs.confirmation == 'ESTORNAR_SANDBOX') }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -77,6 +77,32 @@ jobs:
               const c=r.configurations?.custody;
               return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
             })}));
+            if(process.env.MODE === 'ESTORNAR_SANDBOX'){
+              stage='refund_precondition';
+              const p=split.receivers.find(r=>r.account?.id===primary);
+              const s=split.receivers.find(r=>r.account?.id!==primary);
+              if(split.receivers.length!==2||p?.amount?.value!==100||s?.amount?.value!==900||s?.configurations?.custody?.status!=='RELEASED'||detail.amount?.value!==1000) throw Error();
+              const refunded=x=>x?.amount?.summary?.refunded;
+              if(refunded(detail)!==0 && refunded(detail)!==1000) throw Error();
+              if(refunded(detail)===0){
+                if(detail.status!=='PAID') throw Error();
+                stage='refund_request';
+                const response=await fetch(origin+'/charges/'+chargeId+'/cancel',{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+token,accept:'application/json','content-type':'application/json','x-api-version':'1.0'},body:JSON.stringify({amount:{value:1000}})});
+                console.log(JSON.stringify({stage,http:response.status}));
+                if(!response.ok) throw Error();
+              }
+              stage='refund_readback';
+              for(let i=0;i<6;i++){
+                const after=await get('/orders/'+orderId);
+                const c=after.charges?.find(x=>x.id===chargeId);
+                const sp=await get(url.pathname);
+                const amounts=sp.receivers?.map(x=>x.amount?.refunded);
+                console.log(JSON.stringify({chargeStatus:status(c?.status),refundedCents:refunded(c)===1000?1000:null,splitRefundCents:amounts?.every(Number.isInteger)?amounts.reduce((a,b)=>a+b,0):null}));
+                if(refunded(c)===1000&&amounts?.length===2&&amounts.every(Number.isInteger)&&amounts.reduce((a,b)=>a+b,0)===1000){console.log(JSON.stringify({ok:true,refundReconciled:true}));process.exit(0);}
+                if(i<5) await new Promise(resolve=>setTimeout(resolve,5000));
+              }
+              throw Error();
+            }
             if(process.env.MODE !== 'LIBERAR_CUSTODIA') process.exit(0);
             stage = 'release_precondition';
             const seller = split.receivers.find(r=>r.account?.id!==primary);
