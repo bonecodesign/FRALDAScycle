@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'CONSULTAR_CUSTODIA'
+        description: 'CONSULTAR_CUSTODIA ou LIBERAR_CUSTODIA'
         required: true
         type: string
 permissions:
@@ -30,13 +30,15 @@ jobs:
           grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
           grep -F "https://sandbox.api.pagseguro.com" /tmp/custody-readback.mjs
   inspect:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_CUSTODIA' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_CUSTODIA' || inputs.confirmation == 'LIBERAR_CUSTODIA') }}
+    needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     environment: pagbank-sandbox
     steps:
       - name: Read existing Sandbox order and split
         env:
+          MODE: ${{ inputs.confirmation }}
           TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
           PRIMARY: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
         shell: bash
@@ -75,5 +77,26 @@ jobs:
               const c=r.configurations?.custody;
               return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
             })}));
+            if(process.env.MODE !== 'LIBERAR_CUSTODIA') process.exit(0);
+            stage = 'release_precondition';
+            const seller = split.receivers.find(r=>r.account?.id!==primary);
+            const platform = split.receivers.find(r=>r.account?.id===primary);
+            const custody = seller?.configurations?.custody;
+            if(detail.status!=='PAID'||detail.amount?.value!==1000||split.receivers.length!==2||platform?.amount?.value!==100||platform?.configurations?.custody?.apply!==false||seller?.amount?.value!==900||!/^ACCO_[A-Z0-9-]{8,80}$/.test(seller?.account?.id||'')||custody?.apply!==true) throw Error();
+            if(custody.status==='RELEASED'&&typeof custody.release?.released_at==='string'){console.log(JSON.stringify({ok:true,alreadyReleased:true}));process.exit(0);}
+            if(custody.status!=='HELD'||custody.release?.released_at!=null||custody.release?.scheduled_at!=null) throw Error();
+            stage = 'release_request';
+            const response = await fetch(origin+url.pathname+'/custody/release',{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+token,accept:'application/json','content-type':'application/json','x-api-version':'1.0'},body:JSON.stringify({receivers:[{account:{id:seller.account.id}}]})});
+            console.log(JSON.stringify({stage,http:response.status}));
+            if(!response.ok) throw Error();
+            stage = 'release_readback';
+            for(let i=0;i<6;i++){
+              const after=await get(url.pathname);
+              const receiver=after.receivers?.find(r=>r.account?.id===seller.account.id);
+              const c=receiver?.configurations?.custody;
+              if(c?.status==='RELEASED'&&typeof c.release?.released_at==='string'&&receiver.amount?.value===900){console.log(JSON.stringify({ok:true,custodyReleased:true,sellerCents:900}));process.exit(0);}
+              if(i<5) await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            throw Error();
           } catch { console.log(JSON.stringify({ok:false,stage})); process.exitCode=1; }
           JS
