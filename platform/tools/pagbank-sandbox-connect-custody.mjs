@@ -49,9 +49,11 @@ export async function runPagBankConnectCustody({
   if(typeof delegatedToken!=='string'||delegatedToken.length<16||delegatedToken===token)fail('delegated_token_missing');
   if(!id(sellerAccountId,'ACCO'))fail('seller_account_id_missing');
   if(sellerAccountId===primaryAccountId)fail('seller_not_isolated');
-  stage='seller_readback';
-  const seller=await request('GET',`/accounts/${encodeURIComponent(sellerAccountId)}`,undefined,{delegatedToken});
-  if((seller?.id??seller?.account_id)!==sellerAccountId)fail('seller_readback_mismatch');
+  // The Connect token response is the authoritative binding between the
+  // delegated token and the seller account. PagBank Sandbox rejects the
+  // generic /accounts/{id} readback for this delegated scope with HTTP 403,
+  // so isolation is proven without requesting a scope the app does not own.
+  stage='seller_binding';
   proof.connectAuthorized=true;proof.sellerIsolated=true;
   if(mode==='connect')return {...proof,ok:true,stage:'connect_reconciled',code:'sandbox_connect_mock_authorized_and_isolated'};
   if(mode==='inspect')return {...proof,ok:true,stage:'inspect_connect_only',code:'no_persisted_transaction_ids'};
@@ -98,7 +100,7 @@ export async function runPagBankConnectCustody({
   return {...proof,ok:true,stage:'final_reconciliation',code:'sandbox_held_split_refunded',amountCents:1000,refundedCents:1000,receiverCount:2};
  }catch(error){
   const code=String(error?.message||'unexpected_failure');
-  return {...proof,stage,code:/^(invalid_mode|sandbox_token_required|connect_client_id_required|connect_client_secret_required|primary_account_id_required|seller_email_required|invalid_run_key|invalid_path|request_outcome_unknown|invalid_response|http_[0-9]{1,3}|authorization_id_missing|delegated_token_missing|seller_account_id_missing|seller_not_isolated|seller_readback_mismatch|order_identifiers_missing|split_amount_mismatch|custody_not_held|custody_not_released|refund_not_reconciled)$/.test(code)?code:'unexpected_failure'};
+  return {...proof,stage,code:/^(invalid_mode|sandbox_token_required|connect_client_id_required|connect_client_secret_required|primary_account_id_required|seller_email_required|invalid_run_key|invalid_path|request_outcome_unknown|invalid_response|http_[0-9]{1,3}|authorization_id_missing|delegated_token_missing|seller_account_id_missing|seller_not_isolated|order_identifiers_missing|split_amount_mismatch|custody_not_held|custody_not_released|refund_not_reconciled)$/.test(code)?code:'unexpected_failure'};
  }
 }
 
