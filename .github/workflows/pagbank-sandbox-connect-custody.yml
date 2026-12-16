@@ -1,0 +1,34 @@
+name: PagBank Sandbox - Connect, split e custodia
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'VALIDAR_CONNECT, TESTAR_CUSTODIA_LIBERACAO ou TESTAR_CUSTODIA_ESTORNO'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-pagbank-sandbox-connect-custody
+  cancel-in-progress: false
+jobs:
+  connect-custody:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == 1 && (inputs.confirmation == 'VALIDAR_CONNECT' || inputs.confirmation == 'TESTAR_CUSTODIA_LIBERACAO' || inputs.confirmation == 'TESTAR_CUSTODIA_ESTORNO') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: pagbank-sandbox
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate isolated fixtures
+        run: node --test platform/tests/pagbank-sandbox-connect-custody.test.mjs
+      - name: Reconcile Connect and execute the explicitly selected Sandbox scenario
+        env:
+          PAGBANK_SANDBOX_TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+          PAGBANK_CONNECT_CLIENT_ID: ${{ secrets.PAGBANK_CONNECT_CLIENT_ID }}
+          PAGBANK_CONNECT_CLIENT_SECRET: ${{ secrets.PAGBANK_CONNECT_CLIENT_SECRET }}
+          PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
+          PAGBANK_CONNECT_SELLER_EMAIL: ${{ secrets.PAGBANK_CONNECT_SELLER_EMAIL }}
+          FC_PAGBANK_MODE: ${{ inputs.confirmation == 'VALIDAR_CONNECT' && 'connect' || inputs.confirmation == 'TESTAR_CUSTODIA_LIBERACAO' && 'custody-release' || 'custody-refund' }}
+        run: node platform/tools/pagbank-sandbox-connect-custody.mjs
