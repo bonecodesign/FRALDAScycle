@@ -1,0 +1,80 @@
+name: PagBank Sandbox - consulta de custodia existente
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-custody-readback.yml'
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CONSULTAR_CUSTODIA'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-pagbank-sandbox-connect-custody
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate embedded JavaScript without secrets
+        run: |
+          sed -n "/^          node --input-type=module <<'JS'/,/^          JS$/p" .github/workflows/pagbank-sandbox-custody-readback.yml | sed '1d;$d' > /tmp/custody-readback.mjs
+          test -s /tmp/custody-readback.mjs
+          node --check /tmp/custody-readback.mjs
+          grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
+          grep -F "https://sandbox.api.pagseguro.com" /tmp/custody-readback.mjs
+  inspect:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_CUSTODIA' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: pagbank-sandbox
+    steps:
+      - name: Read existing Sandbox order and split
+        env:
+          TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+          PRIMARY: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const origin = 'https://sandbox.api.pagseguro.com';
+          const orderId = 'ORDE_29086B23-F805-4250-98DE-F7EC5BE2137A';
+          const chargeId = 'CHAR_9F83D914-0591-4F53-80E8-7F4473410D0C';
+          const token = process.env.TOKEN;
+          const primary = process.env.PRIMARY;
+          let stage = 'configuration';
+          const status = v => ['PAID','AUTHORIZED','IN_ANALYSIS','DECLINED','CANCELED','WAITING','HELD','RELEASED','PENDING','SCHEDULED','NOT_HELD'].includes(v) ? v : v == null ? 'ABSENT' : 'OTHER';
+          async function get(path) {
+            const r = await fetch(origin + path, {method:'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,accept:'application/json','x-api-version':'1.0'}});
+            console.log(JSON.stringify({stage,http:r.status}));
+            if (!r.ok) throw Error();
+            return r.json();
+          }
+          try {
+            if (!token || !primary) throw Error();
+            stage = 'order';
+            const order = await get('/orders/'+orderId);
+            if (order.id !== orderId || order.reference_id !== 'fc-pagbank-custody-release-49929039312') throw Error();
+            const charge = order.charges?.find(c=>c.id===chargeId);
+            if (!charge) throw Error();
+            stage = 'charge';
+            const detail = await get('/charges/'+chargeId);
+            if (detail.id !== chargeId) throw Error();
+            console.log(JSON.stringify({chargeStatus:status(detail.status),amountCents:detail.amount?.value===1000?1000:null}));
+            const link = [...(detail.links||[]),...(charge.links||[])].find(l=>l.rel==='SPLIT'&&l.type==='GET');
+            const url = new URL(link.href);
+            if(url.origin!==origin || !/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(url.pathname) || url.search || url.hash) throw Error();
+            stage = 'split';
+            const split = await get(url.pathname);
+            if (!Array.isArray(split.receivers)) throw Error();
+            console.log(JSON.stringify({receiverCount:split.receivers.length,receivers:split.receivers.map(r=>{
+              const c=r.configurations?.custody;
+              return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
+            })}));
+          } catch { console.log(JSON.stringify({ok:false,stage})); process.exitCode=1; }
+          JS
