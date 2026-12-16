@@ -1,19 +1,13 @@
 name: PagBank Sandbox - autenticacao somente leitura
 on:
   workflow_dispatch:
-    inputs:
-      confirmation:
-        description: 'Confirmar consulta GET somente no Sandbox'
-        type: boolean
-        required: true
-        default: false
 permissions: {}
 concurrency:
   group: fraldacycle-pagbank-sandbox-readonly
   cancel-in-progress: false
 jobs:
   authentication:
-    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation }}
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     environment: pagbank-sandbox
