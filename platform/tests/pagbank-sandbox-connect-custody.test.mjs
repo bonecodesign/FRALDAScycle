@@ -11,7 +11,6 @@ function fixture(){
   assert.equal(u.origin,'https://sandbox.api.pagseguro.com');assert.equal(o.redirect,'error');
   if(u.pathname==='/oauth2/authorize/sms')return reply({authorization_id:'ASMS_FIXTURE-12345678'});
   if(u.pathname==='/oauth2/token')return reply({access_token:'delegated_fixture_token',account_id:'ACCO_SELLER-12345678'});
-  if(u.pathname==='/accounts/ACCO_SELLER-12345678')return reply({id:'ACCO_SELLER-12345678'});
   if(u.pathname==='/orders'&&o.method==='POST')return reply({id:'ORDE_FIXTURE-12345678',charges:[{id:'CHAR_FIXTURE-12345678',status:'PAID',links:[{rel:'SPLIT',type:'GET',href:'https://sandbox.api.pagseguro.com/splits/SPLI_FIXTURE-12345678'}]}]},201);
   if(u.pathname==='/splits/SPLI_FIXTURE-12345678'&&o.method==='GET')return reply({id:'SPLI_FIXTURE-12345678',receivers:receivers()});
   if(u.pathname.endsWith('/custody/release')){custody='RELEASED';releasedAt='2026-12-16T18:00:00-03:00';return reply(null,200);}
@@ -21,7 +20,7 @@ function fixture(){
  }};
 }
 
-test('Connect mock proves delegated seller isolation without leaking credentials',async()=>{const f=fixture(),r=await runPagBankConnectCustody({...cfg,fetchImpl:f.fetchImpl,mode:'connect'});assert.equal(r.ok,true);assert.equal(r.connectAuthorized,true);assert.equal(r.sellerIsolated,true);assert.doesNotMatch(JSON.stringify(r),/fixture_token|seller@/);assert.equal(f.calls.length,3);});
+test('Connect mock proves delegated seller isolation from the authoritative token binding without leaking credentials',async()=>{const f=fixture(),r=await runPagBankConnectCustody({...cfg,fetchImpl:f.fetchImpl,mode:'connect'});assert.equal(r.ok,true);assert.equal(r.connectAuthorized,true);assert.equal(r.sellerIsolated,true);assert.doesNotMatch(JSON.stringify(r),/fixture_token|seller@/);assert.equal(f.calls.length,2);});
 test('custody release observes HELD then RELEASED with exact split amounts',async()=>{const f=fixture(),r=await runPagBankConnectCustody({...cfg,fetchImpl:f.fetchImpl,mode:'custody-release'});assert.equal(r.ok,true);assert.equal(r.custodyHeld,true);assert.equal(r.custodyReleased,true);assert.equal(r.primaryCents+r.sellerCents,r.amountCents);});
 test('held split cancellation reconciles full refund independently',async()=>{const f=fixture(),r=await runPagBankConnectCustody({...cfg,fetchImpl:f.fetchImpl,mode:'custody-refund'});assert.equal(r.ok,true);assert.equal(r.custodyHeld,true);assert.equal(r.refundReconciled,true);assert.equal(r.refundedCents,r.amountCents);});
 test('same primary and seller account is rejected before any order',async()=>{const f=fixture(),bad={...f.fetchImpl};const custom=async(url,o)=>{if(new URL(url).pathname==='/oauth2/token')return reply({access_token:'delegated_fixture_token',account_id:cfg.primaryAccountId});return f.fetchImpl(url,o);};const r=await runPagBankConnectCustody({...cfg,fetchImpl:custom,mode:'custody-release'});assert.equal(r.code,'seller_not_isolated');assert.equal(f.calls.some(x=>x.path==='/orders'),false);});
