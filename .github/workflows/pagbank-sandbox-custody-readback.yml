@@ -1,5 +1,8 @@
 name: PagBank Sandbox - consulta de custodia existente
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-custody-readback.yml'
   workflow_dispatch:
     inputs:
       confirmation:
@@ -12,8 +15,22 @@ concurrency:
   group: fraldacycle-pagbank-sandbox-connect-custody
   cancel-in-progress: false
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate embedded JavaScript without secrets
+        run: |
+          sed -n "/node --input-type=module <<'JS'/,/^          JS$/p" .github/workflows/pagbank-sandbox-custody-readback.yml | sed '1d;$d' > /tmp/custody-readback.mjs
+          test -s /tmp/custody-readback.mjs
+          node --check /tmp/custody-readback.mjs
+          grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
+          grep -F "https://sandbox.api.pagseguro.com" /tmp/custody-readback.mjs
   inspect:
-    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_CUSTODIA' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_CUSTODIA' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: pagbank-sandbox
