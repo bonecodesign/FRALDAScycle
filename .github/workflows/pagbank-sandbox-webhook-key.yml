@@ -1,0 +1,28 @@
+name: PagBank Sandbox - consulta chave webhook
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-webhook-key.yml'
+permissions: {}
+jobs:
+  inspect:
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: pagbank-sandbox
+    steps:
+      - name: Consult existing key only
+        env:
+          PAGBANK_SANDBOX_TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const token=process.env.PAGBANK_SANDBOX_TOKEN;
+          if(!token || /\s/.test(token)) process.exit(1);
+          try {
+            const r=await fetch('https://sandbox.api.pagseguro.com/public-keys/webhook',{method:'GET',redirect:'error',headers:{Authorization:'Bearer '+token,Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+            console.log(JSON.stringify({stage:'webhook_key_readonly',http:r.status}));
+            if(r.status!==200) process.exitCode=1;
+            else console.log('KEY_ENDPOINT_ACCESS_CONFIRMED');
+          } catch { console.log('NETWORK_OR_TLS_FAILURE');process.exitCode=1; }
+          JS
