@@ -1,0 +1,32 @@
+name: PagBank Neon preflight
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-neon-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Preflight only; no mutations"
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: pagbank-sandbox
+    steps:
+      - name: Check credential availability
+        env:
+          NEON_KEY: ${{ secrets.FC585_NEON_LAB_API_KEY }}
+          PAGBANK_TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+        run: |
+          set +x
+          if [ -n "$NEON_KEY" ]; then echo 'NEON_KEY_PRESENT'; else echo 'NEON_KEY_ABSENT'; fi
+          if [ -n "$PAGBANK_TOKEN" ]; then echo 'PAGBANK_TOKEN_PRESENT'; else echo 'PAGBANK_TOKEN_ABSENT'; fi
+          if [ -n "$NEON_KEY" ]; then
+            status=$(curl --silent --max-time 15 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $NEON_KEY" https://console.neon.tech/api/v2/projects/sparkling-recipe-71051335)
+            echo "NEON_PROJECT_HTTP=$status"
+          fi
