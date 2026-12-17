@@ -4,8 +4,23 @@ on:
   pull_request:
     paths:
       - '.github/workflows/pagbank-sandbox-webhook-key.yml'
-permissions: {}
+permissions:
+  contents: read
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate embedded script without credentials
+        run: |
+          awk '/^          node --input-type=module/{p=1;next} /^          JS$/{p=0} p{sub(/^          /, "");print}' .github/workflows/pagbank-sandbox-webhook-key.yml > /tmp/check.mjs
+          test -s /tmp/check.mjs
+          node --check /tmp/check.mjs
+          grep -F "method:'GET',redirect:'error'" /tmp/check.mjs
+          grep -F 'https://sandbox.api.pagseguro.com/public-keys/webhook' /tmp/check.mjs
   inspect:
     if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
     runs-on: ubuntu-latest
