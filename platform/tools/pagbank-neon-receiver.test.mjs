@@ -32,3 +32,12 @@ test('only scoped connection and parameterized insert',async()=>{
  let sent;const store=createReceiptStore('postgresql://fc_pagbank_ingest:fake@ep-round-hat-be9qj4p4.c-9.us-east-2.aws.neon.tech/fc_webhook_lab?sslmode=require',async(url,init)=>{sent={url,body:JSON.parse(init.body)};return Response.json({rowCount:1,rows:[{}]})});
  await store({digest:'a'.repeat(64),id,reference});assert.equal(sent.body.params[1],id);assert.match(sent.body.query,/fc_pagbank_private\.receipt/);
 });
+
+test('diagnostics are minimized and never log the signed body or identifiers',async()=>{
+ const audit=[];const handler=createHandler({key,store:async()=>{throw Error('private failure')},until:now()+1000,now,audit:v=>audit.push(v)});
+ const unrelated=JSON.stringify({id,transaction:{customer_email:'private@example.invalid',reference_id:'unrelated'}});
+ assert.equal((await handler(request(unrelated,sign('sha256',Buffer.from(unrelated),privateKey).toString('base64')))).status,422);
+ assert.equal((await handler(request())).status,503);
+ assert.deepEqual(audit,[{stage:'authenticated_shape_rejected',status:422,idMatches:true,referencePresent:true,referenceMatches:false,dataObject:false},{stage:'authenticated_store_failed',status:503}]);
+ assert.doesNotMatch(JSON.stringify(audit),/private|CBKS_|unrelated/);
+});
