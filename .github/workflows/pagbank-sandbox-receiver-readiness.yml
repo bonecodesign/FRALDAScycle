@@ -1,0 +1,59 @@
+name: PagBank Sandbox - prontidao do receptor e chave publica
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-receiver-readiness.yml'
+      - 'platform/tools/pagbank-neon-receiver*.mjs'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test platform/tools/pagbank-neon-receiver.test.mjs
+      - name: Validate embedded script without secrets
+        run: |
+          awk '/^          node --input-type=module/{p=1;next} /^          JS$/{p=0} p{sub(/^          /, "");print}' .github/workflows/pagbank-sandbox-receiver-readiness.yml > /tmp/check.mjs
+          test -s /tmp/check.mjs
+          node --check /tmp/check.mjs
+  inspect:
+    needs: validate
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: pagbank-sandbox
+    steps:
+      - name: Read only - validate closed receiver and existing public key
+        env:
+          PAGBANK_SANDBOX_TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createPublicKey,createHash} from 'node:crypto';
+          const token=process.env.PAGBANK_SANDBOX_TOKEN;
+          const root='https://br-young-union-bejx6393-pagbankwebhook.compute.c-9.us-east-2.aws.neon.tech';
+          if(!token||/\s/.test(token))throw Error('TOKEN_UNAVAILABLE');
+          try {
+            const health=await fetch(root+'/health',{redirect:'error',signal:AbortSignal.timeout(15000)});
+            const closed=health.status===200&&health.headers.get('x-fc-mode')==='inactive'&&health.headers.get('x-fc-build')==='pagbank-sandbox-receiver-v2';
+            const callback=await fetch(root+'/fc-pagbank-chargeback',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000)});
+            console.log(JSON.stringify({stage:'closed_receiver',health:health.status,closed,callback:callback.status}));
+            if(!closed||callback.status!==503)throw Error('CLOSED_RECEIVER_NOT_CONFIRMED');
+            const r=await fetch('https://sandbox.api.pagseguro.com/public-keys/webhook',{method:'GET',redirect:'error',headers:{Authorization:'Bearer '+token,Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+            console.log(JSON.stringify({stage:'webhook_key_readonly',http:r.status}));
+            if(r.status!==200)throw Error('KEY_READBACK_FAILED');
+            const obj=await r.json();
+            const s=obj?.public_key;
+            if(typeof s!=='string'||s.length>1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))throw Error('PUBLIC_KEY_FORMAT');
+            const der=Buffer.from(s,'base64');
+            if(der.toString('base64')!==s)throw Error('PUBLIC_KEY_ENCODING');
+            const key=createPublicKey({key:der,format:'der',type:'spki'});
+            if(key.asymmetricKeyType!=='ec'||!key.export({format:'der',type:'spki'}).equals(der))throw Error('PUBLIC_KEY_TYPE');
+            // Output only verified public SPKI (not the bearer token or provider response).
+            console.log(JSON.stringify({stage:'verified_public_spki',sha256:createHash('sha256').update(der).digest('hex'),public_spki_b64:s}));
+          } catch {console.log('RECEIVER_OR_PUBLIC_KEY_READBACK_FAILED');process.exitCode=1;}
+          JS
