@@ -1,0 +1,81 @@
+name: PagBank Sandbox - conciliacao do chargeback existente
+on:
+  workflow_dispatch:
+    inputs:
+      chargeback_id:
+        description: 'ID CBKS autenticado pelo receptor, caso disponivel'
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-chargeback-readback.yml'
+      - 'platform/tools/pagbank-neon-receiver*.mjs'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test platform/tools/pagbank-neon-receiver.test.mjs
+      - run: |
+          awk '/^          node --input-type=module/{p=1;next} /^          JS$/{p=0} p{sub(/^          /, "");print}' .github/workflows/pagbank-sandbox-chargeback-readback.yml > /tmp/readback.mjs
+          test -s /tmp/readback.mjs
+          node --check /tmp/readback.mjs
+  inspect:
+    needs: validate
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: pagbank-sandbox
+    steps:
+      - name: Read back only the existing order, split and chargeback
+        env:
+          TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+          PRIMARY: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
+          CBKS: ${{ inputs.chargeback_id }}
+        run: |
+          node --input-type=module <<'JS'
+          const origin='https://sandbox.api.pagseguro.com';
+          const orderId='ORDE_7DC86AFA-AFCB-4316-8A35-1C7BD1803357', chargeId='CHAR_DB0A9279-B0E8-4768-8FC8-8AF2D16BD014',reference='fc-pagbank-chargeback-20261218';
+          const pattern=/^CBKS_[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/;
+          const status=(x,allowed)=>allowed.includes(x)?x:x==null?'ABSENT':'OTHER';
+          const cents=x=>Number.isSafeInteger(x)&&x>=0&&x<=1000?x:null;
+          const token=process.env.TOKEN,primary=process.env.PRIMARY;
+          let stage='configuration';
+          async function get(path) {
+            const r=await fetch(origin+path,{method:'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,accept:'application/json','x-api-version':'1.0'}});
+            console.log(JSON.stringify({stage,http:r.status}));if(!r.ok)throw Error();return r.json();
+          }
+          try {
+            if(!token||/\s/.test(token)||!primary)throw Error();
+            const supplied=process.env.CBKS;
+            if(supplied&&!pattern.test(supplied))throw Error();
+            stage='existing_chargeback_order';
+            const o=await get('/orders/'+orderId);
+            const c=o.charges?.find(x=>x.id===chargeId);
+            if(o.id!==orderId||o.reference_id!==reference||!c||c.amount?.value!==1000)throw Error();
+            console.log(JSON.stringify({orderBound:true,chargeStatus:status(c.status,['PAID','CANCELED','CHARGEBACK','IN_DISPUTE','DISPUTED','AUTHORIZED','IN_ANALYSIS','DECLINED']),refundedCents:cents(c.amount?.summary?.refunded)}));
+            stage='existing_chargeback_split';
+            const link=c.links?.find(l=>l.rel==='SPLIT'&&l.type==='GET');
+            const u=new URL(link?.href);
+            if(u.origin!==origin||!/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(u.pathname)||u.search||u.hash)throw Error();
+            const sp=await get(u.pathname);
+            if(sp.receivers?.length!==2)throw Error();
+            console.log(JSON.stringify({receivers:sp.receivers.map(x=>({primary:x.account?.id===primary,amountCents:cents(x.amount?.value),refundCents:cents(x.amount?.refunded),custodyStatus:status(x.configurations?.custody?.status,['HELD','RELEASED','PENDING','SCHEDULED','NOT_HELD','CANCELED'])}))}));
+            const candidates=new Set((JSON.stringify({o,sp}).match(/CBKS_[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g)||[]).filter(x=>pattern.test(x)));
+            if(supplied)candidates.add(supplied);
+            if(candidates.size===0){console.log('CHARGEBACK_ID_NOT_EXPOSED_IN_ORDER_OR_SPLIT');process.exit(0);}
+            if(candidates.size>3)throw Error();
+            for(const id of candidates){
+              stage='chargeback_independent_query';
+              const cb=await get('/chargebacks/'+id);
+              const bound=cb.id===id&&cb.transaction?.reference_id===reference&&cb.amount?.value===1000&&cb.amount?.currency==='BRL';
+              console.log(JSON.stringify({idBound:bound,chargebackId:bound?id:null,status:status(cb.status,['AWAITING_EVIDENCE','REVIEW_WITH_PAGBANK','SUBMITTED_ISSUER','APPROVED','DENIED','EXPIRED','CLOSED','WON','LOST']),contestedCents:cents(cb.amount?.value),currencyMatches:cb.amount?.currency==='BRL'}));
+              if(!bound)throw Error();
+            }
+          } catch {console.log(JSON.stringify({ok:false,stage}));process.exitCode=1;}
+          JS
