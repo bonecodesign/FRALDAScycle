@@ -38,6 +38,17 @@ test('diagnostics are minimized and never log the signed body or identifiers',as
  const unrelated=JSON.stringify({id,transaction:{customer_email:'private@example.invalid',reference_id:'unrelated'}});
  assert.equal((await handler(request(unrelated,sign('sha256',Buffer.from(unrelated),privateKey).toString('base64')))).status,422);
  assert.equal((await handler(request())).status,503);
- assert.deepEqual(audit,[{stage:'authenticated_shape_rejected',status:422,idMatches:true,referencePresent:true,referenceMatches:false,dataObject:false},{stage:'authenticated_store_failed',status:503}]);
+ assert.equal(audit[0].stage,'authenticated_shape_rejected');assert.equal(audit[0].foreignReference,true);assert.deepEqual(audit[1],{stage:'authenticated_store_failed',status:503});
  assert.doesNotMatch(JSON.stringify(audit),/private|CBKS_|unrelated/);
+});
+
+test('authentic nested object or isolated chargeback candidate, never foreign reference',async()=>{
+ const writes=[];const handler=createHandler({key,store:async(v)=>writes.push(v),until:now()+1000,now});
+ async function send(obj){const b=JSON.stringify(obj);return handler(request(b,sign('sha256',Buffer.from(b),privateKey).toString('base64')))}
+ assert.equal((await send({payload:{id,transaction:{reference_id:reference}}})).status,204);
+ assert.equal(writes[0].reference,reference);
+ assert.equal((await send({resource_id:id,event_type:'CHARGEBACK'})).status,204);
+ assert.equal(writes[1].reference,null);
+ assert.equal((await send({payload:{id,transaction:{reference_id:'other'}}})).status,422);
+ assert.equal(writes.length,2);
 });
