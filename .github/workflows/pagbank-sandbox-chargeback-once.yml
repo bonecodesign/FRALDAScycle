@@ -1,0 +1,104 @@
+name: PagBank Sandbox - chargeback ficticio unico
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'SIMULAR_CHARGEBACK_SANDBOX_UNICO'
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/pagbank-sandbox-chargeback-once.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fraldacycle-pagbank-sandbox-fin04-chargeback
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate script without credentials
+        run: |
+          awk '/^          node --input-type=module/{p=1;next} /^          JS$/{p=0} p{sub(/^          /, "");print}' .github/workflows/pagbank-sandbox-chargeback-once.yml > /tmp/chargeback.mjs
+          test -s /tmp/chargeback.mjs
+          node --check /tmp/chargeback.mjs
+  simulate:
+    needs: validate
+    if: ${{ github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && github.run_attempt == '1' && inputs.confirmation == 'SIMULAR_CHARGEBACK_SANDBOX_UNICO' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: pagbank-sandbox
+    steps:
+      - name: Create exclusive preference then one synthetic Sandbox order
+        env:
+          TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
+          PRIMARY: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          const origin='https://sandbox.api.pagseguro.com';
+          const target='https://br-young-union-bejx6393-pagbankwebhook.compute.c-9.us-east-2.aws.neon.tech/fc-pagbank-chargeback';
+          const reference='fc-pagbank-chargeback-20261218';
+          const token=process.env.TOKEN,primary=process.env.PRIMARY;
+          const account=v=>typeof v==='string'&&/^ACCO_[A-Z0-9-]{8,80}$/.test(v);
+          const orderId='ORDE_29086B23-F805-4250-98DE-F7EC5BE2137A';
+          const originalCharge='CHAR_9F83D914-0591-4F53-80E8-7F4473410D0C';
+          let stage='configuration';
+          async function request(method,path,body,idempotency) {
+            if(!path.startsWith('/')||path.includes('..'))throw Error();
+            const r=await fetch(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(method==='POST'?45000:15000),headers:{Authorization:'Bearer '+token,accept:'application/json','content-type':'application/json','x-api-version':'1.0',...(idempotency?{'x-idempotency-key':idempotency}:{})},...(body?{body:JSON.stringify(body)}:{})});
+            console.log(JSON.stringify({stage,http:r.status}));
+            if(!r.ok)throw Error();
+            return r;
+          }
+          async function active() {
+            const h=await fetch(new URL('/health',target),{redirect:'error',signal:AbortSignal.timeout(15000)});
+            const c=await fetch(target,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000)});
+            return h.status===200&&h.headers.get('x-fc-mode')==='active'&&h.headers.get('x-fc-build')==='pagbank-sandbox-receiver-v2'&&c.status===401;
+          }
+          try {
+            if(!token||/\s/.test(token)||!account(primary))throw Error();
+            stage='receiver_precondition';
+            if(!await active())throw Error();
+            // Read existing receiver IDs; no new Connect, release or refund call.
+            stage='existing_order_receiver_binding';
+            const order=await (await request('GET','/orders/'+orderId)).json();
+            if(order.id!==orderId||order.reference_id!=='fc-pagbank-custody-release-49929039312')throw Error();
+            const charge=order.charges?.find(c=>c.id===originalCharge);
+            if(charge?.status!=='CANCELED'||charge?.amount?.summary?.refunded!==1000)throw Error();
+            const link=charge.links?.find(l=>l.rel==='SPLIT'&&l.type==='GET');
+            const u=new URL(link?.href);
+            if(u.origin!==origin||!/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(u.pathname)||u.search||u.hash)throw Error();
+            stage='existing_split_receiver_binding';
+            const split=await(await request('GET',u.pathname)).json();
+            if(split.receivers?.length!==2)throw Error();
+            const p=split.receivers.find(x=>x.account?.id===primary);
+            const s=split.receivers.find(x=>x.account?.id!==primary);
+            if(p?.amount?.value!==100||s?.amount?.value!==900||!account(s?.account?.id)||p?.configurations?.custody?.apply!==false||s?.configurations?.custody?.apply!==true)throw Error();
+            // POST creates a dedicated new target; never PUT or DELETE any preference.
+            stage='create_chargeback_preference_once';
+            const pref=await request('POST','/notifications/preferences',{events:['CHARGEBACK'],target});
+            if(![200,201].includes(pref.status))throw Error();
+            console.log('CHARGEBACK_PREFERENCE_CREATE_ACCEPTED');
+            stage='receiver_second_precondition';
+            if(!await active())throw Error();
+            stage='create_one_synthetic_order';
+            const fresh=await(await request('POST','/orders',{
+              reference_id:reference,
+              customer:{name:'FraldaCycle Comprador Sandbox',email:'comprador@sandbox.pagseguro.com.br',tax_id:'12345678909',phones:[{country:'55',area:'11',number:'999999999',type:'MOBILE'}]},
+              items:[{reference_id:reference+'-item',name:'Fralda ficticia Sandbox',quantity:1,unit_amount:1000}],
+              charges:[{reference_id:reference,description:'FraldaCycle chargeback ficticio',amount:{value:1000,currency:'BRL'},payment_method:{type:'CREDIT_CARD',installments:1,capture:true,card:{number:'5293786598661295',exp_month:'06',exp_year:'2030',security_code:'432',holder:{name:'FraldaCycle Sandbox',tax_id:'12345678909'}}},splits:{method:'FIXED',receivers:[{account:{id:primary},amount:{value:100},reason:'FraldaCycle Sandbox',configurations:{custody:{apply:false}}},{account:{id:s.account.id},amount:{value:900},reason:'Vendedor ficticio Sandbox',configurations:{custody:{apply:true}}}]}}]
+            },'fc-fin04-chargeback-20261218-once')).json();
+            const fc=fresh.charges?.[0];
+            if(!/^ORDE_[A-Z0-9-]{8,80}$/.test(fresh.id||'')||!/^CHAR_[A-Z0-9-]{8,80}$/.test(fc?.id||'')||fresh.reference_id!==reference||fc?.amount?.value!==1000)throw Error();
+            console.log(JSON.stringify({stage:'synthetic_order_created',orderId:fresh.id,chargeId:fc.id,reference,amountCents:1000,status:['PAID','AUTHORIZED','IN_ANALYSIS','DECLINED','CANCELED'].includes(fc.status)?fc.status:'OTHER'}));
+            stage='independent_order_readback';
+            const back=await(await request('GET','/orders/'+fresh.id)).json();
+            if(back.id!==fresh.id||back.reference_id!==reference||!back.charges?.some(c=>c.id===fc.id&&c.amount?.value===1000))throw Error();
+            console.log('SYNTHETIC_ORDER_READBACK_CONFIRMED_AWAIT_WEBHOOK');
+          } catch {console.log(JSON.stringify({ok:false,stage,manualRetryForbidden:true}));process.exitCode=1;}
+          JS
