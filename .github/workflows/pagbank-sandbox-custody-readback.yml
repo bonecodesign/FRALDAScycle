@@ -66,7 +66,7 @@ jobs:
             if (!charge) throw Error();
             stage = 'charge_from_order';
             const detail = charge;
-            console.log(JSON.stringify({chargeStatus:status(detail.status),amountCents:detail.amount?.value===1000?1000:null}));
+            console.log(JSON.stringify({chargeStatus:status(detail.status),amountCents:detail.amount?.value===1000?1000:null,refundedCents:Number.isSafeInteger(detail.amount?.summary?.refunded)&&detail.amount.summary.refunded>=0&&detail.amount.summary.refunded<=1000?detail.amount.summary.refunded:null}));
             const link = (detail.links||[]).find(l=>l.rel==='SPLIT'&&l.type==='GET');
             const url = new URL(link.href);
             if(url.origin!==origin || !/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(url.pathname) || url.search || url.hash) throw Error();
@@ -75,7 +75,7 @@ jobs:
             if (!Array.isArray(split.receivers)) throw Error();
             console.log(JSON.stringify({receiverCount:split.receivers.length,receivers:split.receivers.map(r=>{
               const c=r.configurations?.custody;
-              return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
+              return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,refundedCents:Number.isSafeInteger(r.amount?.refunded)&&r.amount.refunded>=0&&r.amount.refunded<=1000?r.amount.refunded:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
             })}));
             if(process.env.MODE === 'ESTORNAR_SANDBOX'){
               stage='refund_precondition';
