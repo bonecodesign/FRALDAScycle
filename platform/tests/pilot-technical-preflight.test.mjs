@@ -21,7 +21,7 @@ test('preflight fails closed on launch, unsafe policy or missing human-only gate
 
 test('technical recheck is exact, synthetic and cannot authorize launch',()=>{
   for(const patch of [
-    {evidence:recheck.evidence.slice(0,2)},
+    {evidence:recheck.evidence.slice(0,1)},
     {evidence:recheck.evidence.map((item,index)=>index===0?{...item,status:'failed'}:item)},
     {evidence:recheck.evidence.map((item,index)=>index===0?{...item,source:'external'}:item)},
     {launchAuthorized:true},
