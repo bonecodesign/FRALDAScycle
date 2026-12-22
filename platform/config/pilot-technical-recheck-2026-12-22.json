@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "runId": "pilot-technical-recheck-2026-12-22",
+  "checkedAt": "2026-12-22T17:45:00-03:00",
+  "policy": {
+    "syntheticDataOnly": true,
+    "externalIntegrationsAllowed": false,
+    "realTransactionsAllowed": false,
+    "publicAccessAllowed": false
+  },
+  "evidence": [
+    {
+      "id": "publish-search-negotiate",
+      "status": "passed",
+      "source": "synthetic",
+      "proof": {
+        "pr": 304,
+        "ciRun": 44193763114,
+        "currentMainCiRun": 50222267229,
+        "browserJob": 154893598471
+      },
+      "notes": "Publicação sintética com mídia processada localmente concluiu em Chromium, gerou listingId; moderação sintética publicou o anúncio; busca do serviço local encontrou o mesmo ID; comprador sintético distinto iniciou transação com status initiated. Nenhum pagamento foi enviado e o chat permaneceu bloqueado sem estado pago."
+    },
+    {
+      "id": "keyboard-check",
+      "status": "passed",
+      "source": "synthetic",
+      "proof": {
+        "pr": 304,
+        "ciRun": 44193763114,
+        "currentMainCiRun": 50222267229,
+        "browserJob": 154893598471
+      },
+      "notes": "Chromium nativo percorreu por eventos reais de teclado as oito etapas de publicação em 375 e 1280 px, incluindo skip link, ordem de foco, validações e submissão local sintética."
+    },
+    {
+      "id": "device-matrix",
+      "status": "passed",
+      "source": "synthetic",
+      "proof": {
+        "pr": 304,
+        "ciRun": 44193763114,
+        "currentMainCiRun": 50222267229,
+        "browserJob": 154893598471
+      },
+      "notes": "Chromium verificou oito etapas em 320, 375, 768 e 1280 px: 32 cenários sem overflow, campos sem rótulo ou controles recortados. É matriz técnica de viewports, não teste em aparelhos físicos."
+    }
+  ],
+  "humanValidationComplete": false,
+  "launchAuthorized": false
+}
