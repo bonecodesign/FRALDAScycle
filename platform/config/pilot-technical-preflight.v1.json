@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "runId": "internal-dry-run-002",
-  "sourceRunId": "internal-dry-run-001",
-  "checkedAt": "2026-10-30T00:00:00.000Z",
+  "runId": "internal-dry-run-003",
+  "sourceRunId": "pilot-technical-recheck-2026-12-22",
+  "checkedAt": "2026-12-22T17:45:00-03:00",
   "policy": {
     "syntheticDataOnly": true,
     "externalIntegrationsAllowed": false,
@@ -25,12 +25,12 @@
     "incident-severity",
     "findings-log",
     "go-no-go-decision",
-    "next-actions"
-  ],
-  "pendingEvidenceIds": [
+    "next-actions",
     "publish-search-negotiate",
     "keyboard-check",
-    "device-matrix",
+    "device-matrix"
+  ],
+  "pendingEvidenceIds": [
     "screen-reader-check",
     "rollback-owner"
   ],
