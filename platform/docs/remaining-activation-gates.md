@@ -22,13 +22,13 @@ Base: matriz de 70 requisitos em `docs/requirements-matrix.json`, atualizada em 
 | 57, 59 | Validar backup/restauração com banco temporário, controles de segredo e diagnóstico de configuração. | Armazenamento, identidades, cofre, rotação e recuperação homologados em infraestrutura real. |
 | 60 | Preparar checklist de saída e portabilidade. | Condições contratuais e direitos de exportação/rescisão do fornecedor escolhido. |
 | 62 | Testar aceite, autoridade, capacidade e revogação com instituições fictícias. | Documentos, identidade e capacidade reais verificados por pessoas. |
-| 67 | Convite, admissão e perímetro de BH têm cobertura técnica sintética; a pré-validação vigente tem **16/21 aprovadas e cinco pendentes** (`publish-search-negotiate`, `keyboard-check`, `device-matrix`, `screen-reader-check`, `rollback-owner`). Testes novos de Chromium não alteram o registro histórico. | Reexecutar a jornada publicação-busca-negociação, teclado e viewports com evidência rastreável; depois leitor de tela humano, dispositivos físicos, responsável de rollback aceito, revisão das contas e decisão formal de iniciar o piloto. |
+| 67 | Convite, admissão e perímetro de BH têm cobertura técnica sintética; a pré-validação técnica vigente tem **19/21 aprovadas e duas pendentes** (`screen-reader-check`, `rollback-owner`). A reexecução formal de 22/12/2026 cobre publicação–busca–início da operação, teclado e matriz técnica de viewports; não equivale a leitor de tela ou aparelhos físicos. | Executar leitor de tela humano, aparelhos físicos e aceite do responsável/substituto de rollback; depois revisar contas e tomar decisão formal sobre o piloto. |
 
 ## Ordem prática de fechamento
 
 1. Preservar as suítes HTTP, PostgreSQL, navegador e containers verdes; registrar separadamente qualquer falha ambiental ou funcional.
-2. Manter os controles técnicos do piloto BH desligados por padrão, preflight **16/21** e as cinco evidências pendentes até reexecução e classificação comprovadas. As pendências incluem três itens de validação técnica e dois portões humanos.
-3. Repetir a jornada de publicação, moderação, busca e negociação com armazenamento de mídia homologado; conferir Site, App, entregador e Admin em navegador, teclado, leitor de tela humano e dispositivos físicos, sem igualar emulação a teste físico.
+2. Manter os controles técnicos do piloto BH desligados por padrão, preflight técnico **19/21** e as duas evidências humanas pendentes. A aprovação técnica não autoriza lançamento.
+3. Preservar a jornada técnica reexecutada; conferir Site, App, entregador e Admin com leitor de tela humano e aparelhos físicos, sem igualar emulação a teste físico.
 4. Executar sessão interna sintética, resposta a incidente, restauração e rollback com responsáveis designados e resultado registrado.
 5. Obter decisões comerciais, parecer jurídico/privacidade, equipe e instituições. Só então homologar infraestrutura e fornecedores reais.
 6. Repetir CI, testes de integração, diagnóstico de produção e decisão formal de lançamento.
