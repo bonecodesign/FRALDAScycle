@@ -18,7 +18,7 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 
 ## Fontes e limites
 
-- `config/pilot-technical-preflight.v1.json`: **16 das 21 evidências estão aprovadas** no manifesto original, com **cinco pendências**: `publish-search-negotiate`, `keyboard-check`, `device-matrix`, `screen-reader-check` e `rollback-owner`. Os dois últimos exigem observação/aceite humano; os três primeiros pedem reexecução formal e rastreável.
+- `config/pilot-technical-preflight.v1.json`: **19 das 21 evidências técnicas estão aprovadas** no preflight vigente, após a reexecução formal de 22/12/2026. Permanecem **duas pendências humanas**: `screen-reader-check` e `rollback-owner`. A matriz técnica de viewports não substitui aparelhos físicos.
 - `config/pilot-evidence.v1.json` e `docs/pilot-run-2026-10-02.md` são o **histórico imutável** da rodada anterior. Não transformar resultados históricos ignorados, falhos ou não executados em aprovações retroativas.
 - `docs/incident-drill-local.md` e `docs/decisions/FC-DEC-2026-10-29-responsaveis-incidentes.md`: estrutura aprovada para triagem, responsável técnico, substituto e observador independente.
 - O modo `PILOT_BH_ENABLED` permanece desligado; `humanValidationComplete=false` e `launchAuthorized=false`. Nenhum dado pessoal real, contratação, mensagem externa, cobrança, frete ou publicação é autorizado por este documento.
