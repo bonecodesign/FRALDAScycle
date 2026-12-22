@@ -10,29 +10,6 @@
   },
   "items": [
     {
-      "id": "publish-search-negotiate",
-      "taskIds": [
-        "confirm-synthetic-media-sandbox",
-        "publish-eight-step-flow",
-        "independent-review-observation",
-        "verify-search-and-unpaid-chat"
-      ],
-      "status": "not-executed",
-      "humanAttestationRecorded": false,
-      "privateEvidenceRef": null
-    },
-    {
-      "id": "keyboard-check",
-      "taskIds": [
-        "walk-with-keyboard-only",
-        "verify-focus-and-skip-links",
-        "verify-form-errors-and-live-status"
-      ],
-      "status": "not-executed",
-      "humanAttestationRecorded": false,
-      "privateEvidenceRef": null
-    },
-    {
       "id": "device-matrix",
       "taskIds": [
         "record-real-device-environment",
