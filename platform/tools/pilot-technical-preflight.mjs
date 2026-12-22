@@ -2,8 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {isMainModule} from '../packages/contracts/main-module.js';
 
 const safePolicy=policy=>policy?.syntheticDataOnly===true&&policy.externalIntegrationsAllowed===false&&policy.realTransactionsAllowed===false&&policy.publicAccessAllowed===false;
-const technicalRecheckIds=Object.freeze(['publish-search-negotiate','keyboard-check','device-matrix']);
-const humanOnlyIds=Object.freeze(['screen-reader-check','rollback-owner']);
+const technicalRecheckIds=Object.freeze(['publish-search-negotiate','keyboard-check']);
+const humanOnlyIds=Object.freeze(['device-matrix','screen-reader-check','rollback-owner']);
 
 export function validatePilotTechnicalPreflight(preflight,evidenceRegister,technicalRecheck={evidence:[]}){
   const errors=[];
@@ -27,7 +27,7 @@ export function validatePilotTechnicalPreflight(preflight,evidenceRegister,techn
      new Set(pendingIds).size!==pendingIds.length)errors.push('pending evidence ids must be a unique string array');
   if(rechecked.length!==technicalRecheckIds.length||new Set(recheckedIds).size!==recheckedIds.length||
      technicalRecheckIds.some(id=>!recheckedIds.includes(id))||rechecked.some(item=>item?.status!=='passed'||item?.source!=='synthetic'))
-    errors.push('technical recheck must contain the three exact passed synthetic evidences');
+    errors.push('technical recheck must contain the two exact passed synthetic evidences');
   const required=new Set(registeredIds);
   const covered=new Set(coveredIds),pending=new Set(pendingIds);
   const latest=new Map(registeredEvidence.map(item=>[item.id,item]));
@@ -36,8 +36,8 @@ export function validatePilotTechnicalPreflight(preflight,evidenceRegister,techn
   for(const id of [...covered,...pending])if(!required.has(id))errors.push(`unknown evidence: ${id}`);
   for(const id of required)if(!covered.has(id)&&!pending.has(id))errors.push(`unclassified evidence: ${id}`);
   for(const id of covered)if(latest.get(id)?.status!=='passed')errors.push(`covered evidence is not passed: ${id}`);
-  if(covered.size!==19)errors.push('verified technical coverage must equal 19');
-  if(pending.size!==2||humanOnlyIds.some(id=>!pending.has(id)))errors.push('human-only evidence must remain pending');
+  if(covered.size!==18)errors.push('verified technical coverage must equal 18');
+  if(pending.size!==3||humanOnlyIds.some(id=>!pending.has(id)))errors.push('human-only evidence must remain pending');
   return Object.freeze({valid:errors.length===0,errors:Object.freeze(errors),covered:covered.size,pending:pending.size,launchAuthorized:false});
 }
 
