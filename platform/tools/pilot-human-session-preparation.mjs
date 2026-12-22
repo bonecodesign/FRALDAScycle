@@ -2,14 +2,6 @@ import {readFile} from 'node:fs/promises';
 import {isMainModule} from '../packages/contracts/main-module.js';
 
 export const HUMAN_PENDING_TASKS=Object.freeze({
-  'publish-search-negotiate':Object.freeze([
-    'confirm-synthetic-media-sandbox','publish-eight-step-flow',
-    'independent-review-observation','verify-search-and-unpaid-chat',
-  ]),
-  'keyboard-check':Object.freeze([
-    'walk-with-keyboard-only','verify-focus-and-skip-links',
-    'verify-form-errors-and-live-status',
-  ]),
   'device-matrix':Object.freeze([
     'record-real-device-environment','exercise-portrait-and-landscape',
     'verify-navigation-and-zoom',
@@ -58,9 +50,9 @@ export function validatePilotHumanSessionPreparation(plan,preflight){
     ||new Set(preflight.pendingEvidenceIds).size!==expectedIds.length
     ||expectedIds.some(id=>!preflight.pendingEvidenceIds.includes(id))
     ||preflight?.humanValidationComplete!==false
-    ||preflight?.launchAuthorized!==false)errors.push('official preflight must preserve five pending items and NO-GO');
+    ||preflight?.launchAuthorized!==false)errors.push('official preflight must preserve three pending items and NO-GO');
   const items=Array.isArray(plan?.items)?plan.items:[];
-  if(items.length!==expectedIds.length)errors.push('preparation must cover all five pending evidence items');
+  if(items.length!==expectedIds.length)errors.push('preparation must cover all three pending evidence items');
   const seen=new Set();
   for(const [index,item] of items.entries()){
     const at='items['+index+']';

@@ -18,7 +18,7 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 
 ## Fontes e limites
 
-- `config/pilot-technical-preflight.v1.json`: **16 das 21 evidências estão aprovadas** no manifesto original, com **cinco pendências**: `publish-search-negotiate`, `keyboard-check`, `device-matrix`, `screen-reader-check` e `rollback-owner`. Os dois últimos exigem observação/aceite humano; os três primeiros pedem reexecução formal e rastreável.
+- `config/pilot-technical-preflight.v1.json`: **18 das 21 evidências técnicas estão aprovadas** no preflight vigente, após a reexecução formal de 22/12/2026. Permanecem **três pendências humanas**: `device-matrix`, `screen-reader-check` e `rollback-owner`. A matriz técnica de viewports não substitui aparelhos físicos.
 - `config/pilot-evidence.v1.json` e `docs/pilot-run-2026-10-02.md` são o **histórico imutável** da rodada anterior. Não transformar resultados históricos ignorados, falhos ou não executados em aprovações retroativas.
 - `docs/incident-drill-local.md` e `docs/decisions/FC-DEC-2026-10-29-responsaveis-incidentes.md`: estrutura aprovada para triagem, responsável técnico, substituto e observador independente.
 - O modo `PILOT_BH_ENABLED` permanece desligado; `humanValidationComplete=false` e `launchAuthorized=false`. Nenhum dado pessoal real, contratação, mensagem externa, cobrança, frete ou publicação é autorizado por este documento.
@@ -61,8 +61,8 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 ## Consolidação e decisão
 
 1. Confirmar que `screen-reader-check` e `rollback-owner` possuem registros humanos válidos e que não há falha bloqueadora. **Hoje ambos estão pendentes.**
-2. Preservar a distinção entre a pré-validação sintética 16/21, a futura homologação humana e a decisão formal de lançamento; não reescrever as evidências históricas nem promover automaticamente a matriz.
-3. Validar, em outro procedimento, identidade/revisão das contas convidadas, responsabilidades reais, parecer jurídico/privacidade, canais, fornecedores, infraestrutura, suporte e eventuais bloqueios financeiros. A conclusão dos dois portões humanos **não basta** para liberar produção, nem dispensa as três evidências técnicas ainda pendentes.
+2. Preservar a distinção entre a pré-validação técnica 18/21, a futura homologação humana e a decisão formal de lançamento; não reescrever as evidências históricas nem promover automaticamente a matriz.
+3. Validar, em outro procedimento, identidade/revisão das contas convidadas, responsabilidades reais, parecer jurídico/privacidade, canais, fornecedores, infraestrutura, suporte e eventuais bloqueios financeiros. A conclusão dos dois portões humanos **não basta** para liberar produção, e não dispensa a matriz física ainda pendente.
 4. Submeter o pacote de evidências à decisão explícita do fundador, registrando data, versão, responsáveis e justificativa. Sem aprovação expressa ou diante de lacuna, resultado **NO-GO**.
 5. Enquanto não houver decisão positiva completa, não ativar `PILOT_BH_ENABLED`, não admitir usuários reais e não realizar cobranças ou entregas.
 

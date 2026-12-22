@@ -12,11 +12,11 @@ const base=await readJson('../config/pilot-human-session-preparation.v1.json');
 const preflight=await readJson('../config/pilot-technical-preflight.v1.json');
 const copy=()=>structuredClone(base);
 
-test('FC-311 public runbook includes exactly five pending checks and remains NO-GO',async()=>{
+test('FC-311 public runbook includes exactly three pending checks and remains NO-GO',async()=>{
   const report=await inspectPilotHumanSessionPreparation();
   assert.equal(report.valid,true,report.errors.join('\n'));
-  assert.equal(report.pendingItems,5);
-  assert.equal(report.plannedTasks,17);
+  assert.equal(report.pendingItems,3);
+  assert.equal(report.plannedTasks,10);
   assert.equal(report.humanValidationComplete,false);
   assert.equal(report.launchAuthorized,false);
   assert.equal(report.pilotDecision,'NO-GO');
