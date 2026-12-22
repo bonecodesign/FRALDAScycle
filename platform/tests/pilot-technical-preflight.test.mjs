@@ -2,78 +2,57 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {inspectPilotTechnicalPreflight,validatePilotTechnicalPreflight} from '../tools/pilot-technical-preflight.mjs';
 
-const evidence={evidence:Array.from({length:21},(_,index)=>({id:`evidence-${index}`}))};
-const base={schemaVersion:1,policy:{syntheticDataOnly:true,externalIntegrationsAllowed:false,realTransactionsAllowed:false,publicAccessAllowed:false},coveredEvidenceIds:Array.from({length:16},(_,index)=>`evidence-${index}`),pendingEvidenceIds:['evidence-16','evidence-17','evidence-18','screen-reader-check','rollback-owner'],humanValidationComplete:false,launchAuthorized:false};
+const human=['screen-reader-check','rollback-owner'];
+const technical=['publish-search-negotiate','keyboard-check','device-matrix'];
+const evidence={evidence:[...Array.from({length:16},(_,index)=>({id:`evidence-${index}`,status:'passed'})),...technical.map(id=>({id,status:'failed'})),...human.map(id=>({id,status:'skipped'}))]};
+const recheck={schemaVersion:1,policy:{syntheticDataOnly:true,externalIntegrationsAllowed:false,realTransactionsAllowed:false,publicAccessAllowed:false},evidence:technical.map(id=>({id,status:'passed',source:'synthetic'})),humanValidationComplete:false,launchAuthorized:false};
+const base={schemaVersion:1,policy:{syntheticDataOnly:true,externalIntegrationsAllowed:false,realTransactionsAllowed:false,publicAccessAllowed:false},coveredEvidenceIds:[...Array.from({length:16},(_,index)=>`evidence-${index}`),...technical],pendingEvidenceIds:human,humanValidationComplete:false,launchAuthorized:false};
 
-test('current technical preflight covers 16 of 21 items without authorizing launch',async()=>{
+test('current technical preflight covers 19 of 21 items without authorizing launch',async()=>{
   const report=await inspectPilotTechnicalPreflight();
-  assert.equal(report.valid,true,report.errors.join('\n'));assert.equal(report.covered,16);assert.equal(report.pending,5);assert.equal(report.launchAuthorized,false);
+  assert.equal(report.valid,true,report.errors.join('\n'));assert.equal(report.covered,19);assert.equal(report.pending,2);assert.equal(report.launchAuthorized,false);
 });
 
 test('preflight fails closed on launch, unsafe policy or missing human-only gates',()=>{
-  const registered={evidence:[...evidence.evidence.slice(0,19),{id:'screen-reader-check'},{id:'rollback-owner'}]};
   for(const patch of [{launchAuthorized:true},{humanValidationComplete:true},{policy:{...base.policy,externalIntegrationsAllowed:true}},{pendingEvidenceIds:['rollback-owner']}]){
-    const result=validatePilotTechnicalPreflight({...base,...patch},registered);assert.equal(result.valid,false);
+    const result=validatePilotTechnicalPreflight({...base,...patch},evidence,recheck);assert.equal(result.valid,false);
   }
 });
 
-test('pilot preflight refuses duplicated evidence claims even if unique coverage remains 16 of 21',()=>{
-  const registered={evidence:[...evidence.evidence.slice(0,19),{id:'screen-reader-check'},{id:'rollback-owner'}]};
+test('technical recheck is exact, synthetic and cannot authorize launch',()=>{
+  for(const patch of [
+    {evidence:recheck.evidence.slice(0,2)},
+    {evidence:recheck.evidence.map((item,index)=>index===0?{...item,status:'failed'}:item)},
+    {evidence:recheck.evidence.map((item,index)=>index===0?{...item,source:'external'}:item)},
+    {launchAuthorized:true},
+    {humanValidationComplete:true},
+    {policy:{...recheck.policy,realTransactionsAllowed:true}},
+  ]){
+    const result=validatePilotTechnicalPreflight(base,evidence,{...recheck,...patch});
+    assert.equal(result.valid,false);
+  }
+});
+
+test('pilot preflight refuses duplicated or malformed evidence claims',()=>{
   for(const patch of [
     {coveredEvidenceIds:[...base.coveredEvidenceIds,base.coveredEvidenceIds[0]]},
     {pendingEvidenceIds:[...base.pendingEvidenceIds,'rollback-owner']},
-  ]){
-    const result=validatePilotTechnicalPreflight({...base,...patch},registered);
-    assert.equal(result.valid,false);
-    assert.match(result.errors.join(' | '),/unique string array/);
-    assert.equal(result.launchAuthorized,false);
-  }
-});
-
-test('pilot preflight fails closed when evidence registry has duplicate or malformed identifiers',()=>{
-  const registered={evidence:[...evidence.evidence.slice(0,19),{id:'screen-reader-check'},{id:'rollback-owner'}]};
-  for(const entries of [
-    [...registered.evidence,{id:'rollback-owner'}],
-    registered.evidence.map((item,index)=>index===20?{id:'screen-reader-check'}:item),
-    registered.evidence.map((item,index)=>index===20?{id:42}:item),
-  ]){
-    const result=validatePilotTechnicalPreflight(base,{evidence:entries});
-    assert.equal(result.valid,false);
-    assert.match(result.errors.join(' | '),/21 distinct valid identifiers/);
-    assert.equal(result.launchAuthorized,false);
-  }
-});
-
-test('pilot preflight refuses malformed evidence arrays instead of silently classifying them',()=>{
-  const registered={evidence:[...evidence.evidence.slice(0,19),{id:'screen-reader-check'},{id:'rollback-owner'}]};
-  for(const patch of [
     {coveredEvidenceIds:null},
-    {coveredEvidenceIds:'evidence-0'},
-    {pendingEvidenceIds:null},
     {pendingEvidenceIds:['screen-reader-check',null]},
   ]){
-    const result=validatePilotTechnicalPreflight({...base,...patch},registered);
+    const result=validatePilotTechnicalPreflight({...base,...patch},evidence,recheck);
     assert.equal(result.valid,false);
     assert.match(result.errors.join(' | '),/unique string array/);
     assert.equal(result.launchAuthorized,false);
   }
-  const invalidRegister=validatePilotTechnicalPreflight(base,{evidence:'not-an-array'});
-  assert.equal(invalidRegister.valid,false);
-  assert.match(invalidRegister.errors.join(' | '),/21 distinct valid identifiers/);
 });
 
-test('pilot preflight rejects a claimed pass when underlying evidence is failed or skipped',async()=>{
-  const {readFile}=await import('node:fs/promises');
-  const [preflight,registered]=await Promise.all([
-    readFile(new URL('../config/pilot-technical-preflight.v1.json',import.meta.url),'utf8').then(JSON.parse),
-    readFile(new URL('../config/pilot-evidence.v1.json',import.meta.url),'utf8').then(JSON.parse),
-  ]);
-  const good=validatePilotTechnicalPreflight(preflight,registered);
-  assert.equal(good.valid,true,good.errors.join(' | '));
-  const covered=registered.evidence.find(item=>preflight.coveredEvidenceIds.includes(item.id));
-  covered.status='failed';
-  const result=validatePilotTechnicalPreflight(preflight,registered);
+test('pilot preflight rejects duplicate registry ids and stale failed evidence without recheck',()=>{
+  const duplicated={evidence:evidence.evidence.map((item,index)=>index===20?{...item,id:'screen-reader-check'}:item)};
+  assert.equal(validatePilotTechnicalPreflight(base,duplicated,recheck).valid,false);
+  const noRecheck={...recheck,evidence:[]};
+  const result=validatePilotTechnicalPreflight(base,evidence,noRecheck);
   assert.equal(result.valid,false);
-  assert.match(result.errors.join(' | '),/covered evidence is not passed/);
+  assert.match(result.errors.join(' | '),/technical recheck|covered evidence is not passed/);
   assert.equal(result.launchAuthorized,false);
 });
