@@ -27,10 +27,10 @@
     "go-no-go-decision",
     "next-actions",
     "publish-search-negotiate",
-    "keyboard-check",
-    "device-matrix"
+    "keyboard-check"
   ],
   "pendingEvidenceIds": [
+    "device-matrix",
     "screen-reader-check",
     "rollback-owner"
   ],
