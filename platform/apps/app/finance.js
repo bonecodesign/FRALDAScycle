@@ -2,22 +2,40 @@ import { setupWalletLogisticsExtras } from "/apps/app/action-states.js";
 import { notify } from "/packages/ui/notify.js";
 import "/packages/ui/iconography.js";
 import { apiRequest } from "/packages/contracts/api-client.js";
+import {saleSplit,deliverySplit} from "/packages/contracts/commercial-rules.js";
 
 let activePaymentPreview=null;
 let paymentSubmitting=false;
 
 function validPaymentPreview(preview,transactionId){
-  return preview?.transactionId===transactionId && preview.currency==='BRL' &&
-    Number.isSafeInteger(preview.totalCents) && preview.totalCents>0 &&
-    Number.isSafeInteger(preview.product?.amountCents) && preview.product.amountCents>0 &&
-    Number.isSafeInteger(preview.wallet?.availableCents) && preview.wallet.availableCents>=0 &&
-    typeof preview.wallet.usableByThisAccount==='boolean';
+  const product=preview?.product,freight=preview?.freight;
+  if(!transactionId||preview?.transactionId!==transactionId||preview.currency!=='BRL'||
+     preview.externalChargeCreated!==false||typeof preview.freightCheckoutBlocked!=='boolean'||
+     !Number.isSafeInteger(preview.totalCents)||preview.totalCents<=0||
+     !Number.isSafeInteger(product?.amountCents)||product.amountCents<=0||
+     !Number.isSafeInteger(preview.wallet?.availableCents)||preview.wallet.availableCents<0||
+     typeof preview.wallet.usableByThisAccount!=='boolean')return false;
+  const split=saleSplit(product.amountCents);
+  if(product.platformFeeCents!==split.platformCents||product.sellerCents!==split.sellerCents)return false;
+  if(freight===null)return preview.totalCents===product.amountCents;
+  if(!Number.isSafeInteger(freight?.partnerOrCourierCents)||freight.partnerOrCourierCents<=0||
+     freight.partnerOrCourierCents>preview.totalCents)return false;
+  const fee=deliverySplit(freight.partnerOrCourierCents);
+  return freight.platformFeeCents===fee.platformCents && freight.customerTotalCents===fee.customerTotalCents &&
+    preview.totalCents===product.amountCents+fee.customerTotalCents;
 }
+
+function currentProductCheckout(preview,transactionId){
+  return validPaymentPreview(preview,transactionId)&&preview.freight===null&&
+    preview.freightCheckoutBlocked===false&&sessionStorage.getItem('fc.activeTransactionId')===transactionId&&
+    sessionStorage.getItem('fc.deliveryRequested')!=='true';
+}
+
 const paymentMoney=value=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(value??0)/100);
 
 function setupPaymentFlow(){
   const content=document.getElementById('payment-content');
-  if(content){const options=[...content.querySelectorAll('input[name="pay"]')],detail=document.getElementById('payment-method-detail'),error=document.getElementById('payment-error'),submit=document.getElementById('payment-submit');const contribution=()=>{const wallet=activePaymentPreview?.wallet;if(!wallet?.usableByThisAccount||wallet.availableCents<=0)return'';const maximum=Math.min(wallet.availableCents,activePaymentPreview.totalCents);return `<div class="form-group wallet-contribution"><label>Usar saldo da carteira</label><input class="input" name="walletAmount" type="number" min="0" max="${maximum}" step="1" value="${maximum}"><small>Valor em centavos, até ${paymentMoney(maximum)}. O restante seguirá no método escolhido.</small></div>`};const draw=method=>{if(paymentSubmitting)return;const wallet=activePaymentPreview?.wallet,full=wallet?.usableByThisAccount&&wallet.availableCents>=activePaymentPreview.totalCents;const views={pix:`<div class="payment-method-panel"><span class="feedback-icon success">◇</span><div><strong>Pix</strong><p>O provedor gerará somente o valor restante.</p></div></div>${contribution()}`,credit:`<div class="payment-method-panel payment-fields"><div class="form-group"><label>Número do cartão</label><input class="input" data-card-field inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000"></div><div class="form-row"><div class="form-group"><label>Validade</label><input class="input" data-card-field maxlength="5" placeholder="MM/AA"></div><div class="form-group"><label>CVV</label><input class="input" data-card-field inputmode="numeric" maxlength="4" placeholder="000"></div></div></div>${contribution()}`,wallet:full?`<div class="payment-method-panel"><span class="feedback-icon success">▤</span><div><strong>Pagamento integral com carteira</strong><p>${paymentMoney(activePaymentPreview.totalCents)} será debitado após a confirmação.</p></div></div>`:'<div class="payment-method-panel warning-panel"><span class="feedback-icon warning">!</span><div><strong>Saldo insuficiente</strong><p>Combine o saldo disponível com PIX ou cartão.</p></div></div>'};detail.innerHTML=views[method];error.textContent='';submit.dataset.method=method;submit.disabled=!activePaymentPreview||(method==='wallet'&&!full);submit.textContent='Confirmar pagamento'};options.forEach(option=>option.addEventListener('change',()=>draw(option.value)));window.addEventListener('fc:payment-preview',()=>draw(options.find(option=>option.checked)?.value||'pix'));draw(options.find(option=>option.checked)?.value||'pix')}
+  if(content){const options=[...content.querySelectorAll('input[name="pay"]')],detail=document.getElementById('payment-method-detail'),error=document.getElementById('payment-error'),submit=document.getElementById('payment-submit');const contribution=()=>{const wallet=activePaymentPreview?.wallet;if(!wallet?.usableByThisAccount||wallet.availableCents<=0)return'';const maximum=Math.min(wallet.availableCents,activePaymentPreview.totalCents);return `<div class="form-group wallet-contribution"><label>Usar saldo da carteira</label><input class="input" name="walletAmount" type="number" min="0" max="${maximum}" step="1" value="${maximum}"><small>Valor em centavos, até ${paymentMoney(maximum)}. O restante seguirá no método escolhido.</small></div>`};const draw=method=>{if(paymentSubmitting||!activePaymentPreview)return;const wallet=activePaymentPreview?.wallet,full=wallet?.usableByThisAccount&&wallet.availableCents>=activePaymentPreview.totalCents;const views={pix:`<div class="payment-method-panel"><span class="feedback-icon success">◇</span><div><strong>Pix</strong><p>O provedor gerará somente o valor restante.</p></div></div>${contribution()}`,credit:`<div class="payment-method-panel payment-fields"><div class="form-group"><label>Número do cartão</label><input class="input" data-card-field inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000"></div><div class="form-row"><div class="form-group"><label>Validade</label><input class="input" data-card-field maxlength="5" placeholder="MM/AA"></div><div class="form-group"><label>CVV</label><input class="input" data-card-field inputmode="numeric" maxlength="4" placeholder="000"></div></div></div>${contribution()}`,wallet:full?`<div class="payment-method-panel"><span class="feedback-icon success">▤</span><div><strong>Pagamento integral com carteira</strong><p>${paymentMoney(activePaymentPreview.totalCents)} será debitado após a confirmação.</p></div></div>`:'<div class="payment-method-panel warning-panel"><span class="feedback-icon warning">!</span><div><strong>Saldo insuficiente</strong><p>Combine o saldo disponível com PIX ou cartão.</p></div></div>'};detail.innerHTML=views[method];error.textContent='';submit.dataset.method=method;submit.disabled=!activePaymentPreview||(method==='wallet'&&!full);submit.textContent='Confirmar pagamento'};options.forEach(option=>option.addEventListener('change',()=>draw(option.value)));window.addEventListener('fc:payment-preview',()=>draw(options.find(option=>option.checked)?.value||'pix'));draw(options.find(option=>option.checked)?.value||'pix')}
   const receipt=document.getElementById('receipt-submit');
   receipt?.addEventListener('click',()=>notify('O comprovante estará disponível quando esta tela carregar uma transação real.'))
 }
@@ -54,19 +72,61 @@ async function setupRealPayments(){
   if(!submit||!detail||!error)return;
   const transactionId=sessionStorage.getItem('fc.activeTransactionId');
   const ensureBillingCpf=()=>{
-    if(submit.dataset.method!=='credit'||detail.querySelector('[name="billingCpf"]'))return;
+    if(!activePaymentPreview||submit.dataset.method!=='credit'||detail.querySelector('[name="billingCpf"]'))return;
     const wrapper=document.createElement('div');wrapper.className='form-group billing-identity';
     wrapper.innerHTML='<label>CPF da cobrança</label><input class="input" name="billingCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00"><small>Deve coincidir com o CPF cadastrado. Isso não comprova a titularidade do cartão.</small>';
     detail.append(wrapper);
   };
   document.querySelectorAll('input[name="pay"]').forEach(option=>option.addEventListener('change',ensureBillingCpf));
-  if(transactionId){try{const preview=await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/payment-breakdown`);if(!validPaymentPreview(preview,transactionId))throw new Error('Resumo do pagamento inválido. Consulte o pedido novamente.');activePaymentPreview=preview;document.getElementById('payment-product-value').textContent=paymentMoney(activePaymentPreview.product.amountCents);document.getElementById('payment-freight-row').textContent=activePaymentPreview.freight?`Frete ${paymentMoney(activePaymentPreview.freight.customerTotalCents)}`:'Sem frete cobrado nesta etapa';document.getElementById('payment-total-value').textContent=`Total ${paymentMoney(activePaymentPreview.totalCents)}`;const walletOption=document.querySelector('input[name="pay"][value="wallet"]'),label=document.getElementById('payment-wallet-label'),usable=activePaymentPreview.wallet.usableByThisAccount;label.textContent=usable?`${paymentMoney(activePaymentPreview.wallet.availableCents)} disponível`:'Disponível somente para entregador titular';walletOption.disabled=!usable||activePaymentPreview.wallet.availableCents<activePaymentPreview.totalCents;window.dispatchEvent(new Event('fc:payment-preview'));ensureBillingCpf()}catch(cause){activePaymentPreview=null;error.textContent=cause.message||'Não foi possível carregar o pedido.';submit.disabled=true}}else{submit.disabled=true;error.textContent='Retorne à negociação e selecione o pedido que deseja pagar.';}
-  ensureBillingCpf();
+  const choices=[...document.querySelectorAll('input[name="pay"]')];
+  const block=message=>{
+    activePaymentPreview=null;
+    submit.disabled=true;
+    choices.forEach(choice=>{choice.disabled=true});
+    submit.textContent='Pagamento indisponível';
+    detail.textContent='';
+    error.textContent=message;
+  };
+  const changed='O pedido ou a entrega mudou. Confira o resumo novamente antes de pagar.';
+  activePaymentPreview=null;
+  submit.disabled=true;
+  if(transactionId){
+    try{
+      const preview=await apiRequest('/v1/transactions/'+encodeURIComponent(transactionId)+'/payment-breakdown');
+      if(!validPaymentPreview(preview,transactionId))throw new Error('Resumo do pagamento inválido. Consulte o pedido novamente.');
+      if(transactionId!==sessionStorage.getItem('fc.activeTransactionId'))throw new Error(changed);
+      const freight=preview.freight;
+      document.getElementById('payment-product-value').textContent=paymentMoney(preview.product.amountCents);
+      document.getElementById('payment-freight-row').textContent=freight?
+        'Entrega '+paymentMoney(freight.partnerOrCourierCents)+' + comissão logística '+paymentMoney(freight.platformFeeCents)+' = '+paymentMoney(freight.customerTotalCents):
+        'Sem frete cobrado nesta etapa';
+      document.getElementById('payment-total-value').textContent='Total '+paymentMoney(preview.totalCents);
+      const walletOption=document.querySelector('input[name="pay"][value="wallet"]');
+      const label=document.getElementById('payment-wallet-label');
+      const usable=preview.wallet.usableByThisAccount;
+      label.textContent=usable?paymentMoney(preview.wallet.availableCents)+' disponível':'Disponível somente para entregador titular';
+      if(!currentProductCheckout(preview,transactionId)){
+        block(freight||preview.freightCheckoutBlocked?
+          'O pagamento com frete ainda está indisponível. Nenhuma cobrança foi enviada.':changed);
+      }else{
+        activePaymentPreview=preview;
+        walletOption.disabled=!usable||preview.wallet.availableCents<preview.totalCents;
+        submit.disabled=false;
+        window.dispatchEvent(new Event('fc:payment-preview'));
+        ensureBillingCpf();
+      }
+    }catch(cause){
+      block(cause.message||'Não foi possível carregar o pedido.');
+    }
+  }else{
+    block('Retorne à negociação e selecione o pedido que deseja pagar.');
+  }
   submit.addEventListener('click',async event=>{
     const method=submit.dataset.method;
     event.preventDefault();event.stopImmediatePropagation();
     if(paymentSubmitting)return;
-    if(!transactionId||!validPaymentPreview(activePaymentPreview,transactionId)){error.textContent='Consulte um pedido válido antes de pagar.';return}
+    if(!activePaymentPreview){submit.disabled=true;return}
+    if(!currentProductCheckout(activePaymentPreview,transactionId)){block(changed);return}
     if(submit.disabled||!['pix','credit','wallet'].includes(method))return;
     const paymentOptions=[...document.querySelectorAll('input[name="pay"]')];
     const previousOptionStates=paymentOptions.map(option=>option.disabled);
@@ -95,13 +155,18 @@ async function setupRealPayments(){
         if(typeof tokenized?.token!=='string')throw new Error('Não foi possível tokenizar o cartão.');
         paymentMethodToken=tokenized.token;
       }
+      // Tokenization can finish after the user switched orders.
+      if(!currentProductCheckout(activePaymentPreview,transactionId)){
+        paymentSubmitting=false;block(changed);return;
+      }
       const keyName='fc.paymentIdempotency.'+transactionId;const idempotencyKey=sessionStorage.getItem(keyName)||crypto.randomUUID();sessionStorage.setItem(keyName,idempotencyKey);
       const result=await apiRequest('/v1/payments/intents',{method:'POST',body:{transactionId,idempotencyKey,method,paymentMethodToken,billingCpf,walletAmountCents,deliveryRequested}});
       if(typeof result.intent?.id!=='string'||!result.intent.id.trim()||result.intent.transactionId!==transactionId)throw new Error('Resposta do pagamento inválida. Consulte a operação antes de tentar novamente.');
       sessionStorage.setItem('fc.paymentIntentId',result.intent.id);window.location.assign('/app/payment-success');
     }catch(cause){
-      error.textContent=cause.message||'Não foi possível concluir o pagamento.';
       paymentSubmitting=false;
+      if(!currentProductCheckout(activePaymentPreview,transactionId)){block(changed);return}
+      error.textContent=cause.message||'Não foi possível concluir o pagamento.';
       paymentOptions.forEach((option,i)=>{option.disabled=previousOptionStates[i]});
       submit.disabled=!activePaymentPreview;submit.textContent=original;
     }

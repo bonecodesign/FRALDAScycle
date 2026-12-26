@@ -5,7 +5,7 @@ import { DIAPER_CATEGORIES, catalogOptions } from "/packages/contracts/diaper-ca
 
 import { parsePrice, listingPrice } from "/packages/contracts/commercial-rules.js";
 import { mountDonationInstitutionPicker } from "/packages/contracts/donation-institution-picker.js";
-import { publicationText, renderPublicationReview } from "/packages/contracts/publication-review.js";
+import { publicationText, renderPublicationReview, bindPublicationPrice } from "/packages/contracts/publication-review.js";
 import { approximatePublicationLocation, publicationLocationFields, mountPublicationPhoto } from "/packages/contracts/publication-draft-assets.js";
 import { validatePublicationDraft, renderPublicationIssues } from "/packages/contracts/publication-validation.js";
 import { mountPublicationUpload } from "/packages/contracts/publication-upload.js";
@@ -83,6 +83,7 @@ function setupPublishValidation(){
     price.value=sale?(draft.priceCents?new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(draft.priceCents/100):''):'';
     price.placeholder=sale?'Informe o valor':'Sem preço de venda';
     price.addEventListener('input',()=>saveDraft({priceCents:parsePrice(price.value)}));
+    bindPublicationPrice(price,document.getElementById('publish-price-preview'),draft.kind||'sale');
   }
   if(step===8){
     renderPublicationReview(content.querySelector('.publish-step'),{...draft,location:[draft.neighborhood,draft.city,draft.state].filter(Boolean).join(' — ')},{hasPhoto:Boolean(sessionStorage.getItem('fc.publishMediaKey'))});

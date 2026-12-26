@@ -1,4 +1,29 @@
-import { listingPrice, saleSplit } from './commercial-rules.js';
+import { listingPrice, parsePrice, saleSplit } from './commercial-rules.js';
+
+const priceFormat = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const money = cents => priceFormat.format(cents / 100);
+
+function saleEstimate(cents) {
+  const split = saleSplit(cents);
+  return 'Comissão de venda (8%) de '+money(split.platformCents)+
+    '. Sua parte antes da tarifa do banco é '+money(split.sellerCents)+
+    '. O valor final depende da tarifa cobrada do vendedor.';
+}
+
+export function bindPublicationPrice(input,output,kind) {
+  if (!input || !output) return;
+  if (kind!=='sale') {
+    output.textContent=kind==='donation'?'Doação sem comissão e sem pagamento.':
+      kind==='exchange'?'Na troca, cada participante paga 2,5% sobre o valor declarado do próprio pacote.':'';
+    return;
+  }
+  const update=()=>{
+    const amount=parsePrice(input.value);
+    output.textContent=amount===null?'Digite o preço para conferir a comissão de 8% e a sua parte.':saleEstimate(amount);
+  };
+  input.addEventListener('input',update);
+  update();
+}
 
 export function publicationText(draft) {
   const title=(typeof draft.title==='string'?draft.title.trim():'')||[draft.brand,draft.model,draft.size].filter(Boolean).join(' ') + (draft.quantity ? ` · ${draft.quantity} unidades` : '');
@@ -19,8 +44,7 @@ export function renderPublicationReview(container,draft,{photoPreview=null,hasPh
     const amount=listingPrice(draft);
     if(amount===null)price.textContent=draft.kind==='donation'?'Doação sem preço de venda':'Troca sem preço de venda';
     else{
-      const split=saleSplit(amount),money=value=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value/100);
-      price.textContent=`${money(amount)} · Comissão: ${money(split.platformCents)} · Você recebe: ${money(split.sellerCents)} antes da tarifa do processador`;
+      price.textContent=money(amount)+' · '+saleEstimate(amount);
     }
   }catch(error){price.textContent=error.message}
   details.append(price);card.append(details);
