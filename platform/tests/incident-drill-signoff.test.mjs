@@ -114,3 +114,28 @@ test("rejects tampering, accumulated roles and unresolved high-risk findings", (
   assert.ok(result.blockers.includes("independent_observer_required"));
   assert.ok(result.blockers.includes("high_risk_findings_must_be_resolved"));
 });
+
+test("signoff distinguishes no findings from a missing or malformed report", () => {
+  for (const findings of [undefined, null, {}, [null], [{}], [{severity:"CRITICAL",status:"open"}],
+    [{severity:"high"}], [{severity:"low",status:""}], Array(1)]) {
+    const result=assessIncidentDrillSignoff({...complete,findings},clock);
+    assert.equal(result.status,"pending");
+    assert.ok(result.blockers.includes("findings_review_required"));
+    assert.equal(result.launchAuthorized,false);
+  }
+  for (const finding of [{severity:"critical",status:"resolved"},{severity:"low",status:"open"}]) {
+    assert.equal(assessIncidentDrillSignoff({...complete,findings:[finding]},clock).status,"complete");
+  }
+});
+
+test("malformed identities cannot stand in for distinct drill participants", () => {
+  for (const change of [
+    input=>{input.observation.observerRef=["internal:technical"];},
+    input=>{input.roleAcceptances[1].participantRef=["internal:substitute"];},
+    input=>{input.decision.rationale=[input.decision.rationale];},
+    input=>{input.observation.observedAt=["2026-10-23T10:15:00Z"];},
+  ]) {
+    const input=structuredClone(complete);change(input);
+    assert.equal(assessIncidentDrillSignoff(input,clock).status,"pending");
+  }
+});

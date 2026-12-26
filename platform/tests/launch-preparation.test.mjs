@@ -71,3 +71,15 @@ test('coverage, evidence, reviewers, tasks and runbooks fail closed when altered
     assert.equal((await validateLaunchPreparation(changed,matrix,board)).valid,false);
   }
 });
+
+test('replacing a pilot task or evidence with a duplicate cannot preserve the apparent readiness count',async()=>{
+  for(const change of [
+    area=>{area.taskIds[4]=area.taskIds[0];},
+    area=>{area.taskIds.pop();},
+    area=>{area.requiredEvidence.pop();},
+    area=>{area.taskIds.push('duplicated-work');},
+  ]){
+    const changed=copy();change(changed.areas.at(-1));
+    assert.equal((await validateLaunchPreparation(changed,matrix,board)).valid,false);
+  }
+});

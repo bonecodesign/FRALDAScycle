@@ -9,12 +9,35 @@ const linkId=(links,rel,prefix)=>{
  try{const u=new URL(href);if(u.origin!==origin)return null;const v=u.pathname.split('/').filter(Boolean).at(-1);return id(v,prefix)?v:null;}catch{return null;}
 };
 
+// The sandbox fixture has exactly two receivers. Matching the aggregate is
+// insufficient: the original platform and seller must each be reversed in full.
+function boundReceivers(split,splitId,primaryAccountId,sellerAccountId){
+ const list=split?.receivers;
+ if(split?.id!==splitId||!Array.isArray(list)||list.length!==2)return null;
+ const primary=list.find(item=>item?.account?.id===primaryAccountId);
+ const seller=list.find(item=>item?.account?.id===sellerAccountId);
+ if(primary?.amount?.value!==100||seller?.amount?.value!==900)return null;
+ return {primary,seller};
+}
+
+function refundMatches(order,split,{orderId,reference,chargeId,splitId,primaryAccountId,sellerAccountId}){
+ if(order?.id!==orderId||order.reference_id!==reference||
+    !Array.isArray(order.charges)||order.charges.length!==1)return false;
+ const [charge]=order.charges;
+ if(charge?.id!==chargeId||charge.status!=='CANCELED'||charge.amount?.currency!=='BRL'||
+    charge.amount.value!==1000||charge.amount.summary?.refunded!==1000||
+    !Array.isArray(charge.links)||charge.links.filter(item=>item?.rel==='SPLIT').length!==1||
+    linkId(charge.links,'SPLIT','SPLI')!==splitId)return false;
+ const pair=boundReceivers(split,splitId,primaryAccountId,sellerAccountId);
+ return pair!==null&&pair.primary.amount.refunded===100&&pair.seller.amount.refunded===900;
+}
+
 export async function runPagBankConnectCustody({
  token,clientId,clientSecret,primaryAccountId,sellerEmail,fetchImpl=fetch,
  mode='connect',runKey='fixture'
 }={}){
  let stage='configuration';
- const proof={ok:false,stage,mode,connectAuthorized:false,sellerIsolated:false,custodyHeld:false,custodyReleased:false,refundReconciled:false,chargebackProven:false,realMoneyMoved:false,supabaseChanged:false};
+ const proof={ok:false,stage,mode,connectAuthorized:false,sellerIsolated:false,custodyHeld:false,custodyReleased:false,refundReconciled:false,independentSettlementVerified:false,chargebackProven:false,realMoneyMoved:false,supabaseChanged:false};
  try{
   if(!['connect','custody-release','custody-refund','inspect'].includes(mode))fail('invalid_mode');
   if(typeof token!=='string'||token.length<16||/\s/.test(token))fail('sandbox_token_required');
@@ -71,9 +94,9 @@ export async function runPagBankConnectCustody({
   if(!id(orderId,'ORDE')||!id(chargeId,'CHAR')||!splitId)fail('order_identifiers_missing');
   stage='custody_readback';
   let split=await request('GET',`/splits/${encodeURIComponent(splitId)}`);
-  const sellerReceiver=split?.receivers?.find?.(x=>x?.account?.id===sellerAccountId);
-  const primaryReceiver=split?.receivers?.find?.(x=>x?.account?.id===primaryAccountId);
-  if(!sellerReceiver||!primaryReceiver||Number(sellerReceiver?.amount?.value)!==900||Number(primaryReceiver?.amount?.value)!==100)fail('split_amount_mismatch');
+  const pair=boundReceivers(split,splitId,primaryAccountId,sellerAccountId);
+  if(!pair)fail('split_amount_mismatch');
+  const sellerReceiver=pair.seller;
   if(sellerReceiver?.configurations?.custody?.status!=='HELD'||sellerReceiver?.configurations?.custody?.release?.released_at!=null)fail('custody_not_held');
   proof.custodyHeld=true;
 
@@ -82,7 +105,7 @@ export async function runPagBankConnectCustody({
    await request('POST',`/splits/${encodeURIComponent(splitId)}/custody/release`,{receivers:[{account:{id:sellerAccountId}}]});
    stage='release_readback';
    split=await request('GET',`/splits/${encodeURIComponent(splitId)}`);
-   const released=split?.receivers?.find?.(x=>x?.account?.id===sellerAccountId)?.configurations?.custody;
+   const released=boundReceivers(split,splitId,primaryAccountId,sellerAccountId)?.seller.configurations?.custody;
    if(released?.status!=='RELEASED'||typeof released?.release?.released_at!=='string')fail('custody_not_released');
    proof.custodyReleased=true;
    return {...proof,ok:true,stage:'final_reconciliation',code:'sandbox_split_custody_released',amountCents:1000,primaryCents:100,sellerCents:900,receiverCount:2};
@@ -93,11 +116,10 @@ export async function runPagBankConnectCustody({
   stage='refund_readback';
   const finalOrder=await request('GET',`/orders/${encodeURIComponent(orderId)}`);
   split=await request('GET',`/splits/${encodeURIComponent(splitId)}`);
-  const finalCharge=finalOrder?.charges?.find?.(x=>x?.id===chargeId);
-  const refunded=split?.receivers?.reduce?.((sum,x)=>sum+Number(x?.amount?.refunded||0),0);
-  if(!['CANCELED','PAID'].includes(finalCharge?.status)||refunded!==1000)fail('refund_not_reconciled');
+  if(!refundMatches(finalOrder,split,{orderId,reference,chargeId,splitId,primaryAccountId,sellerAccountId}))
+   fail('refund_not_reconciled');
   proof.refundReconciled=true;
-  return {...proof,ok:true,stage:'final_reconciliation',code:'sandbox_held_split_refunded',amountCents:1000,refundedCents:1000,receiverCount:2};
+  return {...proof,ok:true,stage:'final_reconciliation',code:'sandbox_held_split_refunded',amountCents:1000,refundedCents:1000,primaryRefundedCents:100,sellerRefundedCents:900,receiverCount:2};
  }catch(error){
   const code=String(error?.message||'unexpected_failure');
   return {...proof,stage,code:/^(invalid_mode|sandbox_token_required|connect_client_id_required|connect_client_secret_required|primary_account_id_required|seller_email_required|invalid_run_key|invalid_path|request_outcome_unknown|invalid_response|http_[0-9]{1,3}|authorization_id_missing|delegated_token_missing|seller_account_id_missing|seller_not_isolated|order_identifiers_missing|split_amount_mismatch|custody_not_held|custody_not_released|refund_not_reconciled)$/.test(code)?code:'unexpected_failure'};

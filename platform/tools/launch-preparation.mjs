@@ -2,17 +2,8 @@ import {access, readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {isMainModule} from '../packages/contracts/main-module.js';
 
-const EXPECTED_AREAS=Object.freeze({
-  finance:[2,3,10,12],
-  'family-privacy':[26,27,28,31,32,33],
-  'visual-moderation':[41],
-  'account-terms':[45,46],
-  'communications-incidents':[49,51,56],
-  infrastructure:[57,59],
-  'vendors-insurance':[60,61],
-  institutions:[62],
-  'pilot-accessibility':[67],
-});
+import {hasLaunchCoverage} from '../packages/contracts/launch-preparation.js';
+
 const ALLOWED_ROLES=new Set([
   'juridico','privacidade','produto','seguranca','financeiro','contabilidade',
   'suporte','operacao','fundador','moderacao','observador','acessibilidade',
@@ -34,7 +25,6 @@ const exactKeys=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isAr
   &&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 const sameMembers=(left,right)=>Array.isArray(left)&&left.length===right.length
   &&new Set(left).size===left.length&&right.every(value=>left.includes(value));
-const validSlug=value=>typeof value==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 
 export async function validateLaunchPreparation(
   plan,matrix,board,root=resolve(import.meta.dirname,'..'),
@@ -58,17 +48,13 @@ export async function validateLaunchPreparation(
     ||!sameMembers(boardPending,pending))errors.push('official pending requirement sources are inconsistent');
 
   const areas=Array.isArray(plan?.areas)?plan.areas:[];
-  if(areas.length!==Object.keys(EXPECTED_AREAS).length)errors.push('exactly nine launch areas are required');
-  const areaIds=new Set(),taskIds=new Set(),covered=[];
+  if(!hasLaunchCoverage(areas))errors.push('launch areas must cover the expected requirements, tasks and evidence without duplicates');
+  const covered=[];
   let plannedTasks=0,requiredEvidence=0;
   for(const [index,area] of areas.entries()){
     const at='areas['+index+']';
     if(!exactKeys(area,AREA_KEYS))errors.push(at+' contains unknown or missing fields');
-    if(!Object.hasOwn(EXPECTED_AREAS,area?.id)||areaIds.has(area.id)
-      ||area?.order!==index+1||!area?.title?.trim()
-      ||!sameMembers(area?.requirementIds,EXPECTED_AREAS[area?.id])){
-      errors.push(at+' has invalid identity, order or requirement coverage');
-    }else areaIds.add(area.id);
+    if(typeof area?.title!=='string'||!area.title.trim())errors.push(at+' has an invalid title');
     covered.push(...(Array.isArray(area?.requirementIds)?area.requirementIds:[]));
     if(area?.status!=='waiting-human-or-external'||area?.evidenceReference!==null
       ||area?.approvalReference!==null)errors.push(at+' cannot claim execution or approval');
@@ -77,21 +63,12 @@ export async function validateLaunchPreparation(
     }else{
       try{await access(resolve(root,area.runbook));}catch{errors.push(at+' runbook does not exist');}
     }
-    if(!Array.isArray(area?.taskIds)||area.taskIds.length<4
-      ||area.taskIds.some(task=>!validSlug(task)||taskIds.has(task))){
-      errors.push(at+' tasks must be unique meaningful slugs');
-    }else for(const task of area.taskIds)taskIds.add(task);
     plannedTasks+=Array.isArray(area?.taskIds)?area.taskIds.length:0;
     if(!Array.isArray(area?.requiredRoles)||area.requiredRoles.length<2
       ||!area.requiredRoles.includes('fundador')
       ||new Set(area.requiredRoles).size!==area.requiredRoles.length
       ||area.requiredRoles.some(role=>!ALLOWED_ROLES.has(role))){
       errors.push(at+' requires valid segregated roles and final founder review');
-    }
-    if(!Array.isArray(area?.requiredEvidence)||area.requiredEvidence.length<4
-      ||new Set(area.requiredEvidence).size!==area.requiredEvidence.length
-      ||area.requiredEvidence.some(item=>!validSlug(item))){
-      errors.push(at+' requires explicit evidence slugs');
     }
     requiredEvidence+=Array.isArray(area?.requiredEvidence)?area.requiredEvidence.length:0;
   }

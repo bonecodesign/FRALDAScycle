@@ -69,3 +69,18 @@ test('authenticated admin route exposes the snapshot without cache and rejects c
   assert.equal(result.payload.pilotDecision,'NO-GO');
   assert.equal(result.payload.launchAuthorized,false);
 });
+
+test('admin refuses contradictory approvals, replaced requirements and repeated work even when totals match',()=>{
+  for(const mutate of [
+    plan=>{plan.finalDecision.founderDecisionRecorded=true;},
+    plan=>{plan.finalDecision.allAreasApproved=true;},
+    plan=>{plan.finalDecision.approvalReference='unsupported';},
+    plan=>{plan.areas[0].requirementIds[0]=999;},
+    plan=>{plan.areas[8].taskIds[4]=plan.areas[8].taskIds[0];},
+    plan=>{plan.areas[7].requiredEvidence[0]=plan.areas[0].requiredEvidence[0];},
+    plan=>{plan.areas[0].taskIds.push(plan.areas[8].taskIds.pop());},
+  ]){
+    const plan=structuredClone(source);mutate(plan);
+    assert.throws(()=>createLaunchPreparationSnapshot(plan),/launch_preparation_invalid/);
+  }
+});

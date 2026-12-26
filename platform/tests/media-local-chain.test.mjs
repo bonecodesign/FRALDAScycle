@@ -95,3 +95,19 @@ test('FC-365: OCR/QR misses, duplicate cases or reordered stages are rejected',(
     assert.throws(()=>evaluateSyntheticImageChain(obj.raw,obj.av));
   }
 });
+
+test('scanner evidence must include each named check, not just five successes',()=>{
+  const {raw,av}=fixture();
+  delete av.checks.eicarHarmlessTestDetected;
+  av.checks.unrelated='passed';
+  assert.throws(()=>evaluateSyntheticImageChain(raw,av),/antivirus self-test/i);
+});
+
+test('the local media audit rejects nonscalar fingerprints and recycled input as output',()=>{
+  for(const key of ['inputSha256','outputSha256']){
+    const {raw,av}=fixture();
+    const photo=raw.cases[0];
+    photo[key]=[photo.inputSha256];
+    assert.throws(()=>evaluateSyntheticImageChain(raw,av));
+  }
+});

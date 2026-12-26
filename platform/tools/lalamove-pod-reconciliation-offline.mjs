@@ -6,7 +6,14 @@ const id=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 const statuses=new Set(['ASSIGNING_DRIVER','ON_GOING','PICKED_UP','COMPLETED','CANCELED','REJECTED','EXPIRED']);
 const terminal=new Set(['COMPLETED','CANCELED','REJECTED','EXPIRED']);
 const rank={ASSIGNING_DRIVER:0,ON_GOING:1,PICKED_UP:2,COMPLETED:3};
-const timestamp=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)?Date.parse(v):NaN;
+function timestamp(value){
+ const parts=typeof value==='string' && /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?Z$/.exec(value);
+ if(!parts)return NaN;
+ const ms=Date.parse(value);
+ // Date.parse alone normalizes impossible dates and 24:00 to the next day.
+ const utc=parts[1]+'.'+(parts[2]??'').padEnd(3,'0')+'Z';
+ return Number.isFinite(ms)&&new Date(ms).toISOString()===utc?ms:NaN;
+}
 const result=(decision,extra={})=>({decision,...extra,recipientConfirmed:false,financialReleaseAllowed:false});
 function validBinding(b){
  return id(b?.orderId)&&id(b?.quotationId)&&id(b?.recipientStopId);
@@ -20,14 +27,18 @@ export function evaluateLalamoveSnapshot({binding,previousStatus=null,snapshot,n
     (terminal.has(previousStatus)||(rank[previousStatus]!==undefined&&rank[current]!==undefined&&rank[current]<rank[previousStatus])))
    return result('manual_review');
  if(!Array.isArray(snapshot.stops)||snapshot.stops.length!==2||
-    snapshot.stops.some(s=>!id(s?.stopId))||new Set(snapshot.stops.map(s=>s.stopId)).size!==2)
+    !id(snapshot.stops[0]?.stopId)||!id(snapshot.stops[1]?.stopId)||
+    snapshot.stops[0].stopId===snapshot.stops[1].stopId)
    return result('manual_review');
  const stop=snapshot.stops[1];
  if(stop.stopId!==binding.recipientStopId)return result('manual_review');
  if(current!=='COMPLETED')return result('status_observed',{providerStatus:current,proofCandidate:false});
  const pod=stop.POD;
  let url;
- try{url=new URL(pod?.image);}catch{return result('proof_pending',{providerStatus:current,proofCandidate:false});}
+ const image=pod?.image;
+ if(typeof image!=='string'||!/^https:\/\/[^/\\\s]/i.test(image)||/[\s\\]/.test(image))
+   return result('proof_pending',{providerStatus:current,proofCandidate:false});
+ try{url=new URL(image);}catch{return result('proof_pending',{providerStatus:current,proofCandidate:false});}
  const deliveredAt=timestamp(pod?.deliveredAt);
  if(!['DELIVERED','SIGNED'].includes(pod?.status)||url.protocol!=='https:'||url.username||url.password||
     !Number.isFinite(deliveredAt)||deliveredAt>now)

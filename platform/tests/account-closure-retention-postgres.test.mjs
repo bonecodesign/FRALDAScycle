@@ -35,6 +35,7 @@ test('account closure waits for content retention and then prepares a classified
   const plan=(await database.query('SELECT policy_version,policy_status,plan,execution_allowed,automatic_erasure_allowed FROM account_closure_retention_plans WHERE closure_request_id=$1',[closure.id])).rows[0];
   assert.equal(plan.policy_version,'FC-CLOSURE-RETENTION-1');
   assert.equal(plan.policy_status,'pending_professional_review');
+  assert.deepEqual(plan.plan.contentReview,{retentionRecords:inventory.inventory.marketplaceContent.retentionRecords,holdRecords:1});
   assert.equal(plan.execution_allowed,false);
   assert.equal(plan.automatic_erasure_allowed,false);
   assert.equal(plan.plan.categories.find(item=>item.category==='transactions').retentionDays,1825);

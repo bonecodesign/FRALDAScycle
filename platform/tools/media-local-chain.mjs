@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { executeClamavLocalLab } from './media-local-antivirus-lab.mjs';
+import { executeClamavLocalLab, validateAvSelfTest } from './media-local-antivirus-lab.mjs';
 import { detectProhibitedContent, CONTENT_RULE_VERSION } from '../packages/contracts/content-moderation.js';
 
 const EXPECTED = ['synthetic-clean','synthetic-phone','synthetic-qr','synthetic-eicar','synthetic-corrupted'];
@@ -16,7 +16,7 @@ const SHA = /^[a-f0-9]{64}$/;
 
 /** Validate one *synthetic* case. Never accept a provider attestation here. */
 export function evaluateSyntheticImageCase(c, name) {
-  if (!EXPECTED.includes(name) || c?.case !== name || !SHA.test(c.inputSha256) ||
+  if (!EXPECTED.includes(name) || c?.case !== name || typeof c.inputSha256 !== 'string' || !SHA.test(c.inputSha256) ||
       !['clean','eicar-detected','scan-error'].includes(c.inputAntivirus)) {
     throw new Error('Unverified synthetic image or source scan');
   }
@@ -38,7 +38,7 @@ export function evaluateSyntheticImageCase(c, name) {
   }
   const m=c.metadata;
   if (c.decoded !== true || c.converted !== true || c.outputAntivirus !== 'clean' ||
-      !SHA.test(c.outputSha256) || c.inputSha256 === c.outputSha256 ||
+      typeof c.outputSha256 !== 'string' || !SHA.test(c.outputSha256) || c.inputSha256 === c.outputSha256 ||
       !m || m.inputHadExif !== true || m.inputHadGps !== true ||
       m.outputNoExif !== true || m.outputNoGps !== true || m.type !== 'WEBP' ||
       !Number.isInteger(m.width) || m.width < 1 || m.width > 1600 ||
@@ -64,12 +64,7 @@ export function evaluateSyntheticImageCase(c, name) {
 }
 
 export function evaluateSyntheticImageChain(raw, avSelfTest) {
-  if (avSelfTest?.status !== 'local-eicar-self-test-passed-not-homologated' ||
-      avSelfTest?.actualAvScannerExecuted !== true ||
-      !avSelfTest.checks || Object.values(avSelfTest.checks).length !== 5 ||
-      Object.values(avSelfTest.checks).some(check => check !== 'passed')) {
-    throw new Error('Real antivirus self-test missing or inconclusive');
-  }
+  validateAvSelfTest(avSelfTest);
   if (raw?.schemaVersion !== 1 || !Array.isArray(raw.pipelineOrder) ||
       JSON.stringify(raw.pipelineOrder) !== JSON.stringify(ORDER) ||
       !Array.isArray(raw.cases) || raw.cases.length !== EXPECTED.length) {
