@@ -19,6 +19,7 @@ async function setupProtectedChat() {
   const submit = form.querySelector('button[type="submit"]');
   const transactionId = sessionStorage.getItem("fc.activeTransactionId");
   let chatAllowed = false;
+  let reason = transactionId ? 'unavailable' : 'no_transaction';
   input.disabled = true;
   submit.disabled = true;
   if (gate) gate.textContent = "Verificando a autorização do chat…";
@@ -26,32 +27,27 @@ async function setupProtectedChat() {
     try {
       const access = await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/chat-access`);
       chatAllowed = access.allowed === true;
+      reason = access.reason;
     } catch {
       chatAllowed = false;
     }
   }
-  if (gate) {
-    gate.textContent = chatAllowed
-      ? "Pagamento confirmado. Use o chat somente para combinar preparação, coleta ou retirada."
-      : "Chat bloqueado. O servidor libera a conversa somente após confirmar o pagamento e os participantes.";
+  if (gate && !chatAllowed) {
+    const explanation = {
+      no_transaction: "Abra uma operação para acessar a conversa.",
+      payment_not_confirmed: "Aguarde a confirmação do pagamento.",
+      institutional_acceptance_pending: "Aguarde o aceite da instituição para combinar a retirada.",
+      transaction_closed: "Esta operação foi encerrada.",
+    };
+    gate.textContent = "Chat bloqueado. " + (Object.hasOwn(explanation, reason)
+      ? explanation[reason] : "Não foi possível verificar o acesso. Tente novamente.");
   }
-  const contactButton=document.getElementById('transaction-contact');
-  const contactResult=document.getElementById('transaction-contact-result');
-  const authorizationForm=document.getElementById('contact-authorization');
-  let authorizationVersion=0;
-  if(authorizationForm&&transactionId){
-    const authorizationError=authorizationForm.querySelector('[role="alert"]');
-    const authorizationSubmit=authorizationForm.querySelector('button[type="submit"]');
-    try{
-      const {authorization}=await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/contact-authorization`);
-      authorizationVersion=authorization.version;authorizationForm.elements.emailAllowed.checked=authorization.emailAllowed;authorizationForm.elements.phoneAllowed.checked=authorization.phoneAllowed;authorizationSubmit.disabled=false;
-    }catch(problem){authorizationError.textContent=problem.message;}
-    authorizationForm.addEventListener('submit',async event=>{event.preventDefault();authorizationSubmit.disabled=true;authorizationError.textContent='';try{const {authorization}=await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/contact-authorization`,{method:'PUT',body:{emailAllowed:authorizationForm.elements.emailAllowed.checked,phoneAllowed:authorizationForm.elements.phoneAllowed.checked,confirmed:authorizationForm.elements.confirmed.checked,expectedVersion:authorizationVersion}});authorizationVersion=authorization.version;authorizationForm.elements.confirmed.checked=false;notify(authorization.revoked?'Autorização revogada':'Autorização atualizada');}catch(problem){authorizationError.textContent=problem.message;}finally{authorizationSubmit.disabled=false;}});
-  }
-  if(contactButton){
-    contactButton.disabled=!transactionId;
-    contactButton.addEventListener('click',async()=>{contactButton.disabled=true;contactResult.textContent='Consultando…';try{const result=await apiRequest(`/v1/transactions/${encodeURIComponent(transactionId)}/contact`);const contact=result.contact;contactResult.textContent=[contact.displayName,contact.phone,contact.email].filter(Boolean).join(' · ');notify('Contato verificado consultado');}catch(problem){contactResult.textContent=problem.message;contactButton.disabled=false;}});
-  }
+
+  // A sale may still allow consent revocation during a dispute. The separate
+  // authorization endpoint decides eligibility, independently of chat access.
+  const canCheckContact = (chatAllowed && reason === 'payment_confirmed')
+    || (!chatAllowed && reason === 'payment_not_confirmed');
+  const contactReady = canCheckContact ? setupSaleContact(transactionId) : null;
 
   let ownerId=null;
   const messages=document.getElementById('message-list');
@@ -62,8 +58,21 @@ async function setupProtectedChat() {
     if(!result.items.length)messages.textContent='Ainda não há mensagens nesta operação.';
   }
   if(chatAllowed) {
-    try { ownerId=(await apiRequest('/v1/auth/session')).user.id;await reloadMessages(); }
-    catch(problem) { chatAllowed=false;input.disabled=true;submit.disabled=true;error.textContent=problem.message; }
+    try {
+      ownerId=(await apiRequest('/v1/auth/session')).user.id;
+      await reloadMessages();
+      if (gate) {
+        gate.textContent = reason === 'institutional_pickup_confirmed'
+          ? 'A instituição aceitou a doação. Combine a retirada institucional pelo chat.'
+          : reason === 'payment_confirmed'
+            ? 'Pagamento confirmado. Combine a preparação e a entrega pelo chat.'
+            : 'Chat disponível para combinar os detalhes da operação.';
+      }
+    } catch (problem) {
+      chatAllowed = false;
+      if (gate) gate.textContent = 'Chat indisponível. Não foi possível carregar a conversa.';
+      error.textContent = problem.message;
+    }
   }
   let retryKey=null, retryBody=null;
   form.addEventListener('submit',async event=>{
@@ -82,6 +91,75 @@ async function setupProtectedChat() {
     finally {submit.disabled=false;}
   });
   input.disabled=!chatAllowed;submit.disabled=!chatAllowed;
+  await contactReady;
+}
+
+async function setupSaleContact(transactionId) {
+  const panel = document.getElementById('contact-panel');
+  const authorizationForm = document.getElementById('contact-authorization');
+  const contactButton = document.getElementById('transaction-contact');
+  const contactResult = document.getElementById('transaction-contact-result');
+  if (!panel || !authorizationForm || !contactButton || !contactResult) return;
+  const authorizationSubmit = authorizationForm.querySelector('button[type="submit"]');
+  const authorizationError = authorizationForm.querySelector('[role="alert"]');
+  const fields = authorizationForm.elements;
+  const operation = `/v1/transactions/${encodeURIComponent(transactionId)}`;
+  let authorizationVersion;
+  try {
+    const {authorization} = await apiRequest(`${operation}/contact-authorization`);
+    if (!Number.isSafeInteger(authorization?.version) || authorization.version < 0
+        || typeof authorization.emailAllowed !== 'boolean' || typeof authorization.phoneAllowed !== 'boolean') {
+      throw new Error('Autorização indisponível.');
+    }
+    authorizationVersion = authorization.version;
+    fields.emailAllowed.checked = authorization.emailAllowed;
+    fields.phoneAllowed.checked = authorization.phoneAllowed;
+    fields.confirmed.checked = false;
+  } catch (problem) {
+    if (problem.code !== 'contact_authorization_not_available') {
+      authorizationForm.hidden = true;
+      contactButton.hidden = true;
+      panel.hidden = false;
+      contactResult.textContent = 'Não foi possível consultar suas permissões de contato. Recarregue para tentar novamente.';
+    }
+    return;
+  }
+  authorizationForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (authorizationSubmit.disabled) return;
+    authorizationSubmit.disabled = true;
+    authorizationError.textContent = '';
+    try {
+      const {authorization} = await apiRequest(`${operation}/contact-authorization`, {
+        method:'PUT',
+        body: {emailAllowed:fields.emailAllowed.checked, phoneAllowed:fields.phoneAllowed.checked,
+          confirmed:fields.confirmed.checked, expectedVersion:authorizationVersion},
+      });
+      authorizationVersion = authorization.version;
+      fields.confirmed.checked = false;
+      notify(authorization.revoked ? 'Autorização revogada' : 'Autorização atualizada');
+    } catch (problem) {
+      authorizationError.textContent = problem.message;
+    } finally {
+      authorizationSubmit.disabled = false;
+    }
+  });
+  contactButton.addEventListener('click', async () => {
+    if (contactButton.disabled) return;
+    contactButton.disabled = true;
+    contactResult.textContent = 'Consultando…';
+    try {
+      const {contact} = await apiRequest(`${operation}/contact`);
+      contactResult.textContent = [contact.displayName, contact.phone, contact.email].filter(Boolean).join(' · ');
+      notify('Contato verificado consultado');
+    } catch (problem) {
+      contactResult.textContent = problem.message;
+      contactButton.disabled = false;
+    }
+  });
+  contactButton.disabled = false;
+  authorizationSubmit.disabled = false;
+  panel.hidden = false;
 }
 
 function setupSafetyActions() {

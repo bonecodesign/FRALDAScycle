@@ -22,10 +22,45 @@ function setupPublishValidation(){
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   const step=Number(content.dataset.publishStep);const next=document.getElementById('publish-next');const error=content.querySelector('.publish-error');
   const draft=readDraft();
-  // A validation failure must leave a keyboard user at the error, not at
-  // the end of the form. A subsequent Tab reaches the navigation controls.
+  // Focus the existing alert. Its next Tab stop takes the user back to the
+  // invalid field. Keep any original descriptions, including the price hint.
   error.tabIndex=-1;
-  const showError=message=>{error.textContent=message;error.focus()};
+  const stepBody=content.querySelector('.publish-step');
+  let clearFieldError=null;
+  function clearError(){
+    clearFieldError?.();
+    clearFieldError=null;
+    error.replaceChildren();
+    stepBody?.classList.remove('has-error');
+  }
+  function showError(message,field){
+    clearError();
+    stepBody?.classList.add('has-error');
+    const detail=document.createElement('span');
+    detail.id='publish-error-message';
+    detail.textContent=message;
+    error.append(detail);
+    if(field && !field.disabled){
+      const description=field.getAttribute('aria-describedby');
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby',[description,detail.id].filter(Boolean).join(' '));
+      const correction=document.createElement('a');
+      correction.href='#'+field.id;
+      correction.textContent='Corrigir campo';
+      correction.addEventListener('click',event=>{event.preventDefault();field.focus()});
+      error.append(' ',correction);
+      clearFieldError=()=>{
+        field.removeAttribute('aria-invalid');
+        if(description)field.setAttribute('aria-describedby',description);
+        else field.removeAttribute('aria-describedby');
+        field.removeEventListener('input',clearError);
+        field.removeEventListener('change',clearError);
+      };
+      field.addEventListener('input',clearError);
+      field.addEventListener('change',clearError);
+    }
+    error.focus();
+  }
   const badge=content.querySelector('.screen-title-row .badge');if(badge)badge.textContent='Rascunho nesta aba';
   let institutionPicker=null;
   if(step===4&&draft.kind==='donation'){
@@ -35,6 +70,7 @@ function setupPublishValidation(){
       getCondition:()=>content.querySelector('input[name="condition"]:checked')?.value||'sealed',
       onChange:item=>saveDraft({institutionId:item?.id||null,institutionName:item?.public_name||null}),
     });
+    host.querySelector('select').id='publish-institution';
     content.querySelectorAll('input[name="condition"]').forEach(input=>input.addEventListener('change',()=>institutionPicker.refresh()));
   }
   if(step===1){const choices=[...content.querySelectorAll('input[name="kind"]')];const selected=choices.find(item=>item.value===(draft.kind||'sale'))||choices[0];if(selected){selected.checked=true;saveDraft({kind:selected.value})}choices.forEach(item=>item.addEventListener('change',()=>saveDraft({kind:item.value,packageCondition:'sealed',openPackageAttested:false})))}
@@ -58,7 +94,13 @@ function setupPublishValidation(){
     if(pending){const restore=document.createElement('button');restore.type='button';restore.className='button secondary';restore.textContent='Retomar os dados do envio pendente';restore.addEventListener('click',()=>{sessionStorage.setItem(DRAFT_KEY,JSON.stringify(pending.draft));sessionStorage.setItem('fc.publishMediaKey',pending.mediaKey);location.reload()});content.querySelector('.publish-step').append(restore);}
   }
   if(step===4){
-    const expiry=content.querySelector('.form-group input');expiry.value=draft.expiry||'';expiry.placeholder='MM/AAAA';expiry.addEventListener('input',()=>saveDraft({expiry:expiry.value.trim()}));
+    const expiry=document.getElementById('publish-expiry');
+    expiry.value=draft.expiry||'';
+    // Numeric mobile keyboards may not have a slash key.
+    const formattedExpiry=()=>expiry.value.trim().replace(/^(\d{2})(\d{4})$/,'$1/$2');
+    expiry.addEventListener('input',()=>saveDraft({expiry:formattedExpiry()}));
+    expiry.addEventListener('blur',()=>{expiry.value=formattedExpiry()});
+    document.querySelector('#app-open-package-attestation input').id='publish-attestation';
   }
   if(step===6){
     const choices=[...content.querySelectorAll('input[name="delivery"]')];
@@ -71,7 +113,7 @@ function setupPublishValidation(){
     const fields={};
     for(const [key,labelText] of [['city','Cidade'],['state','UF']]){
       const label=document.createElement('label');label.className='form-group';label.textContent=labelText;
-      const input=document.createElement('input');input.className='input';input.value=draft[key]||'';input.maxLength=key==='city'?120:2;input.required=true;label.append(input);content.querySelector('.publish-step').append(label);fields[key]=input;
+      const input=document.createElement('input');input.className='input';input.id='publish-'+key;input.value=draft[key]||'';input.maxLength=key==='city'?120:2;input.required=true;label.append(input);content.querySelector('.publish-step').append(label);fields[key]=input;
       input.addEventListener('input',()=>saveDraft({[key]:key==='state'?input.value.toUpperCase():input.value.trim(),resolvedLocation:null}));
     }
     const map=content.querySelector('.delivery-map');const status=document.createElement('small');status.setAttribute('role','status');status.textContent=draft.city&&draft.state?`${draft.city} — ${draft.state}`:'Consulte o CEP ou informe cidade e UF manualmente.';map?.replaceChildren(status);
@@ -88,12 +130,11 @@ function setupPublishValidation(){
         const result=await geocodeLocation(`${currentDraft.postalCode}, ${currentDraft.neighborhood}`);
         if(current!==generation)return;
         if(!result)throw new Error('Consulta de CEP indisponível. Informe cidade e UF manualmente.');
-        const location=approximatePublicationLocation(result);fields.city.value=location.city;fields.state.value=location.state;
+        const location=approximatePublicationLocation(result);clearError();fields.city.value=location.city;fields.state.value=location.state;
         saveDraft({...location,resolvedLocation:{...location,address}});status.textContent=`${location.city} — ${location.state}. Posição aproximada.`;
       }catch(problem){if(current===generation){saveDraft({resolvedLocation:null});status.textContent=problem.message}}
       finally{consult.disabled=false}
     });
-    next.addEventListener('click',event=>{try{publicationLocationFields(readDraft())}catch(problem){event.stopImmediatePropagation();showError(problem.message)}});
   }
   const upload=content.querySelector('.upload-zone');
   if(step===3&&upload){
@@ -105,9 +146,45 @@ function setupPublishValidation(){
     window.addEventListener('pagehide',()=>mounted.dispose(),{once:true});
   }
   if(!next)return;
-  const fail=message=>{showError(message);content.querySelector('.publish-step')?.classList.add('has-error')};
-  next.addEventListener('click',event=>{if(institutionPicker&&!institutionPicker.validate()){event.stopImmediatePropagation();fail('Escolha uma instituição habilitada que aceite a condição do pacote.')} });
-  next.addEventListener('click',()=>{let message='';if(step===2&&(!document.getElementById('app-diaper-model')?.value||!/^\d+$/.test(document.getElementById('app-diaper-quantity')?.value)))message='Escolha o modelo e informe a quantidade de unidades.';if(step===3&&content.querySelector('.upload-zone')?.dataset.ready!=='true')message='Adicione pelo menos uma foto do produto.';if(step===4){const condition=content.querySelector('input[name="condition"]:checked')?.value;const attested=document.querySelector('#app-open-package-attestation input')?.checked;if(!content.querySelector('.form-group input')?.value.trim()||!content.querySelector('textarea')?.value.trim())message='Informe a validade e a descrição do produto.';else if(condition==='open'&&!attested)message='Confirme as condições sanitárias do pacote aberto.'}if(step===5&&(readDraft().kind||'sale')==='sale'&&parsePrice(content.querySelector('.proposal-value')?.value)===null)message='Informe o valor do anúncio.';if(step===7){const inputs=content.querySelectorAll('.form-group input');if((inputs[0]?.value.replace(/\D/g,'').length||0)!==8||!inputs[1]?.value.trim())message='Informe um CEP válido e o bairro.'}if(message)return fail(message);error.textContent='';next.disabled=true;next.innerHTML='<span class="inline-spinner"></span> Salvando...';setTimeout(()=>{location.pathname=`/app/publish-${step+1}`},400)})
+  next.addEventListener('click',()=>{
+    if(step===3 && upload?.dataset.ready!=='true')return showError('Adicione pelo menos uma foto do produto.');
+    if(institutionPicker && !institutionPicker.validate()){
+      return showError('Escolha uma instituição habilitada que aceite a condição do pacote.',stepBody.querySelector('select'));
+    }
+    if([2,4,5,7].includes(step)){
+      const current=readDraft();
+      current.kind??='sale';
+      // Use the same checks as review, but only for the current step.
+      // Delivery text is included in the final description length.
+      current.delivery='Entrega por parceiro';
+      if(step===5 && current.kind==='sale')current.priceCents=parsePrice(document.getElementById('publish-price').value);
+      const problems=validatePublicationDraft(current).filter(item=>item.step===step);
+      // In the app the title is derived from the product controls.
+      const issue=problems.find(item=>item.code!=='title')||problems[0];
+      if(issue){
+        const city=typeof current.city==='string'?current.city.trim():'';
+        const fieldIds={
+          model:'app-diaper-model', size:'app-diaper-size', quantity:'app-diaper-quantity',
+          stockUnits:'app-stock-units', expiry:'publish-expiry', description:'publish-description',
+          attestation:'publish-attestation', price:'publish-price',
+          region:String(current.postalCode||'').replace(/\D/g,'').length!==8?'publish-postcode':'publish-neighborhood',
+          city:city.length<2 || city.length>120?'publish-city':'publish-state',
+        };
+        const hints={
+          price:'Informe o valor do anúncio em reais, por exemplo, 37,90.',
+          expiry:'Informe a validade com mês e ano, por exemplo, 08/2027.',
+          region:fieldIds.region==='publish-postcode'?'Informe um CEP válido com 8 dígitos.':'Informe o bairro.',
+          city:fieldIds.city==='publish-city'?'Informe a cidade.':'Informe uma UF brasileira válida, por exemplo, MG.',
+        };
+        const id=fieldIds[issue.code];
+        return showError(hints[issue.code]||issue.message,id && document.getElementById(id));
+      }
+    }
+    clearError();
+    next.disabled=true;
+    next.innerHTML='<span class="inline-spinner"></span> Salvando...';
+    setTimeout(()=>{location.pathname=`/app/publish-${step+1}`},400);
+  });
 }
 
 

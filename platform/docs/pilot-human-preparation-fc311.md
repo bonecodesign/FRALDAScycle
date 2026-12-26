@@ -1,10 +1,12 @@
 # FC-311 — Preparação segura da homologação humana BH
 
-**Estado:** somente roteiro público para execução futura; **não executado**, sem aceites, evidências ou nomes de participantes. Piloto BH **NO-GO**, matriz **48/70** e preflight **16/21**. Histórico original preservado.
+O piloto BH continua **NO-GO**. A matriz formal tem **48/70** requisitos comprovados e a pré-validação técnica cobre **18/21** itens. A sessão humana permanece **não executada**, sem aceites nem identificação de participantes neste arquivo.
+
+A [reexecução de 22/12](pilot-technical-recheck-2026-12-22.md) comprovou tecnicamente a jornada de publicação, busca e negociação e a navegação por teclado. Não repetir esses testes para atualizar o percentual. Na sessão de acessibilidade, observar como as pessoas percorrem a jornada real com tecnologia assistiva.
 
 ## Para que serve
 
-O [registro de preparação](../config/pilot-human-session-preparation.v1.json) espelha **exatamente os cinco itens pendentes** do [preflight oficial](../config/pilot-technical-preflight.v1.json). O [validador](../tools/pilot-human-session-preparation.mjs) recusa alegações de execução humana, referências privadas, alterações de política, papéis de rollback aceitos ou qualquer aprovação de lançamento. Isso impede que um checklist pronto seja confundido com evidência concluída.
+O [registro de preparação](../config/pilot-human-session-preparation.v1.json) espelha **os três itens pendentes** do [preflight oficial](../config/pilot-technical-preflight.v1.json). O [validador](../tools/pilot-human-session-preparation.mjs) recusa alegações de execução humana, referências privadas, alterações de política, papéis de rollback aceitos ou qualquer aprovação de lançamento. Isso impede que um checklist pronto seja confundido com evidência concluída.
 
 Na pasta platform/, executar somente a validação de **preparação**:
 
@@ -15,17 +17,17 @@ node --test tests/pilot-human-session-preparation.test.mjs
 
 Uma saída valid:true prova apenas que o roteiro público está completo, **nunca** que alguém testou dispositivos, leitores de tela ou rollback. Não há agendamento automático, criação de contas reais nem integração a serviços.
 
-## Roteiro de campo (17 verificações)
+## Roteiro de campo (10 tarefas em três itens)
 
 | Evidência oficial | Tarefas a executar presencialmente ou com observação humana verificável | O que registrar no cofre de evidências privado |
 | --- | --- | --- |
-| publish-search-negotiate | Ambiente de mídia **homologado e sintético**; oito etapas de publicação; revisão independente; busca e negociação com chat bloqueado antes do pagamento | Commit, versões, contexto de mídia, observador, resultados por etapa, eventuais problemas e interrupções; nunca imagem de criança ou cobrança real |
-| keyboard-check | Navegação apenas pelo teclado; ordem de foco, atalhos e links de pular conteúdo; erros, estados e avisos anunciados | Teclado, navegador, sequência realmente percorrida, barreiras reproduzíveis e decisão humana |
 | device-matrix | Identificar e usar **dispositivos físicos**, não confundir emulação com aparelho; retrato/paisagem; foco, zoom e usabilidade | Tipo de dispositivo não identificável, sistema/navegador/versões, orientação, resultados e limites não testados |
 | screen-reader-check | Identificar tecnologia assistiva e versão; observar cadastro, busca, publicação, erros e estados; verificar bloqueio de chat e suporte | Avaliação por pessoa, equipamento, leitor de tela, tarefas, falhas com severidade e aceite privado |
 | rollback-owner | Nomear titular, substituto e observador **distintos**; receber aceites privados; ensaiar três incidentes sintéticos; comprovar segregação de pausa, retomada e recuperação | Referências privadas dos aceites, autenticação, versão do runbook, resultados de exercícios e decisão assinada fora do GitHub |
 
-**Se não houver infraestrutura autorizada para mídia, nenhum teste de publicação com upload real deverá ser improvisado.** O item continua pendente. Se um dispositivo, tecnologia assistiva ou pessoa necessária não estiver disponível, marcar como **não executado** no registro privado.
+Usar apenas mídia sintética em ambiente autorizado. Quando faltar equipamento, tecnologia assistiva, pessoa ou condição para executar uma tarefa, registrar **não executado** e a limitação no ambiente privado. Preservar as provas técnicas já obtidas.
+
+Em cada dispositivo, aproveitar a mesma sessão para registrar separadamente as três tarefas de uso físico e as três de leitor de tela. As quatro tarefas de recuperação exigem os responsáveis e o observador definidos no [roteiro de homologação](pilot-bh-human-homologation.md).
 
 ## Integridade do aceite
 
@@ -39,7 +41,7 @@ Uma saída valid:true prova apenas que o roteiro público está completo, **nunc
 
 - **H1 (qualidade):** sessão humana real com leitor de tela e dispositivos; documentar falhas em repositório privado, corrigir em PR própria e repetir os cenários afetados.
 - **H2 (recuperação):** nomeação/aceite de titular, substituto e observador, seguida dos exercícios supervisionados de rollback.
-- **Jornada pública:** somente com adaptação de mídia efetivamente homologada, executar publicação com foto, revisão independente, busca e negociação.
+- **Mídia em produção:** manter a integração externa bloqueada até haver homologação própria. O ensaio local com foto sintética permanece registrado.
 - **Portões externos:** serviços financeiros/logísticos, revisão jurídica/LGPD e segurança permanecem separados. O piloto BH continua NO-GO.
 
 Este pacote serve para **não repetir a implementação já pronta** e para evitar a promoção de cenários que ainda não foram observados por pessoas.
