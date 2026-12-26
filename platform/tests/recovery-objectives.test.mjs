@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectRecoveryObjectives, validateRecoveryObjectives } from "../tools/recovery-objectives.mjs";
+import { inspectRecoveryObjectives, measureRecoveryDrill, validateRecoveryObjectives } from "../tools/recovery-objectives.mjs";
 
 test("pilot recovery objectives are explicit but make no external readiness claim", async () => {
   const report = await inspectRecoveryObjectives();
@@ -77,4 +77,48 @@ test("stricter pilot targets remain valid without claiming activation", async ()
     immutableRetentionDays: 60, restoreDrillIntervalDays: 15,
   });
   assert.equal(validateRecoveryObjectives(manifest).valid, true);
+});
+
+const drill = {
+  lastRecoveredAt:"2026-12-21T23:00:00Z",
+  outageAt:"2026-12-22T00:00:00Z",
+  serviceVerifiedAt:"2026-12-22T04:00:00Z",
+};
+
+test("drill measures from the recovered data point and the outage through service verification",async()=>{
+  const {manifest}=await inspectRecoveryObjectives();
+  const result=measureRecoveryDrill(manifest,drill);
+  assert.deepEqual(result,{
+    valid:true,dataLossMs:3600000,recoveryMs:14400000,withinRpo:true,withinRto:true,withinTargets:true,
+    launchAuthorized:false,objectivesProven:false,externalRecoveryPerformed:false,
+  });
+  for(const [patch,rpo,rto] of [
+    [{lastRecoveredAt:"2026-12-21T22:59:59.999Z"},false,true],
+    [{serviceVerifiedAt:"2026-12-22T04:00:00.001Z"},true,false],
+  ]){
+    const measured=measureRecoveryDrill(manifest,{...drill,...patch});
+    assert.equal(measured.withinRpo,rpo);
+    assert.equal(measured.withinRto,rto);
+    assert.equal(measured.withinTargets,false);
+    assert.equal(measured.launchAuthorized,false);
+  }
+  manifest.objectives.rtoMinutes=120;
+  assert.equal(measureRecoveryDrill(manifest,drill).withinRto,false);
+});
+
+test("incomplete or contradictory recovery evidence fails without echoing raw input",async()=>{
+  const {manifest}=await inspectRecoveryObjectives();
+  for(const change of [
+    {lastRecoveredAt:"2026-12-22T00:01:00Z"}, {serviceVerifiedAt:drill.lastRecoveredAt},
+    {outageAt:null},{outageAt:"2026-12-22T00:00:00"}, {lastRecoveredAt:"2026-02-30T00:00:00Z"},
+    {extra:"private-fixture"},
+  ]){
+    const result=measureRecoveryDrill(manifest,{...drill,...change});
+    assert.equal(result.valid,false);
+    assert.equal(result.withinTargets,false);
+    assert.equal(result.launchAuthorized,false);
+    assert.doesNotMatch(JSON.stringify(result),/private-fixture|2026-/);
+  }
+  manifest.claims.productionReady=true;
+  assert.equal(measureRecoveryDrill(manifest,drill).valid,false);
 });

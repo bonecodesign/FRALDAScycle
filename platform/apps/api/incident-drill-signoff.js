@@ -4,8 +4,12 @@ const REQUIRED_ROLES = Object.freeze(["triage", "technical", "substitute"]);
 const OUTCOMES = new Set(["passed", "repeat", "no-go"]);
 const REF = /^[a-z0-9][a-z0-9._:-]{2,79}$/i;
 
+const validRef = value => typeof value === "string" && REF.test(value);
+const SEVERITIES = new Set(["low", "medium", "high", "critical"]);
+
 function validPastTimestamp(value, now) {
-  const parsed = Date.parse(String(value ?? ""));
+  if (typeof value !== "string") return false;
+  const parsed = Date.parse(value);
   return Number.isFinite(parsed) && parsed <= now;
 }
 
@@ -23,7 +27,7 @@ export function assessIncidentDrillSignoff(input, clock = Date.now) {
   let founderRef;
   for (const role of REQUIRED_ROLES) {
     const matching = acceptances.filter(item => item?.role === role);
-    if (matching.length !== 1 || matching[0]?.accepted !== true || !REF.test(String(matching[0]?.participantRef ?? "")) ||
+    if (matching.length !== 1 || matching[0]?.accepted !== true || !validRef(matching[0].participantRef) ||
         !validPastTimestamp(matching[0]?.acceptedAt, now) ||
         (verifiedEvidence && Date.parse(matching[0].acceptedAt) > startedAt)) {
       blockers.push(`${role}_acceptance_required`);
@@ -34,19 +38,19 @@ export function assessIncidentDrillSignoff(input, clock = Date.now) {
   }
   if (acceptedRefs.size !== REQUIRED_ROLES.length) blockers.push("distinct_role_holders_required");
 
-  const observerRef = String(input?.observation?.observerRef ?? "");
+  const observerRef = input?.observation?.observerRef;
   const observedAt = Date.parse(String(input?.observation?.observedAt ?? ""));
-  if (!REF.test(observerRef) || acceptedRefs.has(observerRef) ||
+  if (!validRef(observerRef) || acceptedRefs.has(observerRef) ||
       !validPastTimestamp(input?.observation?.observedAt, now) ||
       (verifiedEvidence && observedAt < recoveredAt)) {
     blockers.push("independent_observer_required");
   }
 
-  const outcome = String(input?.decision?.outcome ?? "");
-  if (!OUTCOMES.has(outcome) || !REF.test(String(input?.decision?.decidedByRef ?? "")) ||
+  const outcome = input?.decision?.outcome;
+  if (!OUTCOMES.has(outcome) || !validRef(input?.decision?.decidedByRef) ||
       !validPastTimestamp(input?.decision?.decidedAt, now) ||
       (Number.isFinite(observedAt) && Date.parse(String(input?.decision?.decidedAt ?? "")) < observedAt) ||
-      String(input?.decision?.rationale ?? "").trim().length < 20) {
+      typeof input?.decision?.rationale !== "string" || input.decision.rationale.trim().length < 20) {
     blockers.push("formal_decision_required");
   }
   // The approved triage role belongs to the founder, who alone records the final decision.
@@ -56,9 +60,19 @@ export function assessIncidentDrillSignoff(input, clock = Date.now) {
       (verifiedEvidence && input.evidence.record.recovery.authorizedBy !== founderRef)) {
     blockers.push("founder_decision_identity_required");
   }
-  const unresolved = (Array.isArray(input?.findings) ? input.findings : [])
-    .filter(item => ["high", "critical"].includes(item?.severity) && item?.status !== "resolved");
-  if (outcome === "passed" && unresolved.length) blockers.push("high_risk_findings_must_be_resolved");
+  // An explicit empty review is different from missing or unreadable findings.
+  if (!Array.isArray(input?.findings)) {
+    blockers.push("findings_review_required");
+  } else {
+    for (const item of input.findings) {
+      if (!SEVERITIES.has(item?.severity) || typeof item?.status !== "string" || !item.status.trim()) {
+        blockers.push("findings_review_required");
+      }
+      if (outcome === "passed" && ["high", "critical"].includes(item?.severity) && item.status !== "resolved") {
+        blockers.push("high_risk_findings_must_be_resolved");
+      }
+    }
+  }
 
   const uniqueBlockers = Object.freeze([...new Set(blockers)]);
   return Object.freeze({

@@ -35,3 +35,27 @@ test('regression or conflicting terminal status requires manual review',()=>{
  assert.equal(evaluate(snapshot(),'CANCELED').decision,'manual_review');
  assert.equal(evaluate(snapshot(),'COMPLETED').decision,'proof_metadata_observed');
 });
+
+test('proof metadata requires a real UTC calendar instant and a single image string',()=>{
+ for(const change of [
+  pod=>{pod.deliveredAt='2026-02-30T14:15:16Z';},
+  pod=>{pod.deliveredAt='2026-12-04T24:00:00Z';},
+  pod=>{pod.image=[pod.image];},
+  pod=>{pod.image='https:example.test/image';},
+ ]){
+  const s=snapshot();change(s.stops[1].POD);
+  const result=evaluate(s);
+  assert.equal(result.decision,'proof_pending');
+  assert.equal(result.proofCandidate,false);
+  assert.equal(result.financialReleaseAllowed,false);
+ }
+ const s=snapshot();s.stops[1].POD.deliveredAt='2024-02-29T12:00:00.1Z';
+ assert.equal(evaluate(s).proofCandidate,true);
+});
+
+test('a missing pickup or destination never produces a proof candidate',()=>{
+ for(const index of [0,1]){
+  const s=snapshot();delete s.stops[index];
+  assert.equal(evaluate(s).decision,'manual_review');
+ }
+});

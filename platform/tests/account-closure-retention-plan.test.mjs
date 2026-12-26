@@ -36,3 +36,30 @@ test("retention plan is deeply immutable for categories and approved general rul
   assert.equal(plan.approvedGeneralRules.fullIpRetentionDays, 7);
   assert.equal(plan.executionAllowed, false);
 });
+
+const classifiedInventory = () => ({
+  ...inventory, classificationVersion: "FC-CLOSURE-INVENTORY-2", automaticErasureAllowed: false,
+  marketplaceContent: {...inventory.marketplaceContent, retentionRecords: 4, holds: 2},
+});
+
+test("a classified closure plan preserves aggregate hold history for review, without authorizing erasure", () => {
+  const plan=buildAccountClosureRetentionPlan(classifiedInventory());
+  assert.deepEqual(plan.contentReview,{retentionRecords:4,holdRecords:2});
+  assert.ok(Object.isFrozen(plan.contentReview));
+  assert.equal(plan.executionAllowed,false);
+  assert.equal(plan.automaticErasureAllowed,false);
+  assert.equal(plan.categories.find(item=>item.category==="child_profiles").action,"separate_child_policy");
+  assert.equal(buildAccountClosureRetentionPlan(inventory).contentReview,undefined);
+});
+
+test("unknown inventory versions, erasure claims and missing hold counts cannot enter a closure plan",()=>{
+  for(const mutate of [
+    data=>{data.automaticErasureAllowed=true;},
+    data=>{data.classificationVersion="unknown";},
+    data=>{delete data.marketplaceContent.holds;},
+    data=>{data.marketplaceContent.retentionRecords=-1;},
+  ]){
+    const data=classifiedInventory();mutate(data);
+    assert.throws(()=>buildAccountClosureRetentionPlan(data),/invalid_account_closure_inventory/);
+  }
+});

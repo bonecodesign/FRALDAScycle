@@ -28,10 +28,16 @@ export function validatePilotTechnicalPreflight(preflight,evidenceRegister,techn
   if(rechecked.length!==technicalRecheckIds.length||new Set(recheckedIds).size!==recheckedIds.length||
      technicalRecheckIds.some(id=>!recheckedIds.includes(id))||rechecked.some(item=>item?.status!=='passed'||item?.source!=='synthetic'))
     errors.push('technical recheck must contain the two exact passed synthetic evidences');
+  // Cross-check the provenance of the supplement, without changing the historical run.
+  const proofIds=['pr','ciRun','currentMainCiRun','browserJob'];
+  if(technicalRecheck?.schemaVersion!==1||typeof preflight?.sourceRunId!=='string'||
+     !preflight.sourceRunId.trim()||technicalRecheck?.runId!==preflight.sourceRunId||
+     rechecked.some(item=>proofIds.some(key=>!Number.isSafeInteger(item?.proof?.[key])||item.proof[key]<1)))
+    errors.push('technical recheck must reference its run, PR and browser evidence');
   const required=new Set(registeredIds);
   const covered=new Set(coveredIds),pending=new Set(pendingIds);
-  const latest=new Map(registeredEvidence.map(item=>[item.id,item]));
-  for(const item of rechecked)latest.set(item.id,item);
+  const latest=new Map();
+  for(const item of [...registeredEvidence,...rechecked])if(item?.id)latest.set(item.id,item);
   for(const id of covered)if(pending.has(id))errors.push(`evidence cannot be covered and pending: ${id}`);
   for(const id of [...covered,...pending])if(!required.has(id))errors.push(`unknown evidence: ${id}`);
   for(const id of required)if(!covered.has(id)&&!pending.has(id))errors.push(`unclassified evidence: ${id}`);

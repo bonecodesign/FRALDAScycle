@@ -22,6 +22,17 @@ function outputIs(result, exitCode, suffix) {
     !/\b(?:ERROR|WARNING|UNOFFICIAL)\b/i.test(lines[0]);
 }
 
+export function validateAvSelfTest(av) {
+  const expected = ['engineAndSigtool','dailySignatureFileRecent',
+    'signatureMetadataInspected','benignSyntheticImage','eicarHarmlessTestDetected'];
+  if (av?.status !== 'local-eicar-self-test-passed-not-homologated' ||
+      av?.actualAvScannerExecuted !== true || !av.checks || Array.isArray(av.checks) ||
+      Object.keys(av.checks).length !== expected.length ||
+      expected.some(name => !Object.hasOwn(av.checks,name) || av.checks[name] !== 'passed')) {
+    throw new Error('Real ClamAV self-test not confirmed (antivirus self-test missing or inconclusive)');
+  }
+}
+
 export function assessClamavLocalLab(probe) {
   const available = probe?.engineAvailable === true && probe?.sigtoolAvailable === true;
   const fresh = Number.isFinite(probe?.dailySignatureAgeHours) &&

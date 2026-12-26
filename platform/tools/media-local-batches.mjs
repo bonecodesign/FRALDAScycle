@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { executeClamavLocalLab } from './media-local-antivirus-lab.mjs';
+import { executeClamavLocalLab, validateAvSelfTest } from './media-local-antivirus-lab.mjs';
 import { evaluateSyntheticImageCase } from './media-local-chain.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -23,17 +23,6 @@ const EXPECTED_DECISION = Object.freeze({
   'synthetic-corrupted':'blocked-image-decoder',
 });
 const validId = value => typeof value === 'string' && ID.test(value);
-
-function validateAvSelfTest(av) {
-  const expected = ['engineAndSigtool','dailySignatureFileRecent',
-    'signatureMetadataInspected','benignSyntheticImage','eicarHarmlessTestDetected'];
-  if (av?.status !== 'local-eicar-self-test-passed-not-homologated' ||
-      av?.actualAvScannerExecuted !== true || !av.checks ||
-      Object.keys(av.checks).length !== expected.length ||
-      expected.some(name => av.checks[name] !== 'passed')) {
-    throw new Error('Real ClamAV self-test not confirmed');
-  }
-}
 
 function snapshotArtificialListings(listings) {
   if (!Array.isArray(listings) || listings.length < 1 || listings.length > 8) {

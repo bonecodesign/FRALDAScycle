@@ -13,9 +13,21 @@ function freezeRetentionPlan(plan) {
 }
 
 export function buildAccountClosureRetentionPlan(inventory) {
-  if (inventory?.classification !== "awaiting_legal_review") throw new Error("invalid_account_closure_inventory");
+  const classified = inventory?.classificationVersion === "FC-CLOSURE-INVENTORY-2";
+  if (inventory?.classification !== "awaiting_legal_review" ||
+      (Object.hasOwn(inventory, "classificationVersion") && !classified) ||
+      ((classified || Object.hasOwn(inventory, "automaticErasureAllowed")) && inventory.automaticErasureAllowed !== false)) {
+    throw new Error("invalid_account_closure_inventory");
+  }
+  // The inventory counts all hold records, including rejected or expired ones.
+  // Only the repository's separate obligations check determines active holds.
+  const contentReview = classified ? Object.freeze({
+    retentionRecords: count(inventory.marketplaceContent?.retentionRecords),
+    holdRecords: count(inventory.marketplaceContent?.holds),
+  }) : undefined;
   return freezeRetentionPlan({
     version: ACCOUNT_CLOSURE_RETENTION_VERSION,
+    ...(classified ? { contentReview } : {}),
     policyStatus: "pending_professional_review",
     executionAllowed: false,
     automaticErasureAllowed: false,
