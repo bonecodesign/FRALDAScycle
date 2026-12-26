@@ -13,6 +13,22 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
     await key('Enter','Enter',13);
   };
+  // The alert is the first stop, followed by a direct link to the field.
+  // Inspect the browser's DOM and keyboard path, without claiming human review.
+  const correctField=async(id,value)=>{
+    const field=`document.getElementById(${JSON.stringify(id)})`;
+    assert.equal(await evaluate(`document.activeElement===document.querySelector('.publish-error')`),true,id);
+    assert.equal(await evaluate(`${field}.getAttribute('aria-invalid')`),'true',id);
+    assert.match(await evaluate(`${field}.getAttribute('aria-describedby')`),/\bpublish-error-message\b/);
+    await key('Tab','Tab',9);
+    assert.equal(await evaluate(`document.activeElement===document.querySelector('.publish-error a')`),true,id);
+    await key('Enter','Enter',13);
+    assert.equal(await evaluate(`document.activeElement===${field}`),true,id);
+    await evaluate(`${field}.select()`);
+    await call('Input.insertText',{text:value});
+    assert.equal(await evaluate(`${field}.hasAttribute('aria-invalid')`),false,id);
+    assert.equal(await evaluate(`document.querySelector('.publish-error').textContent`),'',id);
+  };
   await navigate('/app/publish-1','[data-publish-step="1"]');
   await until(()=>evaluate(`document.querySelector('.screen-title-row .badge')?.textContent==='Rascunho nesta aba'`),'publication module ready');
   await evaluate(`document.querySelector('input[name="kind"][value="exchange"]').focus()`);
@@ -26,7 +42,9 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   await stepReady(2);
   await until(()=>evaluate(`Boolean(document.querySelector('#app-stock-units')) && Boolean(document.querySelector('#app-diaper-model')?.value)`),'catalog options initialized');
   await evaluate(`document.querySelector('#app-diaper-quantity').value='';document.querySelector('#app-diaper-quantity').focus()`);
-  await call('Input.insertText',{text:'32'});
+  await call('Input.insertText',{text:'0'});
+  await press('#publish-next');
+  await correctField('app-diaper-quantity','32');
   assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).quantity`),'32');
   await press('#publish-next');
   await until(()=>evaluate(`location.pathname==='/app/publish-3'`),'publication step 3 keyboard transition');
@@ -45,9 +63,14 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   await navigate('/app/publish-4','[data-publish-step="4"]');
   await stepReady(4);
   await evaluate(`document.querySelector('#publish-expiry').focus()`);
-  await call('Input.insertText',{text:'08/2027'});
+  await call('Input.insertText',{text:'13/2027'});
   await evaluate(`document.querySelector('#publish-description').focus()`);
-  await call('Input.insertText',{text:'Pacote lacrado guardado em ambiente seco e limpo.'});
+  await call('Input.insertText',{text:'Breve'});
+  await press('#publish-next');
+  await correctField('publish-expiry','082027');
+  assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).expiry`),'08/2027');
+  await press('#publish-next');
+  await correctField('publish-description','Pacote lacrado guardado em ambiente seco e limpo.');
   await press('#publish-next');
   await until(()=>evaluate(`location.pathname==='/app/publish-5'`),'publication step 5 keyboard transition');
   await stepReady(5);
@@ -55,8 +78,8 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   assert.match(await evaluate(`document.querySelector('.publish-error')?.textContent`),/Informe o valor/);
   assert.equal(await evaluate('location.pathname'),'/app/publish-5');
   assert.equal(await evaluate("document.activeElement === document.querySelector('.publish-error')"),true,'validation must move focus to the error');
-  await evaluate(`document.getElementById('publish-price').focus()`);
-  await call('Input.insertText',{text:'37,90'});
+  await correctField('publish-price','37,90');
+  assert.equal(await evaluate(`document.getElementById('publish-price').getAttribute('aria-describedby')`),'publish-price-help');
   assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).priceCents`),3790,'typed price is not replaced by a demo amount');
   await press('#publish-next');
   await until(()=>evaluate(`location.pathname==='/app/publish-6'`),'publication step 6 keyboard transition');
@@ -69,16 +92,19 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   assert.equal(await evaluate('location.pathname'),'/app/publish-7','location must not be skipped');
   assert.match(await evaluate(`document.querySelector('.publish-error').textContent`),/cidade e UF|CEP válido/);
   assert.equal(await evaluate("document.activeElement === document.querySelector('.publish-error')"),true,'location validation must move focus to the error');
-  // Complete the same draft with a deliberately synthetic locality before the
-  // final submission. The prior assertion keeps the incomplete-address guard
-  // covered; without these fields the API correctly rejects the submission
-  // and the browser rehearsal would wait for a success state that can never
-  // occur.
-  await evaluate(`(() => {
-    const draft=JSON.parse(sessionStorage.getItem('fc.publishDraft'));
-    Object.assign(draft,{postalCode:'30130000',neighborhood:'Centro',city:'Belo Horizonte',state:'MG',resolvedLocation:{city:'Belo Horizonte',state:'MG',source:'synthetic-browser-check'}});
-    sessionStorage.setItem('fc.publishDraft',JSON.stringify(draft));
-  })()`);
+  await correctField('publish-postcode','30130000');
+  for(const [id,text] of [['publish-neighborhood','Centro'],['publish-city','Belo Horizonte'],['publish-state','ZZ']]){
+    await evaluate(`document.getElementById(${JSON.stringify(id)}).focus()`);
+    await call('Input.insertText',{text});
+  }
+  await press('#publish-next');
+  await correctField('publish-state','mg');
+  assert.equal(await evaluate(`JSON.parse(sessionStorage.getItem('fc.publishDraft')).state`),'MG');
+  // Keep the address entered through the actual form. Do not patch the draft.
+  await press('#publish-next');
+  await until(()=>evaluate(`location.pathname==='/app/publish-8'`),'corrected location accepted');
+  await stepReady(8);
+  assert.equal(await evaluate(`document.querySelector('.review-list')?.textContent.includes('Centro — Belo Horizonte — MG')`),true);
   for(let step=1;step<=8;step++){
     await navigate('/app/publish-'+step,'[data-publish-step="'+step+'"]');
     await until(()=>evaluate(`document.querySelector('.screen-title-row .badge')?.textContent==='Rascunho nesta aba'`),'publication route initialized');
@@ -182,6 +208,7 @@ export async function checkPublicationBrowser({call,evaluate,until,key,surfaceOr
   await until(()=>evaluate(`document.querySelector('#chat-payment-gate')?.textContent.includes('Chat bloqueado')`),'chat denies unpaid access');
   assert.equal(await evaluate(`document.querySelector('#msg').disabled && document.querySelector('#chat-form button[type="submit"]').disabled`),true);
   assert.equal(await evaluate(`document.getElementById('transaction-contact').disabled`),true);
+  assert.equal(await evaluate(`document.getElementById('contact-panel').hidden`),true);
   await evaluate(`sessionStorage.removeItem('fc.publishDraft');sessionStorage.removeItem('fc.publishAttempt');sessionStorage.removeItem('fc.publishMediaKey')`);
   return {browserAutomation:true,viewportChecks:layouts.length,layouts,keyboardPaths,keyboardPathsChecked:keyboardPaths.length,priceCents:3790,mediaRequired:true,syntheticMedia:Boolean(syntheticMediaKey),listingId,searchNegativeQuery:true,chatUnpaidBlocked:true,humanValidation:false,screenReader:false,physicalDevices:false,successfulPublication};
 }

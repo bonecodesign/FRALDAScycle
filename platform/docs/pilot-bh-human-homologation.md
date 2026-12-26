@@ -8,13 +8,11 @@ Esta definição não registra participantes, execução ou aceite. O portão pe
 
 A matriz física mínima do piloto será: **Android com Chrome e TalkBack**, **iPhone com Safari e VoiceOver** e **Windows com Chrome ou Edge e NVDA**. Cada combinação deverá executar o roteiro essencial aplicável; emulação ou simples redimensionamento de tela não conta como dispositivo físico nem como leitor de tela humano.
 
-**Situação em 07/11/2026: NÃO EXECUTADA; NO-GO.**
-> **Retificação documental (17/11/2026):** conferir sempre [estado vigente](status-atual-2026-11-17.md). O manifesto validado tem **16/21 aprovadas, cinco pendentes**. A automação de Chromium posterior não reclassifica a rodada histórica. Este roteiro humano continua **não executado**.
- Este roteiro serve para conduzir e registrar, futuramente, as verificações humanas. Ele **não** é um registro de aceites, de uso de leitor de tela, de exercício humano ou de autorização para iniciar o piloto.
+**Sessão humana não executada. Piloto BH em NO-GO.** A [reexecução técnica de 22/12/2026](pilot-technical-recheck-2026-12-22.md) elevou a cobertura para **18/21**. Os registros de outubro e novembro descrevem o estado daquelas datas. Este roteiro serve para preparar a sessão futura.
 
 ## Preparação validada (FC-311, sem execução humana)
 
-O [checklist de execução e registro privado](pilot-human-preparation-fc311.md) e o validador `tools/pilot-human-session-preparation.mjs` relacionam as **cinco evidências pendentes** a **17 tarefas**. O arquivo de preparação é obrigatoriamente `prepared-not-executed`, com todos os aceites vazios, `humanValidationComplete=false` e `launchAuthorized=false`. A aprovação do validador apenas comprova completude do planejamento. Nenhum dos portões humanos foi executado nem liberado.
+O [checklist de execução e registro privado](pilot-human-preparation-fc311.md) e o validador `tools/pilot-human-session-preparation.mjs` relacionam as **três evidências pendentes** a **10 tarefas**. O arquivo de preparação é obrigatoriamente `prepared-not-executed`, com todos os aceites vazios, `humanValidationComplete=false` e `launchAuthorized=false`. A aprovação do validador apenas comprova completude do planejamento. Nenhum dos portões humanos foi executado nem liberado.
 
 ## Fontes e limites
 
@@ -27,15 +25,15 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 
 **Quem:** avaliador humano com tecnologia assistiva; registrar pessoa responsável pela decisão de qualidade de forma privada. Não declarar a evidência cumprida a partir de teste estático, Playwright, scanner automático ou avaliação feita exclusivamente por IA.
 
-**Preparação:** fixar commit, ambiente isolado em loopback, navegador, versão do leitor de tela e sistema operacional. Usar somente contas, anúncios, CEPs e transações sintéticos. Registrar diferenças entre desktop e celular quando houver dispositivos disponíveis; não afirmar cobertura física que não foi executada.
+**Preparação:** fixar commit, ambiente isolado em loopback, navegador, versão do leitor de tela e sistema operacional. Usar somente contas, anúncios, CEPs e transações sintéticos. Para cada combinação da matriz, registrar uso físico e leitura de tela separadamente. Registrar como não executado o que faltar.
 
 **Roteiro mínimo de observação:**
 1. **Cadastro/login:** identificar campos e erros pelo nome acessível; percorrer a ordem de foco, validar anúncio de erros, status de autenticação e saída por teclado.
 2. **Busca/anúncio:** navegar por resultados, filtros, preço, tipo (venda/troca/doação), disponibilidade e descrição da mídia; localizar ações sem depender somente de cor ou posicionamento visual.
-3. **Publicação:** avançar e retornar etapas; preencher preço real do formulário sintético; conferir rótulo do botão, associação de erros, revisão e anúncio correto do estado enviado.
-4. **Transação protegida:** comprovar que o chat não é acessível antes da condição técnica aprovada, com mensagem de bloqueio compreensível; conferir notificações de estado e erros sem executar pagamentos ou entregas.
+3. **Publicação:** avançar e retornar etapas; usar dados fictícios, incluindo quantidade zero, mês inválido e UF inexistente. Conferir se o leitor anuncia o erro e se a ação de correção leva ao campo. Corrigir, verificar a preservação do rascunho e do preço e conferir a revisão e o estado do envio.
+4. **Transação protegida:** observar chat bloqueado em venda sem pagamento e em doação sem aceite institucional. Na doação confirmada, conferir que o anúncio de retirada não indica um pagamento. Avaliar a operação encerrada e a indisponibilidade da conversa. Usar estados sintéticos, sem pagar ou solicitar entrega.
 5. **Suporte e controles relevantes:** percorrer chamados e retornos de estado que estejam disponíveis na superfície testada. Administradores devem utilizar somente atores sintéticos; não presumir que a navegação do cliente testa o Admin.
-6. **Mobile e acessibilidade de operação:** documentar a tecnologia assistiva móvel efetivamente usada, quando disponível. Ausência de teste móvel é uma limitação explícita, nunca um resultado “aprovado”.
+6. **Dispositivos físicos:** registrar sistema, navegador e equipamento sem identificadores pessoais. Verificar retrato e paisagem nos aparelhos móveis, zoom, foco e navegação. Registrar o resultado de cada combinação, inclusive as limitações.
 
 **Registro obrigatório em repositório de evidências privado:** referência opaca, commit, ambiente, sistema/navegador/leitor de tela/versões, roteiro seguido, instante da observação, avaliador, tarefas com resultado (passou/falhou/não executou), problemas, severidade, encaminhamento e decisão de qualidade. Para falha alta/crítica ou jornada essencial inacessível, manter **NO-GO** até corrigir e repetir a observação.
 
@@ -60,9 +58,9 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 
 ## Consolidação e decisão
 
-1. Confirmar que `screen-reader-check` e `rollback-owner` possuem registros humanos válidos e que não há falha bloqueadora. **Hoje ambos estão pendentes.**
+1. Conferir os registros humanos de `device-matrix`, `screen-reader-check` e `rollback-owner` e a resolução das falhas bloqueadoras. **Os três itens seguem pendentes.**
 2. Preservar a distinção entre a pré-validação técnica 18/21, a futura homologação humana e a decisão formal de lançamento; não reescrever as evidências históricas nem promover automaticamente a matriz.
-3. Validar, em outro procedimento, identidade/revisão das contas convidadas, responsabilidades reais, parecer jurídico/privacidade, canais, fornecedores, infraestrutura, suporte e eventuais bloqueios financeiros. A conclusão dos dois portões humanos **não basta** para liberar produção, e não dispensa a matriz física ainda pendente.
+3. Validar, em outro procedimento, identidade/revisão das contas convidadas, responsabilidades reais, parecer jurídico/privacidade, canais, fornecedores, infraestrutura, suporte e eventuais bloqueios financeiros. Os dois portões humanos abrangem os três itens pendentes. Sua conclusão isolada não libera produção.
 4. Submeter o pacote de evidências à decisão explícita do fundador, registrando data, versão, responsáveis e justificativa. Sem aprovação expressa ou diante de lacuna, resultado **NO-GO**.
 5. Enquanto não houver decisão positiva completa, não ativar `PILOT_BH_ENABLED`, não admitir usuários reais e não realizar cobranças ou entregas.
 
@@ -72,4 +70,4 @@ O [checklist de execução e registro privado](pilot-human-preparation-fc311.md)
 
 O contrato de decisão do ensaio interno não admite mais um `go` baseado em um subconjunto dos controles. O validador `tools/pilot-execution.mjs` exige, **exatamente uma vez**, os sete IDs oficiais do plano `tools/pilot-contract.mjs`: regras do produto, identidade, jornada, segurança/privacidade, acessibilidade/dispositivos, suporte/incidentes e saída do piloto. Uma decisão `go` sintética só pode ser validada se **todos** os sete resultados forem `passed`, sem achados abertos, e houver próximas ações registradas. O manifesto de prontidão também é recusado caso omita ou substitua um dos sete portões.
 
-**Distinção essencial:** `go` no registro de um **ensaio interno sintético** não representa autorização de lançamento, contratação, usuários reais, pagamentos ou entregas. Este relatório não substitui os portões humanos H1/H2, a revisão das contas, a homologação das integrações ou uma decisão formal específica de início. A pré-validação técnica permanece **16/21**, com cinco evidências pendentes, incluindo as duas verificações humanas. O piloto BH continua **NO-GO**.
+**Distinção essencial:** `go` no registro de um **ensaio interno sintético** não representa autorização de lançamento, contratação, usuários reais, pagamentos ou entregas. Este relatório não substitui os portões humanos H1/H2, a revisão das contas, a homologação das integrações ou uma decisão formal específica de início. O piloto BH continua **NO-GO**.
