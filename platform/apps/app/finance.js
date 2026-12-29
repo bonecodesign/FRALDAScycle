@@ -100,7 +100,7 @@ async function setupRealPayments(){
       document.getElementById('payment-freight-row').textContent=freight?
         'Entrega '+paymentMoney(freight.partnerOrCourierCents)+' + comissão logística '+paymentMoney(freight.platformFeeCents)+' = '+paymentMoney(freight.customerTotalCents):
         'Sem frete cobrado nesta etapa';
-      document.getElementById('payment-total-value').textContent='Total '+paymentMoney(preview.totalCents);
+      document.getElementById('payment-total-value').textContent=freight?'Subtotal '+paymentMoney(preview.totalCents)+' · Tarifa de processamento do frete a confirmar. Total final indisponível.':'Total '+paymentMoney(preview.totalCents);
       const walletOption=document.querySelector('input[name="pay"][value="wallet"]');
       const label=document.getElementById('payment-wallet-label');
       const usable=preview.wallet.usableByThisAccount;
