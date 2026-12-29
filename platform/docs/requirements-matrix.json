@@ -311,7 +311,7 @@
         "tests/payments.test.mjs"
       ],
       "evidence": "CI do commit 9491eae: testes automatizados; escopo e limites em beta-inspection-2026-10-05.md.",
-      "reason": "STANDBY; nenhuma parte recebe atribuição da tarifa."
+      "reason": "Fundador aprovou que o cliente absorve a tarifa de processamento do frete (issue #339, comentário 8170951299). Regra técnica e homologação de tarifa, cálculo, transparência, conciliação e repasse externo permanecem pendentes; o requisito continua bloqueado."
     },
     {
       "id": 13,
