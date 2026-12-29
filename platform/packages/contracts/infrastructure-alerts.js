@@ -4,7 +4,7 @@ const METRICS = Object.freeze({
   diskPercent: { warning: 70, critical: 85, direction: "high", label: "Disco" },
   apiErrorRatePercent: { warning: 2, critical: 5, direction: "high", label: "Erros da API" },
   commonLatencyMs: { warning: 500, critical: 1500, direction: "high", label: "Latência" },
-  backupAgeHours: { warning: 8, critical: 12, direction: "high", label: "Idade do backup" },
+  backupAgeHours: { warning: 1, critical: 12, direction: "high", warningExclusive: true, label: "Idade do backup" },
   certificateDaysRemaining: { warning: 30, critical: 7, direction: "low", label: "Certificado" },
   downtimeMinutes: { warning: 2, critical: 5, direction: "high", label: "Indisponibilidade" },
 });
@@ -16,7 +16,7 @@ function level(value, rule) {
     return "ok";
   }
   if (value >= rule.critical) return "critical";
-  if (value >= rule.warning) return "warning";
+  if (rule.warningExclusive ? value > rule.warning : value >= rule.warning) return "warning";
   return "ok";
 }
 
