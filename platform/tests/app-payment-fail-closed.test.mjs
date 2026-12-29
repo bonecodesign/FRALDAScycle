@@ -55,6 +55,7 @@ test('confirmed delivery remains a preview while freight checkout is blocked, ev
   const h=harness({...pricedFreight,wallet:{availableCents:6100,usableByThisAccount:true}});
   await h.context.setupRealPayments();
   assert.match(h.nodes['payment-freight-row'].textContent,/20,00.*1,00.*21,00/);
+  assert.match(h.nodes['payment-total-value'].textContent,/Subtotal.*61,00.*Tarifa.*a confirmar.*Total final indisponível/);
   assert.match(h.nodes['payment-total-value'].textContent,/61,00/);
   assert.equal(h.submit.disabled,true);
   assert.ok(h.options.every(o=>o.disabled));
