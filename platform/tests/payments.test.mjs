@@ -514,6 +514,10 @@ test("buyer-only checkout breakdown reconciles product, external freight, and bo
   assert.equal(result.freight.partnerOrCourierCents, 2000);
   assert.equal(result.freight.platformFeeCents, 100);
   assert.equal(result.freight.customerTotalCents, 2100);
+  assert.equal(result.freight.processingFeePayer, "customer");
+  assert.equal(result.freight.providerProcessingFeeCents, null);
+  assert.equal(result.freight.customerTotalWithProcessingCents, null);
+  assert.equal(result.freight.processingFeeStatus, "unknown");
   assert.equal(result.totalCents, 12100);
   assert.equal(result.freightCheckoutBlocked, true);
   assert.equal(result.providerProcessingFeeCents, null);
