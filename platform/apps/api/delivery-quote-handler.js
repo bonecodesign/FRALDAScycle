@@ -10,7 +10,7 @@ export async function handleDeliveryQuotes(request,response,{url,headers,request
   if(request.method==='POST'&&confirm){
     const actor=await authenticatedUser(request,authService);
     const body=await readJson(request);
-    if(Object.hasOwn(body,'quoteId'))throw Object.assign(new Error('Identificador de cotação deve corresponder à rota.'),{code:'invalid_delivery_quote_confirmation',status:422});
+    if(body!==null && typeof body==='object' && Object.hasOwn(body,'quoteId'))throw Object.assign(new Error('Identificador de cotação deve corresponder à rota.'),{code:'invalid_delivery_quote_confirmation',status:422});
     const result=await deliveryQuoteService.confirm(actor.id,{...body,quoteId:confirm[1]});
     sendJson(response,result.reused?200:201,{...result,requestId},{...headers,'cache-control':'no-store'});
     return true;
