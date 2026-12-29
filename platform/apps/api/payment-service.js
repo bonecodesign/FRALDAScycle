@@ -161,6 +161,10 @@ export function createPaymentService(repository, provider, { cpfHmacSecret = nul
           partnerOrCourierCents: base,
           platformFeeCents: computed.platformCents,
           customerTotalCents: computed.customerTotalCents,
+          processingFeePayer: "customer",
+          providerProcessingFeeCents: null,
+          customerTotalWithProcessingCents: null,
+          processingFeeStatus: "unknown",
           settlementStatus: "awaiting_provider_homologation",
         };
       }
