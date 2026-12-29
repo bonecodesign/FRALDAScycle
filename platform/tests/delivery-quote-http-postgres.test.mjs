@@ -26,6 +26,12 @@ test('buyer confirms exact external quote while tampering and paid replacement f
   assert.equal((await fetch(endpoint,{method:'POST',headers:headers('buyer'),body:JSON.stringify({...body,customerTotalCents:2099})})).status,409);
   const confirmed=await fetch(endpoint,{method:'POST',headers:headers('buyer'),body:JSON.stringify(body)});assert.equal(confirmed.status,201,JSON.stringify(await confirmed.clone().json()));
   const stored=(await database.query('SELECT provider,base_freight_cents,platform_fee_cents,customer_total_cents,status FROM delivery_quotes WHERE id=$1',[quote.id])).rows[0];assert.deepEqual(stored,{provider:'lalamove',base_freight_cents:2000,platform_fee_cents:100,customer_total_cents:2100,status:'confirmed'});
+  const replay=()=>fetch(endpoint,{method:'POST',headers:headers('buyer'),body:JSON.stringify(body)});
+  assert.equal((await replay()).status,200);
+  await database.query("UPDATE delivery_quotes SET expires_at=now()-interval '1 second' WHERE id=$1",[quote.id]);
+  const expired=await replay();
+  assert.equal(expired.status,409);
+  await database.query("UPDATE delivery_quotes SET expires_at=now()+interval '1 minute' WHERE id=$1",[quote.id]);
   // Defense in depth: even if persisted confirmation is corrupted,
   // a seller-confirmed quote cannot be promoted to a sale payment lock.
   await database.query('UPDATE delivery_quotes SET confirmed_by=$2 WHERE id=$1',[quote.id,ids.seller]);

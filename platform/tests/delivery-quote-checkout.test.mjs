@@ -20,7 +20,12 @@ test('checkout loads private route internally and returns only persisted commerc
   const service=createDeliveryQuoteService(repository,{checkoutEnabled:true,orchestrator:{async quote(input){orchestrationInput=input;return{selected:'lalamove',quote:{provider:'lalamove',quoteId:'lalamove-quote-1',baseFreightCents:2000,customerTotalCents:2100,currency:'BRL',expiresAt:new Date(Date.now()+60000).toISOString()}};}}});
   const result=await service.calculateCheckout('buyer',transactionId);
   assert.ok(orchestrationInput.routeDistanceKm>0);assert.equal(storedInput.transactionId,transactionId);
-  assert.deepEqual(Object.keys(result.quote).sort(),['baseFreightCents','currency','customerTotalCents','expiresAt','id','platformFeeCents','provider']);
+  assert.deepEqual(Object.keys(result.quote).sort(),['baseFreightCents','currency','customerTotalBeforeProcessingCents','customerTotalCents','customerTotalWithProcessingCents','expiresAt','id','platformFeeCents','processingFeeHomologated','processingFeePayer','provider','providerProcessingFeeCents']);
+  assert.equal(result.quote.customerTotalBeforeProcessingCents,2100);
+  assert.equal(result.quote.customerTotalWithProcessingCents,null);
+  assert.equal(result.quote.providerProcessingFeeCents,null);
+  assert.equal(result.quote.processingFeePayer,'customer');
+  assert.equal(result.quote.processingFeeHomologated,false);
   assert.equal(JSON.stringify(result).includes('latitude'),false);assert.equal(JSON.stringify(result).includes('street'),false);
 });
 

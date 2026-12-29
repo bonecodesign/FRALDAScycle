@@ -4,6 +4,8 @@ import { freightSettlementReconciliation } from "../../packages/contracts/freigh
 import { exchangeFreightLegReadiness } from "../../packages/contracts/exchange-freight-readiness.js";
 import { exchangeDifferenceAccounting as auditExchangeDifferenceAccounting } from "../../packages/contracts/exchange-difference-accounting.js";
 
+import { pendingFreightProcessingFields } from "../../packages/contracts/freight-processing-cost.js";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function finance(actor) {
   requireSectorScope(actor, "admin:finance:read");
@@ -24,6 +26,7 @@ function publicPlan(plan) {
     providerAmountCents: plan.provider_amount_cents,
     platformFeeCents: plan.platform_fee_cents,
     customerTotalCents: plan.customer_total_cents,
+    ...pendingFreightProcessingFields(plan.customer_total_cents),
     currency: plan.currency,
     preparedAt: plan.prepared_at,
     executionAllowed: false,
