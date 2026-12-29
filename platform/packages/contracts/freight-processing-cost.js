@@ -30,3 +30,15 @@ export function projectFreightProcessingCost({ freightCents, simulatedProviderFe
     ]),
   });
 }
+
+// Existing persisted quote/plan totals exclude the unhomologated processor fee.
+// Keep the legacy total for compatibility, but expose its meaning explicitly.
+export function pendingFreightProcessingFields(subtotalCents) {
+  return Object.freeze({
+    customerTotalBeforeProcessingCents: subtotalCents,
+    processingFeePayer: "customer",
+    providerProcessingFeeCents: null,
+    customerTotalWithProcessingCents: null,
+    processingFeeHomologated: false,
+  });
+}
