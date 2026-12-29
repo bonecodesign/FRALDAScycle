@@ -81,6 +81,11 @@ test("finance only may prepare and read local plans, with no payout action", asy
   const prepared = await service.prepare(user, { quoteId, confirmed: true });
   assert.equal(prepared.plan.providerAmountCents, 2000);
   assert.equal(prepared.plan.executionAllowed, false);
+  assert.equal(prepared.plan.customerTotalBeforeProcessingCents, 2100);
+  assert.equal(prepared.plan.customerTotalWithProcessingCents, null);
+  assert.equal(prepared.plan.providerProcessingFeeCents, null);
+  assert.equal(prepared.plan.processingFeePayer, 'customer');
+  assert.equal(prepared.plan.processingFeeHomologated, false);
   assert.equal(events.length, 1);
   const reviewed = await service.reconcileLocal(user, planId);
   assert.equal(reviewed.reconciliation.localMatched, true);
