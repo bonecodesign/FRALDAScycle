@@ -57,6 +57,9 @@ test('each exchange receiver confirms only the quote for their own delivery leg'
   server=createApiServer({config:loadConfig({NODE_ENV:'test',RATE_LIMIT_MAX:'1000'}),deliveryQuoteService:service,authService:{async session(token){return accounts[token]?{id:accounts[token],role:'customer'}:null;}}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin=`http://127.0.0.1:${server.address().port}`,headers=token=>({'content-type':'application/json',cookie:`fc_session=${token}`});
   const confirm=({quote,providerQuoteId,total,request,token})=>fetch(`${origin}/v1/delivery-quotes/${quote.id}/confirm`,{method:'POST',headers:headers(token),body:JSON.stringify({providerQuoteId,customerTotalCents:total,request})});
+  const spoofed=await fetch(`${origin}/v1/delivery-quotes/${leg1.id}/confirm`,{method:'POST',headers:headers('requester'),body:JSON.stringify({quoteId:leg2.id,providerQuoteId:'exchange-leg-two-quote',customerTotalCents:3150,request:quoteRequest(2)})});
+  assert.equal(spoofed.status,422);
+  assert.equal((await database.query('SELECT status FROM delivery_quotes WHERE id=$1',[leg2.id])).rows[0].status,'quoted');
   assert.equal((await confirm({quote:leg1,providerQuoteId:'exchange-leg-one-quote',total:2100,request:quoteRequest(1),token:'requester'})).status,404);
   assert.equal((await confirm({quote:leg1,providerQuoteId:'exchange-leg-one-quote',total:2100,request:quoteRequest(1),token:'owner'})).status,201);
   assert.equal((await confirm({quote:leg2,providerQuoteId:'exchange-leg-two-quote',total:3150,request:quoteRequest(2),token:'requester'})).status,201);
