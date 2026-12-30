@@ -89,7 +89,7 @@ export function createNotificationRepository(database) {
          AND (
            (n.kind IN ('email_verification','password_recovery','admin_login_mfa','admin_invitation','responsible_profile_change')
              AND n.payload ? 'token')
-           OR (n.kind IN ('payment_reminder','delivery_reminder','general_reminder','account_lifecycle_notice','incident_critical_notice')
+           OR (n.kind IN ('payment_reminder','delivery_reminder','general_reminder','account_lifecycle_notice')
              AND EXISTS (SELECT 1 FROM users recipient_owner
                WHERE recipient_owner.id=n.recipient_user_id AND recipient_owner.disabled_at IS NULL
                  AND ((n.payload->>'channel'='email' AND recipient_owner.email_verified_at IS NOT NULL
@@ -99,6 +99,14 @@ export function createNotificationRepository(database) {
                    OR (n.payload->>'channel'='push' AND n.kind IN ('payment_reminder','delivery_reminder','general_reminder')
                        AND EXISTS (SELECT 1 FROM notification_push_devices d
                          WHERE d.user_id=recipient_owner.id AND d.provider_reference=n.recipient AND d.status='active')))))
+           OR (n.kind='incident_critical_notice' AND n.payload->>'channel'='email'
+             AND EXISTS (SELECT 1 FROM users recipient_owner
+               WHERE recipient_owner.id=n.recipient_user_id AND recipient_owner.disabled_at IS NULL
+                 AND recipient_owner.email_verified_at IS NOT NULL AND n.recipient=recipient_owner.email
+                 AND (recipient_owner.staff_access_level=5 OR EXISTS (
+                   SELECT 1 FROM incident_role_assignments r
+                   WHERE r.target_user_id=recipient_owner.id AND r.status='accepted'
+                     AND recipient_owner.staff_access_level BETWEEN CASE WHEN r.role_kind='independent_observer' THEN 1 ELSE 2 END AND 4))))
            OR (n.kind='operational_required_notice' AND n.payload->>'channel'='email'
              AND EXISTS (SELECT 1 FROM users recipient_owner
                WHERE recipient_owner.id=n.recipient_user_id AND recipient_owner.disabled_at IS NULL
