@@ -137,3 +137,16 @@ O fundador informou que, no estágio atual, é a única pessoa que atua, resolve
 A aprovação do fundador será registrada como **decisão interna do controlador/produto**, com data, versão, fundamento, riscos e limites. Ela não será descrita como parecer jurídico profissional nem como certificação de conformidade. As decisões de produto já aprovadas neste documento permanecem válidas até nova deliberação expressa.
 
 A aprovação documental não ativa coleta infantil, termos reais, envio externo, purga ou produção. As flags infantis, os adaptadores externos e o NO-GO permanecem como estão até que cada condição técnica e operacional aplicável seja comprovada. Controles que exijam independência real, prova de fornecedor ou ensaio físico continuam pendentes e não podem ser simulados pelo assistente.
+
+
+## Decisão interna do fundador — PRIV-02 — 30/12/2026
+
+**Decisão aprovada:** para o perfil infantil previsto no produto (data de nascimento e emoji, usados para derivar faixa etária e selecionar ofertas compatíveis), adotar consentimento específico, destacado e versionado do responsável legal. Para marketing familiar que utilize uma faixa etária ampla, exigir consentimento opcional separado, desmarcado por padrão. Não enviar ao fornecedor de e-mail a data de nascimento, emoji, identificadores de perfil ou a faixa etária.
+
+A decisão segue o desenho de consentimento específico já implementado e seleciona essa hipótese para essas finalidades internas. A ANPD registra que outras hipóteses dos arts. 7º ou 11 também podem ser avaliadas, desde que o melhor interesse prevaleça e seja examinado no caso concreto. A decisão não declara conformidade legal, não substitui a avaliação de necessidade/proporcionalidade (PRIV-01) e não aprova compartilhamento real com fornecedor.
+
+**Retenção da evidência:** preserva-se a diretriz previamente aprovada de até cinco anos após o encerramento da conta, sem afirmar que a lei imponha um prazo geral de cinco anos. A justificativa própria da retenção, a execução real, a expiração de backup e a eliminação de eventos antigos permanecem pendentes.
+
+**Efeito operacional:** nenhuma coleta, personalização, campanha, exportação, purga ou produção é habilitada por esta decisão. As flags permanecem desligadas e os requisitos relacionados continuam nos estados registrados na matriz.
+
+Fontes oficiais: [LGPD consolidada, arts. 7º, 8º e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm); [Enunciado CD/ANPD nº 1/2023](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
