@@ -3,10 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/pagbank-sandbox-custody-readback.yml'
+      - 'platform/tools/pagbank-sandbox-custody-readback.mjs'
+      - 'platform/tests/pagbank-sandbox-custody-readback.test.mjs'
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'CONSULTAR_CUSTODIA, LIBERAR_CUSTODIA ou ESTORNAR_SANDBOX'
+        description: 'CONSULTAR_CUSTODIA (somente GET do pedido historico; nao estorna ou libera)'
         required: true
         type: string
 permissions:
@@ -22,107 +24,22 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Validate embedded JavaScript without secrets
+      - name: Validate readback locally without secrets
         run: |
-          sed -n "/^          node --input-type=module <<'JS'/,/^          JS$/p" .github/workflows/pagbank-sandbox-custody-readback.yml | sed '1d;$d' > /tmp/custody-readback.mjs
-          test -s /tmp/custody-readback.mjs
-          node --check /tmp/custody-readback.mjs
-          grep -F "method:'GET',redirect:'error'" /tmp/custody-readback.mjs
-          grep -F "https://sandbox.api.pagseguro.com" /tmp/custody-readback.mjs
+          node --check platform/tools/pagbank-sandbox-custody-readback.mjs
+          node --test platform/tests/pagbank-sandbox-custody-readback.test.mjs
   inspect:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && (inputs.confirmation == 'CONSULTAR_CUSTODIA' || inputs.confirmation == 'LIBERAR_CUSTODIA' || inputs.confirmation == 'ESTORNAR_SANDBOX') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'bonecodesign/FRALDAScycle' && github.ref == 'refs/heads/main' && github.actor == 'bonecodesign' && github.triggering_actor == 'bonecodesign' && inputs.confirmation == 'CONSULTAR_CUSTODIA' }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: pagbank-sandbox
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Read existing Sandbox order and split
         env:
-          MODE: ${{ inputs.confirmation }}
           TOKEN: ${{ secrets.PAGBANK_SANDBOX_TOKEN }}
           PRIMARY: ${{ secrets.PAGBANK_CONNECT_PRIMARY_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          node --input-type=module <<'JS'
-          const origin = 'https://sandbox.api.pagseguro.com';
-          const orderId = 'ORDE_29086B23-F805-4250-98DE-F7EC5BE2137A';
-          const chargeId = 'CHAR_9F83D914-0591-4F53-80E8-7F4473410D0C';
-          const token = process.env.TOKEN;
-          const primary = process.env.PRIMARY;
-          let stage = 'configuration';
-          const status = v => ['PAID','AUTHORIZED','IN_ANALYSIS','DECLINED','CANCELED','WAITING','HELD','RELEASED','PENDING','SCHEDULED','NOT_HELD'].includes(v) ? v : v == null ? 'ABSENT' : 'OTHER';
-          async function get(path) {
-            const r = await fetch(origin + path, {method:'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,accept:'application/json','x-api-version':'1.0'}});
-            console.log(JSON.stringify({stage,http:r.status}));
-            if (!r.ok) throw Error();
-            return r.json();
-          }
-          try {
-            if (!token || !primary) throw Error();
-            stage = 'order';
-            const order = await get('/orders/'+orderId);
-            if (order.id !== orderId || order.reference_id !== 'fc-pagbank-custody-release-49929039312') throw Error();
-            const charge = order.charges?.find(c=>c.id===chargeId);
-            if (!charge) throw Error();
-            stage = 'charge_from_order';
-            const detail = charge;
-            console.log(JSON.stringify({chargeStatus:status(detail.status),amountCents:detail.amount?.value===1000?1000:null,refundedCents:Number.isSafeInteger(detail.amount?.summary?.refunded)&&detail.amount.summary.refunded>=0&&detail.amount.summary.refunded<=1000?detail.amount.summary.refunded:null}));
-            const link = (detail.links||[]).find(l=>l.rel==='SPLIT'&&l.type==='GET');
-            const url = new URL(link.href);
-            if(url.origin!==origin || !/^\/splits\/SPLI_[A-Z0-9-]{8,80}$/.test(url.pathname) || url.search || url.hash) throw Error();
-            stage = 'split';
-            const split = await get(url.pathname);
-            if (!Array.isArray(split.receivers)) throw Error();
-            console.log(JSON.stringify({receiverCount:split.receivers.length,receivers:split.receivers.map(r=>{
-              const c=r.configurations?.custody;
-              return {primary:r.account?.id===primary,amountCents:[100,900].includes(r.amount?.value)?r.amount.value:null,refundedCents:Number.isSafeInteger(r.amount?.refunded)&&r.amount.refunded>=0&&r.amount.refunded<=1000?r.amount.refunded:null,custodyPresent:c!=null,apply:typeof c?.apply==='boolean'?c.apply:null,status:status(c?.status),releasePresent:c?.release!=null,releasedAtPresent:c?.release?.released_at!=null,scheduledAtPresent:c?.release?.scheduled_at!=null};
-            })}));
-            if(process.env.MODE === 'ESTORNAR_SANDBOX'){
-              stage='refund_precondition';
-              const p=split.receivers.find(r=>r.account?.id===primary);
-              const s=split.receivers.find(r=>r.account?.id!==primary);
-              if(split.receivers.length!==2||p?.amount?.value!==100||s?.amount?.value!==900||s?.configurations?.custody?.status!=='RELEASED'||detail.amount?.value!==1000) throw Error();
-              const refunded=x=>x?.amount?.summary?.refunded;
-              if(refunded(detail)!==0 && refunded(detail)!==1000) throw Error();
-              if(refunded(detail)===0){
-                if(detail.status!=='PAID') throw Error();
-                stage='refund_request';
-                const response=await fetch(origin+'/charges/'+chargeId+'/cancel',{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+token,accept:'application/json','content-type':'application/json','x-api-version':'1.0'},body:JSON.stringify({amount:{value:1000}})});
-                console.log(JSON.stringify({stage,http:response.status}));
-                if(!response.ok) throw Error();
-              }
-              stage='refund_readback';
-              for(let i=0;i<6;i++){
-                const after=await get('/orders/'+orderId);
-                const c=after.charges?.find(x=>x.id===chargeId);
-                const sp=await get(url.pathname);
-                const amounts=sp.receivers?.map(x=>x.amount?.refunded);
-                console.log(JSON.stringify({chargeStatus:status(c?.status),refundedCents:refunded(c)===1000?1000:null,splitRefundCents:amounts?.every(Number.isInteger)?amounts.reduce((a,b)=>a+b,0):null}));
-                if(refunded(c)===1000&&amounts?.length===2&&amounts.every(Number.isInteger)&&amounts.reduce((a,b)=>a+b,0)===1000){console.log(JSON.stringify({ok:true,refundReconciled:true}));process.exit(0);}
-                if(i<5) await new Promise(resolve=>setTimeout(resolve,5000));
-              }
-              throw Error();
-            }
-            if(process.env.MODE !== 'LIBERAR_CUSTODIA') process.exit(0);
-            stage = 'release_precondition';
-            const seller = split.receivers.find(r=>r.account?.id!==primary);
-            const platform = split.receivers.find(r=>r.account?.id===primary);
-            const custody = seller?.configurations?.custody;
-            if(detail.status!=='PAID'||detail.amount?.value!==1000||split.receivers.length!==2||platform?.amount?.value!==100||platform?.configurations?.custody?.apply!==false||seller?.amount?.value!==900||!/^ACCO_[A-Z0-9-]{8,80}$/.test(seller?.account?.id||'')||custody?.apply!==true) throw Error();
-            if(custody.status==='RELEASED'&&typeof custody.release?.released_at==='string'){console.log(JSON.stringify({ok:true,alreadyReleased:true}));process.exit(0);}
-            if(custody.status!=='HELD'||custody.release?.released_at!=null||custody.release?.scheduled_at!=null) throw Error();
-            stage = 'release_request';
-            const response = await fetch(origin+url.pathname+'/custody/release',{method:'POST',redirect:'error',signal:AbortSignal.timeout(65000),headers:{Authorization:'Bearer '+token,accept:'application/json','content-type':'application/json','x-api-version':'1.0'},body:JSON.stringify({receivers:[{account:{id:seller.account.id}}]})});
-            console.log(JSON.stringify({stage,http:response.status}));
-            if(!response.ok) throw Error();
-            stage = 'release_readback';
-            for(let i=0;i<6;i++){
-              const after=await get(url.pathname);
-              const receiver=after.receivers?.find(r=>r.account?.id===seller.account.id);
-              const c=receiver?.configurations?.custody;
-              if(c?.status==='RELEASED'&&typeof c.release?.released_at==='string'&&receiver.amount?.value===900){console.log(JSON.stringify({ok:true,custodyReleased:true,sellerCents:900}));process.exit(0);}
-              if(i<5) await new Promise(resolve=>setTimeout(resolve,5000));
-            }
-            throw Error();
-          } catch { console.log(JSON.stringify({ok:false,stage})); process.exitCode=1; }
-          JS
+        run: node platform/tools/pagbank-sandbox-custody-readback.mjs
