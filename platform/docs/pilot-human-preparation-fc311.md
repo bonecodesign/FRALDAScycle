@@ -29,6 +29,20 @@ Usar apenas mídia sintética em ambiente autorizado. Quando faltar equipamento,
 
 Em cada dispositivo, aproveitar a mesma sessão para registrar separadamente as três tarefas de uso físico e as três de leitor de tela. As quatro tarefas de recuperação exigem os responsáveis e o observador definidos no [roteiro de homologação](pilot-bh-human-homologation.md).
 
+## Reconciliação das cinco tarefas do gate — 30/12/2026
+
+A correspondência abaixo usa o preflight atual (18/21) e a reexecução técnica de 22/12. Reutilize as duas evidências técnicas existentes; não rode novamente a publicação/busca ou o percurso por teclado apenas para atualizar o número. Evidência técnica reaproveitada não satisfaz a sessão humana nem aprova a área.
+
+| Tarefa do gate | Estado verificável | Fonte / ação restante |
+| --- | --- | --- |
+| `reuse-publish-search-negotiate-evidence` | Evidência técnica existente | `docs/pilot-technical-recheck-2026-12-22.md`; jornada sintética publicada, localizada e negociada/iniciada por comprador fictício distinto. Reutilizar o registro. |
+| `reuse-keyboard-check-evidence` | Evidência técnica existente | `docs/pilot-technical-recheck-2026-12-22.md`; oito etapas por teclado no Chromium. Reutilizar o registro; não confundir com teste de leitor de tela. |
+| `complete-physical-device-matrix` | Pendente — humano | Executar o roteiro em Android/Chrome/TalkBack, iPhone/Safari/VoiceOver e Windows/Chrome ou Edge/NVDA com aparelhos físicos e observação autorizada. |
+| `complete-screen-reader-check` | Pendente — humano | Observação por avaliador independente e pessoa usuária de tecnologia assistiva; registrar resultados e achados no cofre privado. |
+| `complete-rollback-owner` | Pendente — nomeações e exercício humano | Nomear e obter aceite privado do responsável técnico, substituto e observador independentes; realizar ensaio supervisionado de três incidentes sintéticos. |
+
+A atualização troca os dois nomes de tarefas técnicas já satisfeitas para ações explícitas de **reutilização da evidência**; não aumenta a cobertura 18/21, não preenche evidências humanas, não altera a matriz 48/70 e não altera `humanValidationComplete=false` ou `launchAuthorized=false`.
+
 ## Integridade do aceite
 
 1. **Antes da sessão:** confirmar commit exato, ambiente isolado, testes com dados sintéticos, acessibilidade e autorização para usar exclusivamente os dispositivos de teste. O arquivo público não deve conter nomes civis, CPF, telefones, e-mails, tokens, URL de acesso privativo, gravações ou prova identificável.
