@@ -9,7 +9,9 @@
 - Processamento do produto: custo do processamento suportado pelo vendedor conforme a configuração aprovada; custo **desconhecido jamais é zero**. É preciso reconciliar preço, base de comissão, tarifa, split e líquido.
 - Doação institucional **não** integra o fluxo de cobrança/frete/entregador da plataforma: a instituição organiza **retirada direta**. Essa exceção P-02 não altera vendas/trocas.
 - Processamento do frete — **requisito 12 está em standby/bloqueado**, sem atribuição contratual da tarifa. Não resolver essa decisão implicitamente por código.
-- **IDs relacionados:** 2, 3, 9, 10, 11, 12, 17; interface obrigatória com 18 (instituições) e 61 (seguro) quando cabível.
+- **Atualização operacional — 30/12/2026:** PagBank é o provedor prioritário para a homologação; Asaas permanece em reserva. A tarefa histórica `obtain-asaas-proposal` no gate de lançamento passa a `obtain-pagbank-provider-terms`, sem mudar a quantidade de tarefas ou os critérios de evidência. O formulário oficial SIP está preparado, mas não foi enviado: falta o titular completar sua identificação e contato diretamente no canal oficial. Não há proposta, tabela contratual de tarifas nem resposta de suporte confirmada; homologações sandbox concluídas não substituem esses documentos.
+
+**IDs relacionados:** 2, 3, 9, 10, 11, 12, 17; interface obrigatória com 18 (instituições) e 61 (seguro) quando cabível.
 - Referências: `docs/provider-due-diligence.md`, `docs/provider-selection.md`, `docs/card-billing-identity-preactivation.md`, `docs/finance/modelo-economico-financeiro-v1.md`, `tests/logistics-commission-conservation.test.mjs`, `tests/delivery-quote-http-postgres.test.mjs`, `tests/exchange-http-postgres.test.mjs`.
 
 ## Decisões a documentar antes de usar um provedor
