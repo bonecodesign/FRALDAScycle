@@ -25,7 +25,7 @@
       "status": "waiting-human-or-external",
       "runbook": "docs/approval-packets/02-financeiro-gateway-logistica.md",
       "taskIds": [
-        "obtain-asaas-proposal",
+        "obtain-pagbank-provider-terms",
         "approve-fees-and-split",
         "run-complete-financial-sandbox",
         "reconcile-provider-ledger"
