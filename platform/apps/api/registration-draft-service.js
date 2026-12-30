@@ -1,4 +1,5 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes as secureRandomBytes} from 'node:crypto';
+import {decodeRegistrationDraftKey} from './registration-draft-key.js';
 import {ServiceError} from './service-error.js';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -19,8 +20,7 @@ function validateDraft(input){
 function tokenHash(token){return createHash('sha256').update(`registration-draft:${token}`).digest();}
 
 export function createRegistrationDraftService(repository,{encryptionKey,clock=()=>Date.now(),randomBytes=secureRandomBytes}={}){
- const key=Buffer.from(String(encryptionKey??''),'base64url');
- if(key.length!==32)throw new Error('Registration draft encryption key must decode to 32 bytes');
+ const key=decodeRegistrationDraftKey(encryptionKey);
  const encrypt=value=>{const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv),encryptedPayload=Buffer.concat([cipher.update(JSON.stringify(value),'utf8'),cipher.final()]);return{encryptedPayload,iv,tag:cipher.getAuthTag()};};
  const decrypt=row=>{try{const decipher=createDecipheriv('aes-256-gcm',key,row.encryption_iv);decipher.setAuthTag(row.authentication_tag);return JSON.parse(Buffer.concat([decipher.update(row.encrypted_payload),decipher.final()]).toString('utf8'));}catch{throw fail('registration_draft_unavailable',404,'Rascunho indisponível ou expirado.');}};
  const requiredToken=value=>{const token=String(value??'');if(!TOKEN.test(token))throw fail('registration_draft_unavailable',404,'Rascunho indisponível ou expirado.');return token;};

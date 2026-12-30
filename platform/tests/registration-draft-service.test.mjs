@@ -11,3 +11,13 @@ test('registration draft is encrypted, resumable and fixed to 24 hours',async()=
 
 test('draft rejects secrets and unknown fields',async()=>{const service=createRegistrationDraftService(memory().repository,{encryptionKey:key});for(const field of ['cpf','birthDate','password','pilotInvitationToken'])await assert.rejects(service.save({draft:{...base,[field]:'secret'}}),error=>error.code==='invalid_registration_draft');});
 
+
+test('draft service rejects noncanonical, malformed or nonstring key material before use',()=>{
+  const canonical=Buffer.alloc(32,255).toString('base64url');
+  for(const invalid of [canonical+'\n',canonical.slice(0,12)+' '+canonical.slice(12),canonical+'==',canonical.replaceAll('_','/'),canonical.slice(0,-1)+'9',[canonical]]){
+    assert.throws(()=>createRegistrationDraftService(memory().repository,{encryptionKey:invalid}),/key/i);
+  }
+  for(const valid of [canonical,canonical+'=']){
+    assert.doesNotThrow(()=>createRegistrationDraftService(memory().repository,{encryptionKey:valid}));
+  }
+});
