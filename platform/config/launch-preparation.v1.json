@@ -251,7 +251,7 @@
         "select-one-or-two-bh-institutions",
         "verify-documents-and-representative",
         "verify-receiving-capacity",
-        "run-synthetic-pickup-rehearsal"
+        "reuse-synthetic-donation-flow-evidence"
       ],
       "requiredRoles": [
         "operacao",
