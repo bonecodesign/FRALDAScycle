@@ -11,3 +11,8 @@ O teste de integração injeta documentos sintéticos ativos apenas no processo 
 ## Evidência automatizada
 
 `tests/account-terms-http-postgres.test.mjs` valida autenticação, versão/hash exatos, aceite e histórico HTTP/PostgreSQL, snapshot documental, idempotência, privacidade e separação de preferências promocionais.
+
+
+## Modelo atual de decisão — 30/12/2026
+
+O fundador é o único aprovador disponível e decide as versões internas de Termos e Privacidade com apoio analítico do assistente. O registro será uma decisão interna, não parecer jurídico profissional. Até a decisão formal do fundador e a autorização operacional separada, documentos permanecem em rascunho, a rota continua recusando aceite real e nenhuma ativação ocorre.
