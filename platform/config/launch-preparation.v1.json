@@ -188,7 +188,7 @@
       "taskIds": [
         "provision-private-backup-controls",
         "provision-secret-vault-identities",
-        "run-isolated-restore",
+        "reuse-scoped-isolated-restore-evidence",
         "test-rotation-and-emergency-revocation"
       ],
       "requiredRoles": [
