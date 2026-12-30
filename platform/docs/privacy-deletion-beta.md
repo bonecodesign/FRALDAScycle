@@ -14,6 +14,17 @@ Quando o prazo de sete dias termina e não existem obrigações operacionais abe
 
 `tests/privacy-deletion-http-postgres.test.mjs` comprova o fluxo privado por HTTP/PostgreSQL, a análise independente, a idempotência, a auditoria e a preservação da conta.
 
+## Reconciliação das quatro tarefas de retenção/Termos — 30/12/2026
+
+| Tarefa do gate | Evidência técnica/documental já existente | Estado para aceite |
+| --- | --- | --- |
+| `approve-retention-by-category` | Inventário e plano técnico de retenção classificam dados e preservam `pending_professional_review`. Ver também `docs/consent-and-data-rights-preactivation.md`. | Pendente de parecer jurídico/privacidade. Prazos propostos no código não são aprovação. |
+| `approve-final-legal-documents` | Catálogo versionado de Termos/Privacidade e histórico de aceite estão implementados; documentos legais atuais continuam em rascunho e a rota recusa aceite real. Ver `docs/account-terms-beta.md`. | Pendente de revisão profissional, versão final e autorização de ativação. Não aceitar termos de teste como aceite real. |
+| `run-authorized-purge` | Pedido autenticado, janela cancelável e inventário técnico estão preparados; `automaticErasureAllowed=false` e nenhuma exclusão automática é autorizada. | Pendente de classificação aprovada, autorização humana e execução observada. Não executar purga agora. |
+| `verify-material-change-notice` | Preferências e recibos de versão têm mecanismos técnicos; não há comprovação de aviso real associado a documentos finais ativos. Ver `docs/consent-and-data-rights-preactivation.md`. | Pendente de conteúdo aprovado e ensaio autorizado da comunicação/aceite; nenhuma mensagem externa foi enviada. |
+
+Esta reconciliação evita repetir testes de aceite, inventário ou retenção. Não preenche evidência/aceite do gate, não altera os estados dos requisitos 45/46 e não remove o NO-GO.
+
 ## Endurecimento de bloqueios técnicos — 07/11/2026
 
 O inventário para análise jurídica somente pode ser preparado se todas as seis contagens obrigatórias de pendências internas forem **inteiros seguros iguais a zero**: transações ativas, casos de pagamento, disputas operacionais, bloqueios de conteúdo, ações de armazenamento pendentes e disputas familiares. Uma contagem ausente, nula, textual, negativa ou não finita passa a manter o pedido em `awaiting_obligations`, sem inventário e sem autorização de exclusão.
