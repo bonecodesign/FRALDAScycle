@@ -1,6 +1,6 @@
 # FC-GATE-PRIV — Pacote decisório: dados infantis e perfis familiares
 
-**Situação em 08/11/2026:** pacote para análise e assinatura por profissional jurídico/privacidade e responsáveis de produto/segurança. **NÃO APROVADO; NÃO ATIVAR COLETA**. Esta minuta não é parecer jurídico, RIPD concluído, autorização de tratamento nem declaração de conformidade LGPD.
+**Governança em 30/12/2026:** pacote de decisão interna do fundador, com apoio do assistente em pesquisa, análise de riscos e organização das evidências. O fundador é o único aprovador disponível; as funções jurídico, privacidade e segurança no plano representam dimensões de análise, não pessoas distintas nem revisão independente. **NÃO ATIVAR COLETA**. O registro será uma decisão interna, não parecer jurídico profissional, RIPD concluído ou declaração de conformidade LGPD.
 
 ## O que está decidido no projeto e não deve ser reinventado
 
@@ -27,12 +27,12 @@ Esta tabela consolida decisões técnicas já documentadas para apoiar PRIV-04 e
 
 Referências primárias consolidadas: `docs/family-profile-foundation-beta.md`, `docs/child-profile-dataflow-audit-2026-11-09.md`, `docs/privacy-deletion-beta.md` e `docs/recovery-activation-runbook.md`. A consolidação não altera os estados dos requisitos 26, 27, 28, 31, 32 e 33, nem preenche `evidenceReference` ou `approvalReference` no gate.
 
-## Questões únicas a submeter à revisão humana
+## Questões de decisão do fundador
 
-| Portão | Decisão exigida do revisor responsável | Prova que precisa existir |
+| Portão | Decisão que o fundador deve registrar | Prova que precisa existir |
 | --- | --- | --- |
 | PRIV-01 | Avaliar necessidade, proporcionalidade, risco e **melhor interesse da criança** para o uso da data completa; comparar alternativas com menor precisão. | Justificativa documentada por finalidade/campo, avaliação de risco e necessidade, revisor, versão e data |
-| PRIV-02 | Identificar e justificar hipóteses legais aplicáveis a cada tratamento de responsável e criança, inclusive marketing, sem presumir que uma só hipótese sirva para todos. | Quadro de finalidade × dado × base legal × direito do titular, parecer profissional |
+| PRIV-02 | Identificar e justificar as hipóteses legais consideradas para cada tratamento de responsável e criança, inclusive marketing, sem presumir que uma só hipótese sirva para todos. | Quadro de finalidade × dado × hipótese considerada × direito do titular, com justificativa e decisão datada do fundador |
 | PRIV-03 | Aprovar forma de comprovar autoridade do responsável, contestação de vínculo e uso excepcional por suporte, sem copiar documento infantil rotineiramente. | Protocolo de verificação/contestação, RBAC, dupla autorização, evidência de teste de abuso |
 | PRIV-04 | Aprovar períodos por classe de dado: cadastro, data ativa, correções, trilha consentimento e backup (projeto propõe expiração de backup em até 30 dias). | Mapa de retenção e descarte, prova de restauração sem ressuscitar dado removido, exceções legais |
 | PRIV-05 | Revisar consentimento, política, telas, direitos de correção/remoção e mudanças relevantes de termos, em linguagem clara para responsáveis. | Versões finais assinadas, trilha de aceite e retirada e amostras de comunicação, sem ativar envio |
@@ -50,6 +50,6 @@ Referências primárias consolidadas: `docs/family-profile-foundation-beta.md`, 
 
 ## Critério de saída: NÃO automarcável
 
-Cada portão PRIV-01…07 requer responsável humano **a designar**, parecer/decisão com data e versão; não preenchê-los automaticamente. A aprovação documental, quando ocorrer, não liga a feature: ativação em ambiente real é decisão independente, condicionada a segurança, produto e governança.
+Cada portão PRIV-01…07 exige análise e registro datado do fundador, com versão, justificativa, risco residual e decisão; o assistente pode preparar o material, mas não aprovar em nome do fundador. A tabela de inventário já existente é evidência técnica, não aprovação. A decisão documental não liga a feature: qualquer ativação continua uma decisão separada e permanece bloqueada enquanto faltarem controles técnicos, provas externas ou salvaguardas independentes.
 
-**Sem conclusão nesta rodada:** nenhum dos IDs associados é promovido; continuam necessárias revisões profissionais e testes de homologação que ultrapassam o Codex.
+**Estado:** nenhum requisito é promovido por este ajuste. Os perfis infantis continuam desligados. Não se afirma parecer profissional nem conformidade certificada. Controles que realmente exigem segunda pessoa, fornecedor ou execução real permanecem pendentes.
