@@ -36,6 +36,16 @@ test('minimum delivery proof is assigned, private and audited over HTTP/PostgreS
       const origin=`http://127.0.0.1:${api.address().port}`,headers=token=>({cookie:`fc_session=${token}`,'content-type':'application/json'}),proofUrl=`${origin}/v1/shipments/${ids.shipment}/proof`;
       const outsiderWrite=await fetch(proofUrl,{method:'POST',headers:headers('outsider'),body:'{}'});assert.equal(outsiderWrite.status,403);
       const input={mediaKey:'private/proofs/delivery-one',recipientName:'Recebedor fictício',latitude:-19.9167,longitude:-43.9345};
+      for(const [patch,code] of [
+        [{latitude:null},'invalid_location'],[{longitude:false},'invalid_location'],
+        [{latitude:''},'invalid_location'],[{longitude:[0]},'invalid_location'],
+        [{mediaKey:[input.mediaKey]},'invalid_proof_media'],[{recipientName:{}},'invalid_recipient'],
+      ]){
+        const invalid=await fetch(proofUrl,{method:'POST',headers:headers('courier'),body:JSON.stringify({...input,...patch})});
+        assert.equal(invalid.status,422,code);
+      }
+      const before=(await database.query("SELECT s.status,(SELECT count(*)::int FROM delivery_proofs p WHERE p.shipment_id=s.id) AS proof_count FROM shipments s WHERE s.id=$1",[ids.shipment])).rows[0];
+      assert.deepEqual(before,{status:'in_transit',proof_count:0});
       const created=await fetch(proofUrl,{method:'POST',headers:headers('courier'),body:JSON.stringify(input)}),createdBody=await created.json();assert.equal(created.status,201,JSON.stringify(createdBody));assert.equal(createdBody.proof.duplicate,false);
       const repeated=await fetch(proofUrl,{method:'POST',headers:headers('courier'),body:JSON.stringify(input)});assert.equal(repeated.status,201);assert.equal((await repeated.json()).proof.duplicate,true);
       const anonymousRead=await fetch(proofUrl);assert.equal(anonymousRead.status,401);
