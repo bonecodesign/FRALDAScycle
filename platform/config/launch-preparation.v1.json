@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-30",
-  "state": "consolidated-no-go",
+  "asOf": "2026-11-20",
+  "state": "prepared-not-executed",
   "sourceMatrix": "docs/requirements-matrix.json",
   "sourceBoard": "config/codex-action-board.v1.json",
   "founderOnlyNamed": true,
@@ -307,46 +307,5 @@
     "founderDecisionRecorded": false,
     "launchAuthorized": false,
     "approvalReference": null
-  },
-  "consolidation": {
-    "baselineRequirementCounts": {
-      "completed": 48,
-      "partial": 11,
-      "blocked": 11,
-      "total": 70
-    },
-    "activeMarco": "Marco Definitivo — Entrega 06",
-    "sourceMatrixStatusUpdatedAt": "2026-12-12",
-    "sourceMatrixBaselineIsHistorical": true,
-    "sourceEvidenceComments": [
-      8204332221,
-      8216418301,
-      8216578179,
-      8225779687,
-      8227440369
-    ],
-    "sourceMainCommit": "d03dcc0a8eb28ffdf2f6a0ca483980ff4d15af40",
-    "checks": {
-      "launchArtifactsPresent": false,
-      "allNineAreasApproved": false,
-      "humanApprovalsPresent": false,
-      "externalProviderGatesClosed": false,
-      "technicalEvidenceEnoughForLaunch": false
-    },
-    "rules": [
-      "Do not change matrix requirement state or denominator from code-only changes.",
-      "Do not mark any area approved without its specific evidence and independent role acceptance.",
-      "Keep data collection, external providers, real payments, feature activation, and launch disabled until all launch gates are approved.",
-      "Reconcile each existing task against evidence already recorded before asking for a new human action.",
-      "When a provider or human approval is the only blocker, record the concrete missing evidence and owner; do not create duplicate tests or repeat sandbox operations."
-    ],
-    "nextActionSequence": [
-      "Record and cross-reference existing evidence for each of the 37 existing tasks; update only supported references and statuses.",
-      "Resolve the existing PagBank support form with founder-provided identity and contact through its official intake, or register that the external response is awaited.",
-      "Collect the consolidated legal/privacy and operator sign-offs for the existing review packet; technical validation in PR #547 does not approve legal content.",
-      "Resolve finance, media, infrastructure, vendor, institutions, support, and pilot blockers using their existing runbooks; reuse existing homologation evidence.",
-      "Recompute the launch gate only after every area has evidenceReference and approvalReference and all 70 matrix criteria meet original acceptance.",
-      "Record final GO/NO-GO with the founder's actual approval; never infer launch authorization."
-    ]
   }
 }
