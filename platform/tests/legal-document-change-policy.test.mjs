@@ -54,3 +54,35 @@ test('draft legal catalog discloses immutable change policy without claiming act
   assert.equal(terms.changePolicy.automaticPublicationAllowed,false);
   assert.equal(terms.changePolicy.finalPublicationAccessLevel,5);
 });
+
+
+test('legal change refuses coercion and ambiguous or impossible timestamps',()=>{
+  for (const change of [
+    {currentVersion:[base.currentVersion]},
+    {nextVersion:[base.nextVersion]},
+    {contentHash:[base.contentHash]},
+    {announcedAt:[base.announcedAt]},
+    {announcedAt:'2026-11-20'},
+    {announcedAt:'2026-02-30T12:00:00.000Z'},
+    {effectiveAt:'2026-12-05T12:00:00'},
+  ]) assert.throws(()=>prepareLegalDocumentChange({...base,...change}),/invalid_legal_document_change/);
+});
+
+test('urgent approvals must precede effectiveness and identify distinct unambiguous actors',()=>{
+  const urgent={...base,type:'urgent',effectiveAt:'2026-11-20T13:00:00.000Z',founderNotified:true,
+    urgentApprovals:[
+      {sector:'legal_privacy',actorId:'legal-person',approvedAt:'2026-11-20T12:10:00.000Z'},
+      {sector:'security',actorId:'security-person',approvedAt:'2026-11-20T12:15:00.000Z'},
+    ]};
+  for (const change of [
+    {approvedAt:'2026-11-20T13:00:00.001Z'},
+    {approvedAt:[urgent.urgentApprovals[1].approvedAt]},
+    {actorId:' legal-person '},
+    {actorId:'security-person '},
+  ]) assert.throws(()=>prepareLegalDocumentChange({...urgent,urgentApprovals:[
+    urgent.urgentApprovals[0],{...urgent.urgentApprovals[1],...change},
+  ]}),/invalid_legal_document_change/);
+  assert.equal(prepareLegalDocumentChange({...urgent,urgentApprovals:[
+    urgent.urgentApprovals[0],{...urgent.urgentApprovals[1],approvedAt:urgent.effectiveAt},
+  ]}).jointUrgentApprovalVerified,true);
+});
