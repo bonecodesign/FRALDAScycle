@@ -41,6 +41,19 @@ Os prestadores dessas funções podem ser distintos. A disponibilidade de uma AP
 - `tests/marketplace-providers.test.mjs` agora exercita upload, validação de duas fotos, leitura assinada e rejeição de lote parcialmente processado **somente com respostas fictícias**.
 - Todos os cenários executados localmente são preparação para aceite; não são evidência G01–G12 de fornecedores reais.
 
+## Reconciliação das quatro tarefas do gate de mídia — 30/12/2026
+
+| Tarefa do gate | Evidência existente | O que falta |
+| --- | --- | --- |
+| `obtain-media-sandbox` | R2 aparece como escolha preliminar de armazenamento; não é processador, fornecedor integrado ou sandbox homologado. Diligência media está preparada e não enviada. | Fornecedor/capacidades/condições confirmados e ambiente sandbox aprovado. Nenhum contato ou provisionamento ocorreu. |
+| `reuse-existing-synthetic-ocr-qr-evidence` | Reutilizar provas registradas em [lote OCR/EXIF de 500 imagens artificiais](https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-8132655933) e [revisão antirrepetição/QR de 27/12](https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-8132718941), além dos testes CI existentes. O lote OCR detectou 200/200 telefones artificiais e 199/200 e-mails artificiais (um falso negativo); controles benignos 0/100 falsos positivos; 500/500 conversões/remoções de metadados. No lote QR separado, 250/250 QR artificiais e 250/250 controles sem QR foram classificados corretamente; 500/500 saídas sem EXIF/GPS. | São ensaios offline com fixtures e bibliotecas locais, não resultados de provedor. Não repetir esses lotes. O falso negativo de e-mail precisa de revisão independente e não pode ser ocultado pela média combinada. |
+| `review-false-results` | Resultados experimentais, incluindo o falso negativo, estão registrados; o material deixa claro o escopo amostral. | Avaliador independente precisa inspecionar falsos positivos/negativos e aprovar métricas/limites; nenhum relatório independente existe. |
+| `approve-media-privacy` | Contratos sintéticos bloqueiam texto OCR, QR e identificadores na saída e mantêm adaptadores desligados. | Parecer/aceite de Privacidade e Segurança, retenção/exclusão e suboperadores aprovados; coleta e envio continuam desligados. |
+
+O lote de QR não testou antimalware; os ensaios ClamAV/EICAR anteriores (#364–#366 e #368) permanecem evidência separada e não devem ser repetidos. Os ensaios de laboratório/CI não satisfazem os gates MED-G01–G12 de integração real.
+
+A reconciliação não preenche `media-provider-report`, `independent-review-report` ou `media-privacy-approval`, não muda o estado do requisito 41 e não remove o NO-GO.
+
 ## Proteções de projeto mantidas
 
 Protótipo original intocado; alterações restritas a `platform/`. Sem serviço pago, credenciais, produção, dados de crianças, transações, publicação externa ou aceite jurídico presumido. A matriz de requisitos continua **48/70** e o preflight do piloto **16/21** até comprovação formal de cada pendência.

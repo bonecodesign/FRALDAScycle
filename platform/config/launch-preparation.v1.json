@@ -92,7 +92,7 @@
       "runbook": "docs/media-provider-acceptance-fc310.md",
       "taskIds": [
         "obtain-media-sandbox",
-        "run-ocr-qr-benchmark",
+        "reuse-existing-synthetic-ocr-qr-evidence",
         "review-false-results",
         "approve-media-privacy"
       ],
