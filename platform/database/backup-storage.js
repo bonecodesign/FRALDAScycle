@@ -9,7 +9,8 @@ export function createProtectedBackupStorage({enabled=false,endpoint=null,bearer
   const days=retentionDays;
   // A storage prefix must be unambiguous and must not carry credentials or token-bearing query strings.
   const safeEndpoint=origin?.protocol==='https:'&&!origin.username&&!origin.password&&!origin.search&&!origin.hash&&origin.pathname.endsWith('/');
-  const configured=enabled&&safeEndpoint&&Boolean(bearerToken&&kmsKeyId)&&Number.isInteger(days)&&days>=1&&days<=365;
+  // Match the approved recovery objective: never publish with less than 30 days of retention.
+  const configured=enabled&&safeEndpoint&&Boolean(bearerToken&&kmsKeyId)&&Number.isInteger(days)&&days>=30&&days<=365;
   return Object.freeze({configured,async put({key,path,sha256Hex}){if(!configured)throw new Error('Protected backup storage is not configured');if(!/^[a-zA-Z0-9][a-zA-Z0-9._/-]{5,240}$/.test(key)||key.includes('..')||key.split('/').some(segment=>segment===''||segment==='.')||!/^\p{ASCII}+$/u.test(key)||!/^[a-f0-9]{64}$/.test(sha256Hex))throw new Error('Backup storage metadata is invalid');await privateFile(path);const retainUntil=new Date(clock()+days*86400000).toISOString();let response;try{response=await fetchImpl(new URL(key,origin),{method:'PUT',redirect:'error',headers:{authorization:`Bearer ${bearerToken}`,'content-type':'application/octet-stream','if-none-match':'*','x-amz-server-side-encryption':'aws:kms','x-amz-server-side-encryption-aws-kms-key-id':kmsKeyId,'x-amz-checksum-sha256':Buffer.from(sha256Hex,'hex').toString('base64'),'x-amz-object-lock-mode':'COMPLIANCE','x-amz-object-lock-retain-until-date':retainUntil},body:createReadStream(path),duplex:'half',signal:AbortSignal.timeout(120000)});}catch{throw new Error('Protected backup storage is unavailable');}if(!response.ok)throw new Error(`Protected backup storage rejected upload (${response.status})`);return{key,sha256Hex,retainUntil,overwritten:false};}});
 }
 
