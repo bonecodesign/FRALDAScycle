@@ -6,7 +6,7 @@ O titular autenticado pode registrar uma solicitação de exclusão com protocol
 
 ## Limite deliberado
 
-A análise não encerra a conta nem remove dados. As respostas mantêm `closureAllowed: false`, `erasureAllowed: false` e retenção em revisão. Prazos, fundamentos legais, retenção, identidade humana e operação de purga continuam bloqueados.
+A análise não encerra a conta nem remove dados. As respostas mantêm `closureAllowed: false`, `erasureAllowed: false` e retenção em revisão. Prazos, fundamentos legais e retenção aguardam decisão documentada do fundador; identidade e operação de purga continuam bloqueadas até haver escopo e autorização específicos.
 
 Quando o prazo de sete dias termina e não existem obrigações operacionais abertas, a manutenção prepara uma única fotografia técnica por solicitação. Ela conta identidade/acesso, endereços, perfis familiares, consentimentos, transações e chamados, separando categorias sem decidir o que deve ser apagado. O inventário permanece `awaiting_legal_review` e `automaticErasureAllowed: false`; nenhuma instrução `DELETE` ou estado fictício de exclusão é introduzido.
 
@@ -18,8 +18,8 @@ Quando o prazo de sete dias termina e não existem obrigações operacionais abe
 
 | Tarefa do gate | Evidência técnica/documental já existente | Estado para aceite |
 | --- | --- | --- |
-| `approve-retention-by-category` | Inventário e plano técnico de retenção classificam dados e preservam `pending_professional_review`. Ver também `docs/consent-and-data-rights-preactivation.md`. | Pendente de parecer jurídico/privacidade. Prazos propostos no código não são aprovação. |
-| `approve-final-legal-documents` | Catálogo versionado de Termos/Privacidade e histórico de aceite estão implementados; documentos legais atuais continuam em rascunho e a rota recusa aceite real. Ver `docs/account-terms-beta.md`. | Pendente de revisão profissional, versão final e autorização de ativação. Não aceitar termos de teste como aceite real. |
+| `approve-retention-by-category` | Inventário e plano técnico de retenção classificam dados e preservam `pending_professional_review`. Ver também `docs/consent-and-data-rights-preactivation.md`. | Pendente de decisão datada do fundador por categoria. Prazos propostos no código não são aprovação. |
+| `approve-final-legal-documents` | Catálogo versionado de Termos/Privacidade e histórico de aceite estão implementados; documentos atuais continuam em rascunho e a rota recusa aceite real. Ver `docs/account-terms-beta.md`. | Pendente de decisão datada do fundador sobre versão final e autorização separada de ativação. Não aceitar termos de teste como aceite real. |
 | `run-authorized-purge` | Pedido autenticado, janela cancelável e inventário técnico estão preparados; `automaticErasureAllowed=false` e nenhuma exclusão automática é autorizada. | Pendente de classificação aprovada, autorização humana e execução observada. Não executar purga agora. |
 | `verify-material-change-notice` | Preferências e recibos de versão têm mecanismos técnicos; não há comprovação de aviso real associado a documentos finais ativos. Ver `docs/consent-and-data-rights-preactivation.md`. | Pendente de conteúdo aprovado e ensaio autorizado da comunicação/aceite; nenhuma mensagem externa foi enviada. |
 
@@ -38,3 +38,8 @@ O requisito formal 45 continua **parcial** e `automaticErasureAllowed: false` é
 Quando o inventário chega a `ready_for_review`, a manutenção prepara também um plano idempotente `FC-CLOSURE-RETENTION-1`. O plano aplica somente os prazos já aprovados: financeiro e aceites por 5 anos; suporte comum e eventos de segurança por 12 meses; marketing por 30 dias; navegação por 90 dias; logs por 30 dias, com IP completo por 7; perfis infantis com expurgo operacional após aprovação e expiração em backups em até 30 dias. Chamados precisam ser classificados entre comuns e financeiros/jurídicos antes de qualquer execução.
 
 O banco força `policy_status=pending_professional_review`, `execution_allowed=false` e `automatic_erasure_allowed=false`. O plano não contém SQL de exclusão, não encerra a conta, não contata fornecedor e exige futuros comprovantes de eliminação externa. Assim, a implementação transforma decisões em instruções classificadas sem alegar aprovação jurídica ou purga real.
+
+
+## Modelo atual de decisão — 30/12/2026
+
+O fundador é o único aprovador do projeto neste estágio. “Aprovação jurídica” nesta preparação significa decisão interna do fundador, com apoio analítico do assistente; não significa parecer profissional. A tabela de retenção, a versão final de Termos/Privacidade, qualquer purga e qualquer comunicação continuam sem autorização até que o fundador registre decisões específicas. Este ajuste não permite exclusão real, não altera automaticErasureAllowed=false e não muda o estado da matriz.
