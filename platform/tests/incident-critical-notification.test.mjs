@@ -76,3 +76,15 @@ test('privacy incident resolution fails closed under row lock without both revie
   assert.equal(calls.some(call=>call.sql.includes('UPDATE operational_incidents SET')),false);
   assert.equal(calls.some(call=>call.sql.includes('INSERT INTO operational_incident_events')),false);
 });
+
+test('critical notification eligibility rechecks current founder level or an accepted eligible role',async()=>{
+  const {createNotificationRepository}=await import('../database/notification-repository.js');
+  let sql;
+  const repository=createNotificationRepository({async query(text,values){sql=text;assert.deepEqual(values,[id,'claim']);return {rowCount:0};}});
+  assert.equal(await repository.canDeliver(id,'claim'),false);
+  assert.doesNotMatch(sql,/n\.kind IN \([^)]*'incident_critical_notice'/);
+  assert.match(sql,/recipient_owner\.staff_access_level=5/);
+  assert.match(sql,/incident_role_assignments r/);
+  assert.match(sql,/r\.target_user_id=recipient_owner\.id AND r\.status='accepted'/);
+  assert.match(sql,/recipient_owner\.staff_access_level BETWEEN CASE WHEN r\.role_kind='independent_observer' THEN 1 ELSE 2 END AND 4/);
+});

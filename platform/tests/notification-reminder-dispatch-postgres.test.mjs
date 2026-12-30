@@ -126,6 +126,41 @@ test('optional notification reminder is associated with its account and deferred
         async () => { providerCalls++; return { ok: true }; }, () => new Date('2026-10-18T12:00:00Z'));
       assert.equal((await database.query('SELECT status FROM notification_outbox WHERE id=$1', [suspendedId])).rows[0].status, 'cancelled');
       assert.equal(providerCalls, 3);
+      // Critical incident eligibility must be rechecked at dispatch, not just queue creation.
+      const founderId='71000000-0000-4000-8000-000000000002';
+      const officerId='71000000-0000-4000-8000-000000000003';
+      await database.query(`INSERT INTO users(id,email,password_hash,display_name,role,staff_access_level,email_verified_at)
+        VALUES($1,'incident-founder@example.test','synthetic-unusable-hash','Fundador fictício','admin',5,now()),
+        ($2,'incident-officer@example.test','synthetic-unusable-hash','Responsável fictício','admin',2,now())`,[founderId,officerId]);
+      const tokens=(await database.query(`INSERT INTO auth_tokens(user_id,kind,token_hash,expires_at)
+        VALUES($1,'email_verification',decode(repeat('31',32),'hex'),now()+interval '1 hour'),
+        ($2,'email_verification',decode(repeat('32',32),'hex'),now()+interval '1 hour') RETURNING id,user_id`,[founderId,officerId])).rows;
+      const grants=(await database.query(`INSERT INTO account_step_up_requests(user_id,auth_token_id,challenge_hash,purpose,expires_at,confirmed_at)
+        VALUES($1,$2,decode(repeat('41',32),'hex'),'incident_role_assignment',now()+interval '1 hour',now()),
+        ($3,$4,decode(repeat('42',32),'hex'),'incident_role_assignment',now()+interval '1 hour',now()) RETURNING id,user_id`,
+        [founderId,tokens.find(row=>row.user_id===founderId).id,officerId,tokens.find(row=>row.user_id===officerId).id])).rows;
+      const assignment=(await database.query(`INSERT INTO incident_role_assignments
+        (role_kind,target_user_id,appointed_by,appointment_step_up_id,reason,status,decision_step_up_id,decided_at)
+        VALUES('technical_lead',$1,$2,$3,'Nomeação fictícia para exercício','accepted',$4,now()) RETURNING id`,
+        [officerId,founderId,grants.find(row=>row.user_id===founderId).id,grants.find(row=>row.user_id===officerId).id])).rows[0];
+      const incidentPayload={channel:'email',incidentId:'71000000-0000-4000-8000-000000000004',reference:'FC-INC-TEST',severity:'critical',domain:'payments',actionPath:'/admin/operations?incident=71000000-0000-4000-8000-000000000004'};
+      const critical=(userId,email)=>repository.enqueue({kind:'incident_critical_notice',recipient:email,userId,payload:incidentPayload});
+      const config={notificationWebhookUrl:'https://synthetic.example.test',notificationWebhookSecret:'synthetic'};
+      const deliveredCritical=[];
+      const dispatch=()=>runNotificationBatch(repository,config,async(_url,options)=>{deliveredCritical.push(JSON.parse(options.body).id);return{ok:true};});
+      const founderJob=await critical(founderId,'incident-founder@example.test');
+      const officerJob=await critical(officerId,'incident-officer@example.test');
+      await dispatch();
+      assert.deepEqual(new Set(deliveredCritical),new Set([founderJob,officerJob]));
+      const revokedJob=await critical(officerId,'incident-officer@example.test');
+      const demotedJob=await critical(founderId,'incident-founder@example.test');
+      await database.query("UPDATE incident_role_assignments SET status='revoked' WHERE id=$1",[assignment.id]);
+      await database.query('UPDATE users SET staff_access_level=4 WHERE id=$1',[founderId]);
+      await dispatch();
+      assert.equal(deliveredCritical.length,2);
+      for(const id of [revokedJob,demotedJob]){
+        assert.equal((await database.query('SELECT status FROM notification_outbox WHERE id=$1',[id])).rows[0].status,'cancelled');
+      }
     } finally { await database.close(); }
   });
 });
