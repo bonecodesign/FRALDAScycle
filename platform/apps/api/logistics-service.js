@@ -173,8 +173,11 @@ export function createLogisticsService(repository,provider,mediaProvider,{pilotB
       return publicShipment(shipment);
     },
     async proof(courierId,shipmentId,input){
-      const mediaKey=String(input?.mediaKey??"").trim();const recipientName=String(input?.recipientName??"").trim();
-      const latitude=Number(input?.latitude);const longitude=Number(input?.longitude);
+      const mediaKey=typeof input?.mediaKey==="string"?input.mediaKey.trim():"";
+      const recipientName=typeof input?.recipientName==="string"?input.recipientName.trim():"";
+      // Accept only coordinates actually supplied as numbers; null, blank strings,
+      // booleans and arrays must never become an apparent GPS location.
+      const latitude=input?.latitude;const longitude=input?.longitude;
       if(!/^[a-zA-Z0-9/_-]{8,512}$/.test(mediaKey))throw new LogisticsError("invalid_proof_media",422,"Envie uma foto válida.");
       if(recipientName.length<2||recipientName.length>100)throw new LogisticsError("invalid_recipient",422,"Informe quem recebeu.");
       if(!Number.isFinite(latitude)||latitude< -90||latitude>90||!Number.isFinite(longitude)||longitude< -180||longitude>180)throw new LogisticsError("invalid_location",422,"Localização da entrega inválida.");
