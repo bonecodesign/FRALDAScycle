@@ -137,3 +137,36 @@ O fundador informou que, no estágio atual, é a única pessoa que atua, resolve
 A aprovação do fundador será registrada como **decisão interna do controlador/produto**, com data, versão, fundamento, riscos e limites. Ela não será descrita como parecer jurídico profissional nem como certificação de conformidade. As decisões de produto já aprovadas neste documento permanecem válidas até nova deliberação expressa.
 
 A aprovação documental não ativa coleta infantil, termos reais, envio externo, purga ou produção. As flags infantis, os adaptadores externos e o NO-GO permanecem como estão até que cada condição técnica e operacional aplicável seja comprovada. Controles que exijam independência real, prova de fornecedor ou ensaio físico continuam pendentes e não podem ser simulados pelo assistente.
+
+
+## Decisão interna do fundador — PRIV-02 — 30/12/2026
+
+**Decisão aprovada:** para o perfil infantil previsto no produto (data de nascimento e emoji, usados para derivar faixa etária e selecionar ofertas compatíveis), adotar consentimento específico, destacado e versionado do responsável legal. Para marketing familiar que utilize uma faixa etária ampla, exigir consentimento opcional separado, desmarcado por padrão. Não enviar ao fornecedor de e-mail a data de nascimento, emoji, identificadores de perfil ou a faixa etária.
+
+A decisão segue o desenho de consentimento específico já implementado e seleciona essa hipótese para essas finalidades internas. A ANPD registra que outras hipóteses dos arts. 7º ou 11 também podem ser avaliadas, desde que o melhor interesse prevaleça e seja examinado no caso concreto. A decisão não declara conformidade legal, não substitui a avaliação de necessidade/proporcionalidade (PRIV-01) e não aprova compartilhamento real com fornecedor.
+
+**Retenção da evidência:** preserva-se a diretriz previamente aprovada de até cinco anos após o encerramento da conta, sem afirmar que a lei imponha um prazo geral de cinco anos. A justificativa própria da retenção, a execução real, a expiração de backup e a eliminação de eventos antigos permanecem pendentes.
+
+**Efeito operacional:** nenhuma coleta, personalização, campanha, exportação, purga ou produção é habilitada por esta decisão. As flags permanecem desligadas e os requisitos relacionados continuam nos estados registrados na matriz.
+
+Fontes oficiais: [LGPD consolidada, arts. 7º, 8º e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm); [Enunciado CD/ANPD nº 1/2023](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
+
+
+## Decisão interna do fundador — PRIV-01 — 30/12/2026
+
+**Decisão aprovada:** manter a data de nascimento completa na regra de produto já aprovada. O fundador escolheu esse campo para calcular idade em meses com precisão, gerar a faixa de ofertas correspondente e encerrar o perfil na transição dos 13 anos. O emoji permanece como campo de identificação visual interno, sem finalidade de marketing.
+
+A alternativa de armazenar somente uma faixa foi considerada; ela não permite recalcular a idade mensal nem a transição etária pela data. O fundador escolhe o dado completo dentro do escopo previamente definido, limitado a data de nascimento e emoji. Essa é uma justificativa interna de produto e melhor interesse, não uma afirmação de que a lei exige a data completa nem uma certificação de conformidade.
+
+Salvaguardas aprovadas para esse desenho: acesso do perfil restrito ao responsável autenticado; data completa não acessível a vendedor, entregador ou instituição; saída externa não contém data, emoji, identificador infantil ou faixa etária; consentimento específico; correção e remoção disponíveis; encerramento automático aos 13 anos. A segurança dessas salvaguardas em produção e a expiração/eliminação em cópias ainda precisam de prova.
+
+**Efeito operacional:** nenhuma coleta infantil é habilitada. A decisão aprova o desenho e sua justificativa interna, mas não preenche as evidências de runtime, retenção/backup, histórico de eventos, privacidade operacional ou decisão final de ativação. As flags permanecem desligadas.
+
+
+## Decisão interna do fundador — PRIV-04 (evidência de consentimento) — 30/12/2026
+
+**Decisão aprovada:** conservar, durante a conta e por até cinco anos após o encerramento, somente a versão e o hash do texto de consentimento, sem data de nascimento, emoji ou atributos infantis. A finalidade pós-encerramento é documentar o aceite e resguardar o exercício regular de direitos quando necessário, com referência ao art. 7º, VI, da LGPD.
+
+O prazo de cinco anos é uma decisão interna para esta evidência; não é apresentado como prazo geral imposto pela lei. O fundador pode rever o prazo se finalidade, necessidade ou riscos mudarem. A decisão não cobre os prazos de outras categorias de dados, não autoriza retenção indiscriminada e não autoriza execução de purge.
+
+**Efeito operacional:** migração 128 expressa a relação de cinco anos no esquema, mas a execução do vencimento, eliminação e comportamento em restauração ainda precisam de comprovação. Nenhuma coleta, encerramento real ou exclusão foi habilitada por esta decisão.

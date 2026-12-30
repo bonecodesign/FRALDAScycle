@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-30",
   "baseline": "28b5870dc7873e5874424c9ba9ee4489e578faf6",
   "denominator": 70,
   "requirements": [
@@ -631,8 +631,8 @@
         "tests/child-personalization-age-signals.test.mjs",
         "docs/fc354-child-age-signal-consent-guard.md"
       ],
-      "evidence": "Fundação inativa testada por HTTP/PostgreSQL: minimiza perfis, registra consentimento separado, governa disputas e limita acesso humano emergencial a dupla aprovação independente, leitura por 15 minutos, marca-d'água e auditoria sem copiar nascimento. FC-354 (23/11/2026), PR #353, CI 5/5 após repetição do job de navegador: derivação de faixa só para consentimento infantil vigente, opt-in explícito, perfil não suspenso e idade válida; dados fora da idade ou inválidos deixam de produzir sinal. Recurso permanece desligado por padrão.",
-      "reason": "Minimização técnica preparada e feature desligada; revisão jurídica/de privacidade continua obrigatória antes de qualquer coleta ou uso."
+      "evidence": "Fundação inativa testada por HTTP/PostgreSQL: minimiza perfis, registra consentimento separado, governa disputas e limita acesso humano emergencial a dupla aprovação independente, leitura por 15 minutos, marca-d'água e auditoria sem copiar nascimento. FC-354 (23/11/2026), PR #353, CI 5/5 após repetição do job de navegador: derivação de faixa só para consentimento infantil vigente, opt-in explícito, perfil não suspenso e idade válida; dados fora da idade ou inválidos deixam de produzir sinal. Recurso permanece desligado por padrão. Decisão interna PRIV-02 do fundador, registrada em 30/12/2026: consentimento específico e destacado do responsável escolhido para o perfil. PRIV-01 (necessidade/melhor interesse), retenção e prova de exclusão continuam pendentes. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação. Decisão interna PRIV-04 do fundador (30/12/2026): versão/hash do consentimento durante a conta e até cinco anos após encerramento, sem data/emoji; a execução do vencimento e eliminação ainda não foi comprovada.",
+      "reason": "As decisões internas PRIV-01/02 e a retenção da prova de consentimento estão registradas; runtime, backup, eventos históricos e demais gates ainda não têm prova suficiente. Feature desligada."
     },
     {
       "id": 27,
@@ -656,8 +656,8 @@
         "tests/responsible-registration-http-postgres.test.mjs",
         "docs/family-profile-foundation-beta.md"
       ],
-      "evidence": "Contrato e HTTP/PostgreSQL comprovam criação atômica opcional do responsável, endereço, aceite e primeiro perfil quando a feature familiar está habilitada. Rascunho anônimo usa AES-256-GCM por no máximo 24 horas e exclui CPF, nascimento, senha e convite.",
-      "reason": "Regra técnica integrada e inativa; ativação do perfil obrigatório continua bloqueada por revisão jurídica/de privacidade e flags explícitas."
+      "evidence": "Contrato e HTTP/PostgreSQL comprovam criação atômica opcional do responsável, endereço, aceite e primeiro perfil quando a feature familiar está habilitada. Rascunho anônimo usa AES-256-GCM por no máximo 24 horas e exclui CPF, nascimento, senha e convite. Decisão interna PRIV-02 do fundador registrada em 30/12/2026; o cadastro familiar segue opcional apenas quando a feature estiver habilitada, e a flag continua desligada. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação.",
+      "reason": "As decisões internas PRIV-01/02 estão registradas, mas o perfil obrigatório e o cadastro familiar seguem inativos até conclusão das salvaguardas e gates de ativação."
     },
     {
       "id": 28,
@@ -675,8 +675,8 @@
         "tests/child-personalization-age-signals.test.mjs",
         "docs/fc355-child-marketing-metadata-aliases.md"
       ],
-      "evidence": "Sinais internos contêm somente faixas etárias únicas; contrato específico exige consentimento FC-FAMILY-MARKETING-1, marca o compartilhamento externo como proibido e bloqueia recursivamente nascimento, emoji, identificadores de perfil e a própria faixa etária no payload de entrega a fornecedor. Testes negativos sintéticos cobrem campos diretos e aninhados; não existe rota ou integração real de parceiro. FC-354/355 (23/11/2026), PRs #353/#354 com CI 5/5: consentimento/idade são revalidados na seleção interna e aliases de nascimento, identificador, emoji e faixa em PT/EN são barrados nos metadados de saída, inclusive aninhados. Não houve parceiro ou campanha real; PRIV-06 permanece pendente.",
-      "reason": "Seleção interna e fronteira externa fail-closed foram preparadas, mas coleta, validade jurídica do consentimento condicionado, contrato, fornecedor e revisão de privacidade permanecem bloqueados."
+      "evidence": "Sinais internos contêm somente faixas etárias únicas; contrato específico exige consentimento FC-FAMILY-MARKETING-1, marca o compartilhamento externo como proibido e bloqueia recursivamente nascimento, emoji, identificadores de perfil e a própria faixa etária no payload de entrega a fornecedor. Testes negativos sintéticos cobrem campos diretos e aninhados; não existe rota ou integração real de parceiro. FC-354/355 (23/11/2026), PRs #353/#354 com CI 5/5: consentimento/idade são revalidados na seleção interna e aliases de nascimento, identificador, emoji e faixa em PT/EN são barrados nos metadados de saída, inclusive aninhados. Não houve parceiro ou campanha real; PRIV-06 permanece pendente. Decisão interna PRIV-02 do fundador: consentimento opcional separado para marketing familiar, sem enviar nascimento, emoji, identificadores ou faixa etária ao provedor de e-mail. Nenhum fornecedor ou campanha real foi homologado. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação.",
+      "reason": "O consentimento do responsável e o marketing opcional foram escolhidos internamente; contrato, fornecedor, fluxo real e demais salvaguardas ainda não existem. Sem coleta ou campanha."
     },
     {
       "id": 29,
@@ -725,8 +725,8 @@
         "tests/child-profile-http-postgres.test.mjs",
         "docs/family-profile-foundation-beta.md"
       ],
-      "evidence": "HTTP/PostgreSQL comprova isolamento por responsável e recusa contas de entregador e administrador; o recurso continua desligado por padrão.",
-      "reason": "Perfis familiares e operacionais estão tecnicamente separados; ativação ainda depende de revisão jurídica/de privacidade."
+      "evidence": "HTTP/PostgreSQL comprova isolamento por responsável e recusa contas de entregador e administrador; o recurso continua desligado por padrão. A decisão interna PRIV-02 do fundador foi registrada em 30/12/2026; separação técnica por conta e papéis segue comprovada somente em ambiente sintético. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação.",
+      "reason": "Perfis familiares e operacionais estão separados tecnicamente; decisões internas estão registradas, mas coleta e ativação continuam desligadas."
     },
     {
       "id": 32,
@@ -739,8 +739,8 @@
         "tests/child-profile-http-postgres.test.mjs",
         "docs/family-profile-foundation-beta.md"
       ],
-      "evidence": "HTTP/PostgreSQL cria e lista dois perfis privados distintos na mesma conta, sem nome, foto ou apelido.",
-      "reason": "Múltiplos perfis estão implementados atrás de feature flag; coleta continua bloqueada até revisão."
+      "evidence": "HTTP/PostgreSQL cria e lista dois perfis privados distintos na mesma conta, sem nome, foto ou apelido. A decisão interna PRIV-02 do fundador foi registrada em 30/12/2026; teste com dois perfis permanece sintético e atrás da feature flag. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação.",
+      "reason": "Múltiplos perfis estão implementados e aprovados no desenho, mas a coleta e a feature permanecem desligadas até comprovação das salvaguardas restantes."
     },
     {
       "id": 33,
@@ -755,8 +755,8 @@
         "tests/child-profile-http-postgres.test.mjs",
         "docs/family-profile-foundation-beta.md"
       ],
-      "evidence": "HTTP/PostgreSQL comprova correção versionada, remoção dos dois perfis, sessão ainda acessível com lista vazia e avisos internos minimizados por 12 meses, sem data de nascimento.",
-      "reason": "Correção, remoção, purga operacional e aviso minimizado estão implementados; ativação continua condicionada à revisão jurídica e de privacidade."
+      "evidence": "HTTP/PostgreSQL comprova correção versionada, remoção dos dois perfis, sessão ainda acessível com lista vazia e avisos internos minimizados por 12 meses, sem data de nascimento. A decisão interna PRIV-02 do fundador foi registrada em 30/12/2026; remoção técnica continua preparada sem prova de purga em produção/backup. Decisão interna PRIV-01 registrada em 30/12/2026: fundador mantém data completa para idade em meses, faixa de ofertas e encerramento aos 13 anos, com emoji somente visual. A decisão não prova execução em produção, backup ou eliminação.",
+      "reason": "Correção e remoção locais estão preparadas; prova de expurgo em produção/backup e restauração sem ressuscitar dados continua pendente. Feature desligada."
     },
     {
       "id": 34,
@@ -1010,7 +1010,7 @@
         "tests/account-closure-retention-plan.test.mjs",
         "docs/privacy-deletion-beta.md"
       ],
-      "evidence": "Senha e código por e-mail, janela de sete dias, bloqueio de novas operações, interrupção transacional da renovação Premium, cancelamento e revisão de pendências estão comprovados por HTTP/PostgreSQL. Após resolver obrigações, é criado um único inventário FC-CLOSURE-INVENTORY-2. Em 10/11/2026, o sistema passou a gerar também um plano idempotente com os prazos aprovados para financeiro, aceites, suporte, segurança, marketing, navegação, logs e dados infantis. A migração força revisão profissional pendente e proíbe execução ou apagamento automático; testes garantem ausência de DELETE de conta e preservação do titular.",
+      "evidence": "Senha e código por e-mail, janela de sete dias, bloqueio de novas operações, interrupção transacional da renovação Premium, cancelamento e revisão de pendências estão comprovados por HTTP/PostgreSQL. Após resolver obrigações, é criado um único inventário FC-CLOSURE-INVENTORY-2. Em 10/11/2026, o sistema passou a gerar também um plano idempotente com os prazos aprovados para financeiro, aceites, suporte, segurança, marketing, navegação, logs e dados infantis. A migração força revisão profissional pendente e proíbe execução ou apagamento automático; testes garantem ausência de DELETE de conta e preservação do titular. A decisão interna de cinco anos aplica-se somente à versão/hash de consentimento infantil; não aprova a retenção das demais categorias nem a execução da purga.",
       "reason": "Fluxo, inventário e plano técnico de retenção estão implementados. Purga final, identidade humana, decisão jurídica de cada categoria, comprovantes externos e atendimento integral dependem de revisão jurídica, privacidade e operação."
     },
     {

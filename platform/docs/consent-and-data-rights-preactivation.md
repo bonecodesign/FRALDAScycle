@@ -61,3 +61,8 @@ Permanecem pendentes a decisão do fundador sobre retenção por categoria e ano
 ## Governança do fundador — 30/12/2026
 
 O fundador é o único decisor disponível para diretrizes internas. O assistente pode comparar fontes, apontar riscos e preparar minutas; não constitui aprovação independente. A equipe não deve tratar a ausência de parecer externo como autorização técnica: coleta, exportação, aceite real de termos e purga permanecem desligados até decisões e evidências aplicáveis.
+
+
+## Decisão PRIV-04 do fundador — evidência de consentimento — 30/12/2026
+
+O fundador aprovou conservar a versão e o hash do texto de consentimento durante a conta e por até cinco anos após encerramento, sem data de nascimento, emoji ou atributos infantis. A finalidade pós-encerramento é documentar o aceite e resguardar o exercício regular de direitos quando necessário (LGPD, art. 7º, VI). O período é uma decisão interna, não um prazo geral imposto pela lei. A eliminação efetiva e a restauração sem ressuscitar dados continuam sem prova; os demais prazos por categoria permanecem pendentes.
