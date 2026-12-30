@@ -150,3 +150,14 @@ A decisão segue o desenho de consentimento específico já implementado e selec
 **Efeito operacional:** nenhuma coleta, personalização, campanha, exportação, purga ou produção é habilitada por esta decisão. As flags permanecem desligadas e os requisitos relacionados continuam nos estados registrados na matriz.
 
 Fontes oficiais: [LGPD consolidada, arts. 7º, 8º e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm); [Enunciado CD/ANPD nº 1/2023](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes).
+
+
+## Decisão interna do fundador — PRIV-01 — 30/12/2026
+
+**Decisão aprovada:** manter a data de nascimento completa na regra de produto já aprovada. O fundador escolheu esse campo para calcular idade em meses com precisão, gerar a faixa de ofertas correspondente e encerrar o perfil na transição dos 13 anos. O emoji permanece como campo de identificação visual interno, sem finalidade de marketing.
+
+A alternativa de armazenar somente uma faixa foi considerada; ela não permite recalcular a idade mensal nem a transição etária pela data. O fundador escolhe o dado completo dentro do escopo previamente definido, limitado a data de nascimento e emoji. Essa é uma justificativa interna de produto e melhor interesse, não uma afirmação de que a lei exige a data completa nem uma certificação de conformidade.
+
+Salvaguardas aprovadas para esse desenho: acesso do perfil restrito ao responsável autenticado; data completa não acessível a vendedor, entregador ou instituição; saída externa não contém data, emoji, identificador infantil ou faixa etária; consentimento específico; correção e remoção disponíveis; encerramento automático aos 13 anos. A segurança dessas salvaguardas em produção e a expiração/eliminação em cópias ainda precisam de prova.
+
+**Efeito operacional:** nenhuma coleta infantil é habilitada. A decisão aprova o desenho e sua justificativa interna, mas não preenche as evidências de runtime, retenção/backup, histórico de eventos, privacidade operacional ou decisão final de ativação. As flags permanecem desligadas.
