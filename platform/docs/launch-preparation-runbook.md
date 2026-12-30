@@ -1,13 +1,13 @@
 # Preparação operacional até o lançamento real
 
-**Piloto e produção permanecem bloqueados.** A preparação técnica tem resultados parciais. As aprovações externas e humanas continuam pendentes.
+**Piloto e produção permanecem bloqueados.** A preparação técnica tem resultados parciais. Decisões internas cabem ao fundador; provas de fornecedor, execução física e controles independentes continuam pendentes.
 
 A [matriz oficial](requirements-matrix.json) reúne 48 requisitos concluídos, 11 parciais e 11 bloqueados. A [fila de conclusão](https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-8103875298) agrupa os 22 itens em cinco frentes de trabalho e preserva as nove áreas do plano de novembro.
 
 | Frente | Itens da matriz | Áreas deste roteiro | Próxima prova que faz diferença |
 |---|---|---|---|
 | Pagamento, logística e fornecedores | 2, 3, 10, 12, 60, 61 | 1 e 7 | Demonstrar as reversões individuais e o resultado da disputa. Fechar tarifas, frete, prova de entrega, saída e decisão de seguro. |
-| Jurídico e privacidade | 26, 27, 28, 31, 32, 33, 45, 46 | 2 e 4 | Submeter perfis familiares, retenção, exclusão e termos à mesma rodada de revisão jurídica e de privacidade. |
+| Jurídico e privacidade | 26, 27, 28, 31, 32, 33, 45, 46 | 2 e 4 | O fundador avalia e registra finalidade, hipóteses legais consideradas, melhor interesse, retenção e versões; manter features desligadas até as salvaguardas aplicáveis. |
 | Infraestrutura e mídia | 41, 57, 59 | 3 e 6 | Comprovar a cadeia de imagens e medir a recuperação completa, com alertas e acesso segregado. |
 | Operação e doações | 49, 51, 56, 62 | 5 e 8 | Confirmar canais, escala, aceites das pessoas e capacidade das instituições. |
 | Piloto BH | 67 | 9 | Registrar os três resultados humanos que faltam. |
@@ -27,7 +27,7 @@ As 37 tarefas e 37 evidências são o escopo original. Para saber o que continua
 3. Evidência sensível fica em repositório privado; o GitHub público recebe somente referência opaca, resultado, data e aprovadores.
 4. A pessoa que executa não pode aprovar a própria evidência quando o gate exige independência.
 5. Achado crítico ou alto bloqueia lançamento. Achado médio precisa de mitigação antes do lançamento e correção em até 30 dias. Achado baixo vence em 90 dias ou antes da próxima expansão.
-6. Somente depois de todos os gates profissionais, humanos, técnicos e contratuais, o fundador registra a decisão final.
+6. Somente depois de todos os gates técnicos, contratuais, externos e de independência que realmente se aplicam, o fundador registra a decisão final. A assistência do Codex não preenche uma segunda função humana.
 
 ## Ordem e condição de saída
 
@@ -45,13 +45,13 @@ O [registro financeiro mais recente](https://github.com/bonecodesign/FRALDAScycl
 
 ### 2. Dados infantis e perfis familiares
 
-- nomear advogado e especialista de privacidade distintos;
-- reunir o [pacote de privacidade](approval-packets/01-privacidade-dados-infantis.md), o [dossiê dos perfis](legal/FC-LEGAL-AUDIT-004-dossie-dados-infantis-requisitos-26-33-v1.md) e o [inventário de exclusão](privacy-deletion-beta.md) para a mesma revisão;
-- preservar os campos da [pessoa jurídica própria](legal/FC-LEGAL-DEC-001-cnpj-proprio-pendente.md) em aberto até a confirmação dos dados da controladora;
-- obter tabela de dado, finalidade, base legal, acesso, retenção, eliminação e risco;
-- tratar achados e registrar parecer conjunto.
+- o fundador revisa o [pacote de privacidade](approval-packets/01-privacidade-dados-infantis.md), o [dossiê dos perfis](legal/FC-LEGAL-AUDIT-004-dossie-dados-infantis-requisitos-26-33-v1.md) e o [inventário de exclusão](privacy-deletion-beta.md);
+- registrar por dado a finalidade, hipótese legal considerada, acesso, retenção, eliminação, melhor interesse e risco residual;
+- preservar os campos da [pessoa jurídica própria](legal/FC-LEGAL-DEC-001-cnpj-proprio-pendente.md) até confirmar os dados reais da controladora;
+- registrar decisão e versão do fundador; o assistente pode localizar fontes e apontar lacunas, sem assinar nem aprovar;
+- manter coleta infantil desligada até decisões registradas e controles técnicos/operacionais aplicáveis comprovados. Acessos emergenciais que exigem dupla aprovação continuam indisponíveis sem segunda pessoa.
 
-**Saída:** pareceres assinados, documentos versionados e autorização final. Flags infantis continuam falsas até esse momento.
+**Saída:** registro datado do fundador e documentos versionados. Isso não é parecer profissional nem autorização automática de ativação.
 
 ### 3. Marketplace e mídia
 
@@ -65,13 +65,13 @@ O [registro financeiro mais recente](https://github.com/bonecodesign/FRALDAScycl
 ### 4. Exclusão, retenção e Termos
 
 - conferir as contagens de retenções de conteúdo e o histórico dos pedidos de preservação. A existência de um pedido histórico, inclusive recusado, não demonstra um bloqueio ativo. Verificar as obrigações vigentes em separado;
-- aprovar retenção por categoria;
-- aprovar Termos e Privacidade finais;
-- executar purga autorizada em ambiente isolado;
-- comprovar banco, objetos, cache e expiração de backup;
-- testar aviso e novo aceite de mudança relevante.
+- o fundador decide a retenção por categoria e registra fundamento, exceções e riscos;
+- o fundador aprova a versão final dos Termos e da Privacidade; nenhuma aceitação real é habilitada por esta decisão documental;
+- qualquer purga exige autorização específica, escopo delimitado e observação; não executar purga de produção agora;
+- comprovar banco, objetos, cache e expiração de backup antes de alegar exclusão integral;
+- preparar aviso e aceite, sem envio externo até aprovação e autorização explícitas.
 
-**Saída:** parecer, documentos finais, relatório de purga e evidência de comunicação/aceite.
+**Saída:** decisão do fundador, documentos versionados e, somente quando futuramente autorizados, relatório de purga e evidência de comunicação/aceite.
 
 ### 5. Notificações, suporte e incidentes
 

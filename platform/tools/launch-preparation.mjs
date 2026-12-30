@@ -31,7 +31,7 @@ export async function validateLaunchPreparation(
 ){
   const errors=[];
   if(!exactKeys(plan,PLAN_KEYS))errors.push('plan contains unknown or missing public fields');
-  if(plan?.schemaVersion!==1||plan?.asOf!=='2026-11-20'
+  if(plan?.schemaVersion!==1||plan?.asOf!=='2026-12-30'
     ||plan?.state!=='prepared-not-executed'
     ||plan?.sourceMatrix!=='docs/requirements-matrix.json'
     ||plan?.sourceBoard!=='config/codex-action-board.v1.json'){
@@ -68,7 +68,7 @@ export async function validateLaunchPreparation(
       ||!area.requiredRoles.includes('fundador')
       ||new Set(area.requiredRoles).size!==area.requiredRoles.length
       ||area.requiredRoles.some(role=>!ALLOWED_ROLES.has(role))){
-      errors.push(at+' requires valid segregated roles and final founder review');
+      errors.push(at+' requires valid functional review roles and final founder review');
     }
     requiredEvidence+=Array.isArray(area?.requiredEvidence)?area.requiredEvidence.length:0;
   }

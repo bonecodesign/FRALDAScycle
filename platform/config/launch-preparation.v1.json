@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-20",
+  "asOf": "2026-12-30",
   "state": "prepared-not-executed",
   "sourceMatrix": "docs/requirements-matrix.json",
   "sourceBoard": "config/codex-action-board.v1.json",
@@ -61,10 +61,10 @@
       "status": "waiting-human-or-external",
       "runbook": "docs/approval-packets/01-privacidade-dados-infantis.md",
       "taskIds": [
-        "appoint-legal-reviewer",
-        "appoint-privacy-reviewer",
-        "review-consolidated-prepilot-package",
-        "record-joint-opinion"
+        "founder-review-existing-founder-decisions",
+        "founder-assess-data-life-cycle-and-best-interest",
+        "founder-approve-privacy-legal-guidelines",
+        "maintain-child-feature-disabled-until-activation-gate"
       ],
       "requiredRoles": [
         "juridico",
@@ -73,10 +73,10 @@
         "fundador"
       ],
       "requiredEvidence": [
-        "legal-opinion",
-        "privacy-opinion",
+        "founder-decision-record",
         "data-lifecycle-table",
-        "approved-policy-versions"
+        "approved-policy-versions",
+        "feature-disabled-status"
       ],
       "evidenceReference": null,
       "approvalReference": null
@@ -122,8 +122,8 @@
       "status": "waiting-human-or-external",
       "runbook": "docs/privacy-deletion-beta.md",
       "taskIds": [
-        "approve-retention-by-category",
-        "approve-final-legal-documents",
+        "founder-decide-retention-by-category",
+        "founder-approve-final-legal-documents",
         "run-authorized-purge",
         "verify-material-change-notice"
       ],
@@ -134,7 +134,7 @@
         "fundador"
       ],
       "requiredEvidence": [
-        "retention-opinion",
+        "founder-retention-decision",
         "approved-terms-and-privacy",
         "purge-report",
         "notice-and-acceptance-report"

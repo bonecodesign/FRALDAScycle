@@ -1,6 +1,6 @@
 # FC-GATE-PRIV — Pacote decisório: dados infantis e perfis familiares
 
-**Situação em 08/11/2026:** pacote para análise e assinatura por profissional jurídico/privacidade e responsáveis de produto/segurança. **NÃO APROVADO; NÃO ATIVAR COLETA**. Esta minuta não é parecer jurídico, RIPD concluído, autorização de tratamento nem declaração de conformidade LGPD.
+**Governança em 30/12/2026:** pacote de decisão interna do fundador, com apoio do assistente em pesquisa, análise de riscos e organização das evidências. O fundador é o único aprovador disponível; as funções jurídico, privacidade e segurança no plano representam dimensões de análise, não pessoas distintas nem revisão independente. **NÃO ATIVAR COLETA**. O registro será uma decisão interna, não parecer jurídico profissional, RIPD concluído ou declaração de conformidade LGPD.
 
 ## O que está decidido no projeto e não deve ser reinventado
 
@@ -13,12 +13,12 @@
 
 ## Inventário técnico do ciclo de vida — 30/12/2026 (para revisão; não aprovado)
 
-Esta tabela consolida decisões técnicas já documentadas para apoiar PRIV-04 e o pacote pré-piloto. **Não aprova base legal, prazo, necessidade, eliminação ou ativação.** As retenções abaixo são valores/propostas registrados no código e nos documentos; execução em ambiente real e aprovação profissional continuam pendentes.
+Esta tabela consolida decisões técnicas já documentadas para apoiar PRIV-04 e o pacote pré-piloto. **Não aprova base legal, prazo, necessidade, eliminação ou ativação.** As retenções abaixo são valores/propostas registrados no código e nos documentos; execução em ambiente real e decisão formal do fundador continuam pendentes.
 
 | Classe / evento | Entrada e finalidade documentadas | Retenção / remoção documentada | Evidência existente | Lacuna que continua aberta |
 | --- | --- | --- | --- | --- |
-| Nascimento e emoji do perfil infantil | Informados pelo responsável; personalização e faixa etária | Nascimento mantido enquanto ativo; remoção o define como `NULL`; encerramento etário aos 13 anos remove a data. Emoji removido com o perfil. | `docs/family-profile-foundation-beta.md`; migrações 053 e 061; testes de ciclo de vida e perfil | Parecer sobre necessidade da data completa, prazo e exceções; ensaio real de exclusão e restauração. Feature permanece desligada. |
-| Evidência de consentimento | Versão e hash separados, sem copiar nascimento/emoji | Preparada para duração da conta e cinco anos após encerramento | Migração 128; `docs/family-profile-foundation-beta.md` | Prazo e fundamento precisam de aprovação jurídica; não há conclusão profissional. |
+| Nascimento e emoji do perfil infantil | Informados pelo responsável; personalização e faixa etária | Nascimento mantido enquanto ativo; remoção o define como `NULL`; encerramento etário aos 13 anos remove a data. Emoji removido com o perfil. | `docs/family-profile-foundation-beta.md`; migrações 053 e 061; testes de ciclo de vida e perfil | Decisão fundamentada do fundador sobre necessidade da data completa, prazo e exceções; ensaio real de exclusão e restauração. Feature permanece desligada. |
+| Evidência de consentimento | Versão e hash separados, sem copiar nascimento/emoji | Preparada para duração da conta e cinco anos após encerramento | Migração 128; `docs/family-profile-foundation-beta.md` | Prazo e fundamento precisam de decisão documentada do fundador; não há aprovação registrada. |
 | Avisos internos de perfil | Criação, correção, remoção e ciclo etário; avisos novos minimizados | Avisos de alteração expiram em 12 meses; eventos etários novos guardam somente canal/evento | Migrações 063/127; `docs/child-profile-dataflow-audit-2026-11-09.md` | Mensagens antigas podem conter emoji; inventariar e decidir retenção/descarte sem apagar logs indiscriminadamente. |
 | Contestação de responsabilidade | Referência opaca e decisão com acesso restrito | Referência expira em até 30 dias após decisão, com remoção idempotente preparada | `docs/family-profile-foundation-beta.md`; migração 129 e worker correspondente | Exceções, operação habilitada e prazo dependem de aprovação humana/jurídica. |
 | Segmentação/marketing familiar | Faixa derivada para seleção interna, sob consentimento separado | Contrato de saída bloqueia nascimento, emoji, IDs e faixa etária; nenhum dispatcher está ativado | `docs/child-profile-dataflow-audit-2026-11-09.md`; contratos e testes sintéticos de consentimento | Aprovação de finalidade/base legal e comprovação ponta a ponta com fornecedor homologado. |
@@ -27,12 +27,12 @@ Esta tabela consolida decisões técnicas já documentadas para apoiar PRIV-04 e
 
 Referências primárias consolidadas: `docs/family-profile-foundation-beta.md`, `docs/child-profile-dataflow-audit-2026-11-09.md`, `docs/privacy-deletion-beta.md` e `docs/recovery-activation-runbook.md`. A consolidação não altera os estados dos requisitos 26, 27, 28, 31, 32 e 33, nem preenche `evidenceReference` ou `approvalReference` no gate.
 
-## Questões únicas a submeter à revisão humana
+## Questões de decisão do fundador
 
-| Portão | Decisão exigida do revisor responsável | Prova que precisa existir |
+| Portão | Decisão que o fundador deve registrar | Prova que precisa existir |
 | --- | --- | --- |
-| PRIV-01 | Avaliar necessidade, proporcionalidade, risco e **melhor interesse da criança** para o uso da data completa; comparar alternativas com menor precisão. | Justificativa documentada por finalidade/campo, avaliação de risco e necessidade, revisor, versão e data |
-| PRIV-02 | Identificar e justificar hipóteses legais aplicáveis a cada tratamento de responsável e criança, inclusive marketing, sem presumir que uma só hipótese sirva para todos. | Quadro de finalidade × dado × base legal × direito do titular, parecer profissional |
+| PRIV-01 | Avaliar necessidade, proporcionalidade, risco e **melhor interesse da criança** para o uso da data completa; comparar alternativas com menor precisão. | Justificativa documentada por finalidade/campo, avaliação de risco e necessidade, decisão do fundador, versão e data |
+| PRIV-02 | Identificar e justificar as hipóteses legais consideradas para cada tratamento de responsável e criança, inclusive marketing, sem presumir que uma só hipótese sirva para todos. | Quadro de finalidade × dado × hipótese considerada × direito do titular, com justificativa e decisão datada do fundador |
 | PRIV-03 | Aprovar forma de comprovar autoridade do responsável, contestação de vínculo e uso excepcional por suporte, sem copiar documento infantil rotineiramente. | Protocolo de verificação/contestação, RBAC, dupla autorização, evidência de teste de abuso |
 | PRIV-04 | Aprovar períodos por classe de dado: cadastro, data ativa, correções, trilha consentimento e backup (projeto propõe expiração de backup em até 30 dias). | Mapa de retenção e descarte, prova de restauração sem ressuscitar dado removido, exceções legais |
 | PRIV-05 | Revisar consentimento, política, telas, direitos de correção/remoção e mudanças relevantes de termos, em linguagem clara para responsáveis. | Versões finais assinadas, trilha de aceite e retirada e amostras de comunicação, sem ativar envio |
@@ -46,10 +46,10 @@ Referências primárias consolidadas: `docs/family-profile-foundation-beta.md`, 
 1. **Inventário negativo e positivo de fluxo:** partir das rotas de cadastro e perfil, mapear entradas, persistência, logs, analytics, notificações, exclusão e backup para confirmar que dados infantis não escapam para provedores; sem ligar a feature.
 2. **Testes sintéticos:** perfis múltiplos isolados, menor privilégio, acesso de entregador/admin negado, remoção de último perfil, concorrência, versão de aceite, ausência de data em eventos, relatórios e marketing; validar desligamento por padrão.
 3. **Pacote de prova:** tabela `caminho → finalidade → risco → teste → resultado → pendência`, sem dados de crianças reais ou screenshots com dados pessoais.
-4. **Diferenças de minutas:** comparar políticas legadas e a PR jurídica #227 sem afirmar revisão ou criar versão final por conta própria.
+4. **Diferenças de minutas:** preparar comparação das políticas legadas e da PR jurídica #227 para decisão do fundador; o assistente não publica versão final nem declara conformidade.
 
 ## Critério de saída: NÃO automarcável
 
-Cada portão PRIV-01…07 requer responsável humano **a designar**, parecer/decisão com data e versão; não preenchê-los automaticamente. A aprovação documental, quando ocorrer, não liga a feature: ativação em ambiente real é decisão independente, condicionada a segurança, produto e governança.
+Cada portão PRIV-01…07 exige análise e registro datado do fundador, com versão, justificativa, risco residual e decisão; o assistente pode preparar o material, mas não aprovar em nome do fundador. A tabela de inventário já existente é evidência técnica, não aprovação. A decisão documental não liga a feature: qualquer ativação continua uma decisão separada e permanece bloqueada enquanto faltarem controles técnicos, provas externas ou salvaguardas independentes.
 
-**Sem conclusão nesta rodada:** nenhum dos IDs associados é promovido; continuam necessárias revisões profissionais e testes de homologação que ultrapassam o Codex.
+**Estado:** nenhum requisito é promovido por este ajuste. Os perfis infantis continuam desligados. Não se afirma parecer profissional nem conformidade certificada. Controles que realmente exigem segunda pessoa, fornecedor ou execução real permanecem pendentes.
