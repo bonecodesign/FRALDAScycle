@@ -11,6 +11,22 @@
 - Evidência técnica existente: `docs/family-profile-foundation-beta.md`, `tests/family-profile-foundation.test.mjs`, `tests/child-profile-http-postgres.test.mjs`, `tests/child-data-emergency-access-postgres.test.mjs`, `tests/registration-draft-postgres.test.mjs`.
 - **IDs impactados na matriz:** 26, 27, 28, 31, 32, 33, com interfaces de revisão adicionais aos IDs 45 e 46. Todos permanecem nos estados registrados em `docs/requirements-matrix.json`.
 
+## Inventário técnico do ciclo de vida — 30/12/2026 (para revisão; não aprovado)
+
+Esta tabela consolida decisões técnicas já documentadas para apoiar PRIV-04 e o pacote pré-piloto. **Não aprova base legal, prazo, necessidade, eliminação ou ativação.** As retenções abaixo são valores/propostas registrados no código e nos documentos; execução em ambiente real e aprovação profissional continuam pendentes.
+
+| Classe / evento | Entrada e finalidade documentadas | Retenção / remoção documentada | Evidência existente | Lacuna que continua aberta |
+| --- | --- | --- | --- | --- |
+| Nascimento e emoji do perfil infantil | Informados pelo responsável; personalização e faixa etária | Nascimento mantido enquanto ativo; remoção o define como `NULL`; encerramento etário aos 13 anos remove a data. Emoji removido com o perfil. | `docs/family-profile-foundation-beta.md`; migrações 053 e 061; testes de ciclo de vida e perfil | Parecer sobre necessidade da data completa, prazo e exceções; ensaio real de exclusão e restauração. Feature permanece desligada. |
+| Evidência de consentimento | Versão e hash separados, sem copiar nascimento/emoji | Preparada para duração da conta e cinco anos após encerramento | Migração 128; `docs/family-profile-foundation-beta.md` | Prazo e fundamento precisam de aprovação jurídica; não há conclusão profissional. |
+| Avisos internos de perfil | Criação, correção, remoção e ciclo etário; avisos novos minimizados | Avisos de alteração expiram em 12 meses; eventos etários novos guardam somente canal/evento | Migrações 063/127; `docs/child-profile-dataflow-audit-2026-11-09.md` | Mensagens antigas podem conter emoji; inventariar e decidir retenção/descarte sem apagar logs indiscriminadamente. |
+| Contestação de responsabilidade | Referência opaca e decisão com acesso restrito | Referência expira em até 30 dias após decisão, com remoção idempotente preparada | `docs/family-profile-foundation-beta.md`; migração 129 e worker correspondente | Exceções, operação habilitada e prazo dependem de aprovação humana/jurídica. |
+| Segmentação/marketing familiar | Faixa derivada para seleção interna, sob consentimento separado | Contrato de saída bloqueia nascimento, emoji, IDs e faixa etária; nenhum dispatcher está ativado | `docs/child-profile-dataflow-audit-2026-11-09.md`; contratos e testes sintéticos de consentimento | Aprovação de finalidade/base legal e comprovação ponta a ponta com fornecedor homologado. |
+| Cópias de backup | Dados podem permanecer em cópias operacionais | Documentação de produto propõe expiração em até 30 dias | `docs/family-profile-foundation-beta.md`; `docs/recovery-activation-runbook.md` | Não há prova de expiração real, retenção imutável ou restauração sem ressuscitar remoções; requisitos 57/59 seguem pendentes/parciais. |
+| Encerramento e exclusão da conta | Inventário por categoria para revisão | Execução de purga e exclusão automática continuam bloqueadas | `docs/privacy-deletion-beta.md`; testes sintéticos de retenção/encerramento | Definir retenção legal por classe, aprovar documentos e autorizar/observar purga antes de afirmar eliminação. |
+
+Referências primárias consolidadas: `docs/family-profile-foundation-beta.md`, `docs/child-profile-dataflow-audit-2026-11-09.md`, `docs/privacy-deletion-beta.md` e `docs/recovery-activation-runbook.md`. A consolidação não altera os estados dos requisitos 26, 27, 28, 31, 32 e 33, nem preenche `evidenceReference` ou `approvalReference` no gate.
+
 ## Questões únicas a submeter à revisão humana
 
 | Portão | Decisão exigida do revisor responsável | Prova que precisa existir |
