@@ -278,8 +278,8 @@
       "status": "waiting-human-or-external",
       "runbook": "docs/pilot-bh-human-homologation.md",
       "taskIds": [
-        "complete-publish-search-negotiate",
-        "complete-keyboard-check",
+        "reuse-publish-search-negotiate-evidence",
+        "reuse-keyboard-check-evidence",
         "complete-physical-device-matrix",
         "complete-screen-reader-check",
         "complete-rollback-owner"
