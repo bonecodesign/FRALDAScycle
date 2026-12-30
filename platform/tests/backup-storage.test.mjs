@@ -45,3 +45,17 @@ test('protected storage requires explicit integer retention without coercing str
   }
   assert.equal(createProtectedBackupStorage({...config,retentionDays:30}).configured,true);
 });
+
+test('protected backup storage cannot upload under the approved 30-day minimum',async()=>{
+  let uploads=0;
+  const config={enabled:true,endpoint:'https://storage.example.test/backups/',bearerToken:'fixture',kmsKeyId:'fixture-kms',fetchImpl:()=>{uploads++;throw new Error('unexpected upload');}};
+  for(const retentionDays of [0,1,7,15,29]){
+    const storage=createProtectedBackupStorage({...config,retentionDays});
+    assert.equal(storage.configured,false,String(retentionDays));
+    await assert.rejects(storage.put({key:'database/synthetic.dump',path:'/nonexistent',sha256Hex:'0'.repeat(64)}),/not configured/);
+  }
+  for(const retentionDays of [30,31,365]){
+    assert.equal(createProtectedBackupStorage({...config,retentionDays}).configured,true,String(retentionDays));
+  }
+  assert.equal(uploads,0);
+});
