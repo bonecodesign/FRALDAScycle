@@ -1,6 +1,6 @@
 # Consentimentos e direitos de dados — pré-ativação
 
-Estado em 2026-10-25: fundação técnica preparatória. Termos e políticas continuam em rascunho e dependem de revisão jurídica e de privacidade antes da ativação.
+Estado atualizado em 2026-12-30: fundação técnica preparatória. A decisão interna de Termos/Privacidade cabe ao fundador, com apoio analítico do assistente; a decisão não é parecer profissional. Documentos permanecem em rascunho até aprovação formal do fundador e autorização operacional separada.
 
 ## Consentimentos implementados nesta etapa
 
@@ -55,4 +55,9 @@ arquivos reais.
 
 O fluxo atual exige senha e código por e-mail vinculados à finalidade, abre a solicitação com janela cancelável de sete dias, bloqueia novas operações, interrompe a renovação Premium e preserva o acompanhamento de obrigações existentes. O worker classifica solicitações vencidas entre pendências operacionais e prontas para revisão; quando não há pendências, cria um inventário técnico único das categorias de dados. Ele nunca apaga a conta nem autoriza exclusão automática.
 
-Permanecem pendentes a classificação jurídica de retenção, a política de anonimização depois dos prazos legais, a conferência humana de identidade e o procedimento final de atendimento. `automaticErasureAllowed` permanece falso em todas as respostas e registros. Não ativar purga ou anonimização antes da matriz jurídica e de privacidade.
+Permanecem pendentes a decisão do fundador sobre retenção por categoria e anonimização após os prazos aplicáveis, a conferência de identidade e o procedimento final de atendimento. `automaticErasureAllowed` permanece falso em todas as respostas e registros. Não ativar purga ou anonimização antes da decisão documentada do fundador e das provas técnicas necessárias.
+
+
+## Governança do fundador — 30/12/2026
+
+O fundador é o único decisor disponível para diretrizes internas. O assistente pode comparar fontes, apontar riscos e preparar minutas; não constitui aprovação independente. A equipe não deve tratar a ausência de parecer externo como autorização técnica: coleta, exportação, aceite real de termos e purga permanecem desligados até decisões e evidências aplicáveis.

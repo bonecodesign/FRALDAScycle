@@ -20,7 +20,7 @@ Quando o prazo de sete dias termina e não existem obrigações operacionais abe
 | --- | --- | --- |
 | `approve-retention-by-category` | Inventário e plano técnico de retenção classificam dados e preservam `pending_professional_review`. Ver também `docs/consent-and-data-rights-preactivation.md`. | Pendente de decisão datada do fundador por categoria. Prazos propostos no código não são aprovação. |
 | `approve-final-legal-documents` | Catálogo versionado de Termos/Privacidade e histórico de aceite estão implementados; documentos atuais continuam em rascunho e a rota recusa aceite real. Ver `docs/account-terms-beta.md`. | Pendente de decisão datada do fundador sobre versão final e autorização separada de ativação. Não aceitar termos de teste como aceite real. |
-| `run-authorized-purge` | Pedido autenticado, janela cancelável e inventário técnico estão preparados; `automaticErasureAllowed=false` e nenhuma exclusão automática é autorizada. | Pendente de classificação aprovada, autorização humana e execução observada. Não executar purga agora. |
+| `run-authorized-purge` | Pedido autenticado, janela cancelável e inventário técnico estão preparados; `automaticErasureAllowed=false` e nenhuma exclusão automática é autorizada. | Pendente de decisão de retenção do fundador, autorização específica e execução observada em escopo isolado. Não executar purga de produção. |
 | `verify-material-change-notice` | Preferências e recibos de versão têm mecanismos técnicos; não há comprovação de aviso real associado a documentos finais ativos. Ver `docs/consent-and-data-rights-preactivation.md`. | Pendente de conteúdo aprovado e ensaio autorizado da comunicação/aceite; nenhuma mensagem externa foi enviada. |
 
 Esta reconciliação evita repetir testes de aceite, inventário ou retenção. Não preenche evidência/aceite do gate, não altera os estados dos requisitos 45/46 e não remove o NO-GO.
@@ -29,7 +29,7 @@ Esta reconciliação evita repetir testes de aceite, inventário ou retenção. 
 
 O inventário para análise jurídica somente pode ser preparado se todas as seis contagens obrigatórias de pendências internas forem **inteiros seguros iguais a zero**: transações ativas, casos de pagamento, disputas operacionais, bloqueios de conteúdo, ações de armazenamento pendentes e disputas familiares. Uma contagem ausente, nula, textual, negativa ou não finita passa a manter o pedido em `awaiting_obligations`, sem inventário e sem autorização de exclusão.
 
-O cálculo informativo do andamento também trata contagens negativas como pendentes. A rotina de manutenção aceita no máximo 50 solicitações por execução (inteiros 1–50), com recusa prévia de valores inválidos. Testes unitários verificam esses bloqueios sem comunicação externa. Permanecem pendentes a revisão jurídica de retenção por categoria, confirmação humana da identidade, capacidade de atendimento e autorização de qualquer purga.
+O cálculo informativo do andamento também trata contagens negativas como pendentes. A rotina de manutenção aceita no máximo 50 solicitações por execução (inteiros 1–50), com recusa prévia de valores inválidos. Testes unitários verificam esses bloqueios sem comunicação externa. Permanecem pendentes a decisão do fundador sobre retenção por categoria, confirmação de identidade, capacidade de atendimento e autorização de qualquer purga.
 
 O requisito formal 45 continua **parcial** e `automaticErasureAllowed: false` é preservado.
 
@@ -37,7 +37,7 @@ O requisito formal 45 continua **parcial** e `automaticErasureAllowed: false` é
 
 Quando o inventário chega a `ready_for_review`, a manutenção prepara também um plano idempotente `FC-CLOSURE-RETENTION-1`. O plano aplica somente os prazos já aprovados: financeiro e aceites por 5 anos; suporte comum e eventos de segurança por 12 meses; marketing por 30 dias; navegação por 90 dias; logs por 30 dias, com IP completo por 7; perfis infantis com expurgo operacional após aprovação e expiração em backups em até 30 dias. Chamados precisam ser classificados entre comuns e financeiros/jurídicos antes de qualquer execução.
 
-O banco força `policy_status=pending_professional_review`, `execution_allowed=false` e `automatic_erasure_allowed=false`. O plano não contém SQL de exclusão, não encerra a conta, não contata fornecedor e exige futuros comprovantes de eliminação externa. Assim, a implementação transforma decisões em instruções classificadas sem alegar aprovação jurídica ou purga real.
+O banco mantém `policy_status=pending_professional_review`, `execution_allowed=false` e `automatic_erasure_allowed=false`. O valor é um estado técnico legado de política ainda não registrada no sistema; não exige, por si só, que um profissional externo seja nomeado. O plano não contém SQL de exclusão, não encerra a conta, não contata fornecedor e exige futuros comprovantes de eliminação externa.
 
 
 ## Modelo atual de decisão — 30/12/2026
