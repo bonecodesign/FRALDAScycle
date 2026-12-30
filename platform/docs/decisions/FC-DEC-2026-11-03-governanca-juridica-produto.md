@@ -128,3 +128,12 @@ Se esse prazo vencer sem correção validada, a funcionalidade afetada será sus
 
 Achados baixos deverão ser resolvidos em até **90 dias corridos** ou antes da próxima expansão relevante de público, categoria, região ou integração, o que ocorrer primeiro. Permanecem registrados com responsável e rastreabilidade até o encerramento.
 
+
+
+## Atualização de governança do fundador — 30/12/2026
+
+O fundador informou que, no estágio atual, é a única pessoa que atua, resolve e aprova as decisões do FraldaCycle, inclusive as diretrizes internas de jurídico e privacidade. Esta orientação adota um modelo de decisão conduzido pelo fundador para o trabalho atual. O assistente pode pesquisar fontes, organizar riscos, preparar minutas e revisar consistência técnica; não é um segundo aprovador, advogado, auditor ou parecerista independente.
+
+A aprovação do fundador será registrada como **decisão interna do controlador/produto**, com data, versão, fundamento, riscos e limites. Ela não será descrita como parecer jurídico profissional nem como certificação de conformidade. As decisões de produto já aprovadas neste documento permanecem válidas até nova deliberação expressa.
+
+A aprovação documental não ativa coleta infantil, termos reais, envio externo, purga ou produção. As flags infantis, os adaptadores externos e o NO-GO permanecem como estão até que cada condição técnica e operacional aplicável seja comprovada. Controles que exijam independência real, prova de fornecedor ou ensaio físico continuam pendentes e não podem ser simulados pelo assistente.
