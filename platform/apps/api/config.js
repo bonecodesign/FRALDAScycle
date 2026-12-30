@@ -1,3 +1,4 @@
+import { decodeRegistrationDraftKey } from "./registration-draft-key.js";
 import { pilotBhConfig } from "./pilot-bh.js";
 import { validateExternalProviderEndpoint } from "./external-provider-endpoint.js";
 
@@ -154,8 +155,15 @@ export function loadConfig(env = process.env) {
   const registrationDraftEncryptionKey=env.REGISTRATION_DRAFT_ENCRYPTION_KEY??null;
   const registrationDraftsAcknowledged=env.REGISTRATION_DRAFTS_ACTIVATION_ACKNOWLEDGED==='true';
   if(registrationDraftsRequested&&!responsibleRegistrationEnabled)throw new Error('REGISTRATION_DRAFTS_ENABLED requires RESPONSIBLE_REGISTRATION_ENABLED=true');
-  if(registrationDraftsRequested&&Buffer.from(String(registrationDraftEncryptionKey??''),'base64url').length!==32)throw new Error('REGISTRATION_DRAFT_ENCRYPTION_KEY must be a base64url-encoded 32-byte key');
-  if(registrationDraftsRequested&&registrationDraftEncryptionKey===env.SESSION_SECRET)throw new Error('REGISTRATION_DRAFT_ENCRYPTION_KEY must not reuse SESSION_SECRET');
+  if(registrationDraftsRequested){
+    const key=decodeRegistrationDraftKey(registrationDraftEncryptionKey);
+    try{
+      const canonical=key.toString('base64url');
+      for(const [name,secret] of [['SESSION_SECRET',env.SESSION_SECRET],['RESPONSIBLE_CPF_HMAC_SECRET',responsibleCpfHmacSecret]]){
+        if(secret===canonical||secret===canonical+'=')throw new Error('REGISTRATION_DRAFT_ENCRYPTION_KEY must not reuse '+name);
+      }
+    }finally{key.fill(0);}
+  }
   if(nodeEnv==='production'&&registrationDraftsRequested&&!registrationDraftsAcknowledged)throw new Error('REGISTRATION_DRAFTS_ACTIVATION_ACKNOWLEDGED=true is required in production');
   const asaasSandboxEnabled=env.ASAAS_SANDBOX_ENABLED==='true';
   const asaasSandboxApiKey=env.ASAAS_SANDBOX_API_KEY??null;

@@ -86,3 +86,19 @@ test("colisão da impressão do CPF retorna conflito específico sem revelar o C
   await assert.rejects(service.register(payload()), error =>
     error.code === "cpf_already_registered" && error.status === 409 && !error.message.includes("529"));
 });
+
+test('draft configuration rejects malformed base64url and reuse of CPF or session secrets',()=>{
+  const key=Buffer.alloc(32,255).toString('base64url');
+  const env={NODE_ENV:'test',RESPONSIBLE_REGISTRATION_ENABLED:'true',RESPONSIBLE_CPF_HMAC_SECRET:secret,REGISTRATION_DRAFTS_ENABLED:'true'};
+  for(const invalid of [key+'\n',key.slice(0,12)+' '+key.slice(12),key+'==',key.replaceAll('_','/'),key.slice(0,-1)+'9',[key]]){
+    assert.throws(()=>loadConfig({...env,REGISTRATION_DRAFT_ENCRYPTION_KEY:invalid}),/REGISTRATION_DRAFT_ENCRYPTION_KEY/);
+  }
+  for(const field of ['SESSION_SECRET','RESPONSIBLE_CPF_HMAC_SECRET']){
+    for(const duplicate of [key,key+'=']){
+      assert.throws(()=>loadConfig({...env,[field]:duplicate,REGISTRATION_DRAFT_ENCRYPTION_KEY:key}),/must not reuse/);
+    }
+  }
+  for(const valid of [key,key+'=']){
+    assert.equal(loadConfig({...env,REGISTRATION_DRAFT_ENCRYPTION_KEY:valid}).registrationDraftsEnabled,true);
+  }
+});
