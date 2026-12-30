@@ -14,6 +14,19 @@ O canal crítico previsto é painel interno, e-mail e WhatsApp oficial. No Whats
 
 O painel técnico `/admin/operations` já registra incidentes, atribuição, contenção, monitoramento, resolução e histórico. Também pausa separadamente novas cobranças, reembolsos e preparação de repasses, sem editar saldo ou executar transferência. A sequência local de três aprovações e o segundo fator por e-mail sintético estão implementados; a homologação humana, a entrega real de e-mail e o WhatsApp permanecem pendentes.
 
+## Reconciliação do gate de comunicações/incidentes — 30/12/2026
+
+O contrato técnico já preparado não equivale a evidência operacional. Reaproveitar as provas existentes abaixo e manter pendentes somente os itens que exigem canal, pessoas ou observação reais.
+
+| Tarefa do gate | Evidência técnica existente para reaproveitar | O que continua pendente para o aceite |
+| --- | --- | --- |
+| `verify-official-email-channel` | Fila interna minimizada, destinatários elegíveis e adaptador externo inativo; cobertos pelos testes registrados na matriz para os requisitos 49/56. | Canal/remetente oficiais, provedor e template homologados, entrega de mensagem de teste autorizada e relatório de entrega. Fila local não prova entrega externa. |
+| `staff-support-shifts` | Fila e prévia interna de suporte; o manifesto FC-353 e o estado do requisito 51 registram explicitamente que não há equipe, escala ou SLA externos. | Pessoas designadas, turnos, cobertura, escalonamento e aceites privados; nenhum plantão foi presumido. |
+| `appoint-independent-incident-roles` | Modelo aprovado e fluxo técnico de atribuição/segregação, segundo fator e retomada 3→4→5; testes sintéticos e PostgreSQL já referenciados no estado do requisito 56. | Indicar titular técnico, substituto e observador distintos; obter aceite pessoal e disponibilidade em registro privado. O fundador conserva triagem/decisão final. |
+| `run-observed-incident-drill` | Contrato, runner, envelope de evidência e signoff sintéticos já testam contenção, aprovação conjunta e rollback. | Realizar sessão observada com os três cenários obrigatórios, papéis aceitos e registro privado; os testes automatizados não satisfazem esse item. |
+
+Resultado da reconciliação: evidência de implementação reutilizável; **nenhuma das quatro evidências do gate** (`channel-delivery-report`, `staffing-and-shift-acceptance`, `role-acceptances`, `incident-drill-report`) é promovida por esta tabela. Não altera estados formais dos requisitos 49, 51 e 56, nem autoriza canal externo, pessoas ou exercício. Sem mudança no NO-GO.
+
 ## Preparação
 
 Registre, antes da sessão, a versão do código, ambiente isolado, horário de início, pessoa responsável pela triagem, responsável técnico por interrupção e rollback, substituto e canal interno de acionamento. Os papéis precisam ser aceitos pelos participantes; deixe o campo pendente enquanto isso não ocorrer. Use apenas contas, pedidos e identificadores sintéticos.
