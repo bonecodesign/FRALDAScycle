@@ -35,6 +35,17 @@ Referências oficiais: [Conexões e SSL do Supabase](https://supabase.com/docs/g
 
 Os ensaios locais e de CI utilizam dados sintéticos e PostgreSQL descartável. Todos os portões externos permanecem `false`. A mudança desses valores exige recursos reais, responsáveis nomeados e evidência de homologação; portanto, o requisito 57 continua parcial e o projeto permanece NO-GO para produção.
 
+## Reconciliação das quatro tarefas do gate — 30/12/2026
+
+| Tarefa do gate | Evidência existente para reaproveitar | Lacuna que permanece |
+| --- | --- | --- |
+| `provision-private-backup-controls` | Contrato do adaptador externo exige HTTPS, checksum, não sobrescrita, KMS e retenção; PR #544 endureceu o limite mínimo de retenção no código. Evidências históricas de artefatos cifrados/Dropbox estão registradas em issue #339. | Storage/KMS/WORM, identidades, agendamento e alerta externos não foram provisionados/homologados. Presença por 32 dias não prova retenção imutável. |
+| `provision-secret-vault-identities` | Inventário, allowlist e políticas versionadas; a limpeza da identidade temporária FC576 no Supabase-BR foi concluída no escopo autorizado (registro [7931191404](https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-7931191404)). | Isso não é cofre externo nem identidade de serviço homologada; vault, logs, menores privilégios reais e responsáveis seguem pendentes. Não repetir a limpeza FC576. |
+| `reuse-scoped-isolated-restore-evidence` | FC570–573/FC574 comprovaram restauração isolada no escopo histórico de 621 linhas/207 entradas e conferências descritas nos registros. A checagem independente de presença/idade dos artefatos consta em [8132806420](https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-8132806420). | Reutilizar essa evidência; **não repetir a restauração**. Ela não prova backup nativo integral, RPO de 60 min, RTO de 240 min ponta a ponta ou recuperação sem ressuscitar remoções. |
+| `test-rotation-and-emergency-revocation` | Política e contratos de rotação/revogação (90/180 dias, emergência até 60 min, sobreposição limitada) têm guardas de código e testes sintéticos. | Não há exercício real com cofre/identidades, revogação, auditoria independente ou responsável. Não rotacionar credenciais reais. |
+
+A atualização evita uma restauração duplicada. Não altera flags de ativação nem as evidências exigidas `backup-control-report`, `vault-access-report`, `rpo-rto-restore-report` e `rotation-revocation-report`; nenhum gate fica aprovado por esta tabela.
+
 ## Responsabilidade humana aprovada em 20 de novembro de 2026
 
 O responsável técnico interno será titular da operação de backup, cofre e recuperação; o substituto técnico assumirá apenas em indisponibilidade formal. Uma pessoa independente observará o ensaio completo trimestral e não poderá executar a restauração que avalia. O nível 5 revisará e aprovará o resultado final.
