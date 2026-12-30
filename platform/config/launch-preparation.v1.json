@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-20",
-  "state": "prepared-not-executed",
+  "asOf": "2026-12-30",
+  "state": "consolidated-no-go",
   "sourceMatrix": "docs/requirements-matrix.json",
   "sourceBoard": "config/codex-action-board.v1.json",
   "founderOnlyNamed": true,
@@ -16,12 +16,33 @@
       "id": "finance",
       "order": 1,
       "title": "Pagamentos, frete e troca",
-      "requirementIds": [2, 3, 10, 12],
+      "requirementIds": [
+        2,
+        3,
+        10,
+        12
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/approval-packets/02-financeiro-gateway-logistica.md",
-      "taskIds": ["obtain-asaas-proposal", "approve-fees-and-split", "run-complete-financial-sandbox", "reconcile-provider-ledger"],
-      "requiredRoles": ["juridico", "financeiro", "contabilidade", "seguranca", "fundador"],
-      "requiredEvidence": ["provider-proposal", "approved-fee-table", "sandbox-report", "reconciliation-report"],
+      "taskIds": [
+        "obtain-asaas-proposal",
+        "approve-fees-and-split",
+        "run-complete-financial-sandbox",
+        "reconcile-provider-ledger"
+      ],
+      "requiredRoles": [
+        "juridico",
+        "financeiro",
+        "contabilidade",
+        "seguranca",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "provider-proposal",
+        "approved-fee-table",
+        "sandbox-report",
+        "reconciliation-report"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -29,12 +50,34 @@
       "id": "family-privacy",
       "order": 2,
       "title": "Dados infantis e perfis familiares",
-      "requirementIds": [26, 27, 28, 31, 32, 33],
+      "requirementIds": [
+        26,
+        27,
+        28,
+        31,
+        32,
+        33
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/approval-packets/01-privacidade-dados-infantis.md",
-      "taskIds": ["appoint-legal-reviewer", "appoint-privacy-reviewer", "review-consolidated-prepilot-package", "record-joint-opinion"],
-      "requiredRoles": ["juridico", "privacidade", "seguranca", "fundador"],
-      "requiredEvidence": ["legal-opinion", "privacy-opinion", "data-lifecycle-table", "approved-policy-versions"],
+      "taskIds": [
+        "appoint-legal-reviewer",
+        "appoint-privacy-reviewer",
+        "review-consolidated-prepilot-package",
+        "record-joint-opinion"
+      ],
+      "requiredRoles": [
+        "juridico",
+        "privacidade",
+        "seguranca",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "legal-opinion",
+        "privacy-opinion",
+        "data-lifecycle-table",
+        "approved-policy-versions"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -42,12 +85,29 @@
       "id": "visual-moderation",
       "order": 3,
       "title": "Marketplace e moderação de imagens",
-      "requirementIds": [41],
+      "requirementIds": [
+        41
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/media-provider-acceptance-fc310.md",
-      "taskIds": ["obtain-media-sandbox", "run-ocr-qr-benchmark", "review-false-results", "approve-media-privacy"],
-      "requiredRoles": ["moderacao", "privacidade", "seguranca", "fundador"],
-      "requiredEvidence": ["media-provider-report", "ocr-qr-metrics", "independent-review-report", "media-privacy-approval"],
+      "taskIds": [
+        "obtain-media-sandbox",
+        "run-ocr-qr-benchmark",
+        "review-false-results",
+        "approve-media-privacy"
+      ],
+      "requiredRoles": [
+        "moderacao",
+        "privacidade",
+        "seguranca",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "media-provider-report",
+        "ocr-qr-metrics",
+        "independent-review-report",
+        "media-privacy-approval"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -55,12 +115,30 @@
       "id": "account-terms",
       "order": 4,
       "title": "Exclusão de conta, retenção e Termos",
-      "requirementIds": [45, 46],
+      "requirementIds": [
+        45,
+        46
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/privacy-deletion-beta.md",
-      "taskIds": ["approve-retention-by-category", "approve-final-legal-documents", "run-authorized-purge", "verify-material-change-notice"],
-      "requiredRoles": ["juridico", "privacidade", "operacao", "fundador"],
-      "requiredEvidence": ["retention-opinion", "approved-terms-and-privacy", "purge-report", "notice-and-acceptance-report"],
+      "taskIds": [
+        "approve-retention-by-category",
+        "approve-final-legal-documents",
+        "run-authorized-purge",
+        "verify-material-change-notice"
+      ],
+      "requiredRoles": [
+        "juridico",
+        "privacidade",
+        "operacao",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "retention-opinion",
+        "approved-terms-and-privacy",
+        "purge-report",
+        "notice-and-acceptance-report"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -68,12 +146,32 @@
       "id": "communications-incidents",
       "order": 5,
       "title": "Notificações, suporte e incidentes",
-      "requirementIds": [49, 51, 56],
+      "requirementIds": [
+        49,
+        51,
+        56
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/incident-drill-local.md",
-      "taskIds": ["verify-official-email-channel", "staff-support-shifts", "appoint-independent-incident-roles", "run-observed-incident-drill"],
-      "requiredRoles": ["suporte", "operacao", "seguranca", "juridico", "fundador"],
-      "requiredEvidence": ["channel-delivery-report", "staffing-and-shift-acceptance", "role-acceptances", "incident-drill-report"],
+      "taskIds": [
+        "verify-official-email-channel",
+        "staff-support-shifts",
+        "appoint-independent-incident-roles",
+        "run-observed-incident-drill"
+      ],
+      "requiredRoles": [
+        "suporte",
+        "operacao",
+        "seguranca",
+        "juridico",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "channel-delivery-report",
+        "staffing-and-shift-acceptance",
+        "role-acceptances",
+        "incident-drill-report"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -81,12 +179,30 @@
       "id": "infrastructure",
       "order": 6,
       "title": "Backup, recuperação e credenciais",
-      "requirementIds": [57, 59],
+      "requirementIds": [
+        57,
+        59
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/recovery-activation-runbook.md",
-      "taskIds": ["provision-private-backup-controls", "provision-secret-vault-identities", "run-isolated-restore", "test-rotation-and-emergency-revocation"],
-      "requiredRoles": ["seguranca", "operacao", "observador", "fundador"],
-      "requiredEvidence": ["backup-control-report", "vault-access-report", "rpo-rto-restore-report", "rotation-revocation-report"],
+      "taskIds": [
+        "provision-private-backup-controls",
+        "provision-secret-vault-identities",
+        "run-isolated-restore",
+        "test-rotation-and-emergency-revocation"
+      ],
+      "requiredRoles": [
+        "seguranca",
+        "operacao",
+        "observador",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "backup-control-report",
+        "vault-access-report",
+        "rpo-rto-restore-report",
+        "rotation-revocation-report"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -94,12 +210,31 @@
       "id": "vendors-insurance",
       "order": 7,
       "title": "Fornecedores, saída e seguro",
-      "requirementIds": [60, 61],
+      "requirementIds": [
+        60,
+        61
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/provider-due-diligence.md",
-      "taskIds": ["review-provider-exit-terms", "verify-data-export-and-deletion", "decide-insurance-contract", "approve-provider-continuity"],
-      "requiredRoles": ["juridico", "financeiro", "seguranca", "operacao", "fundador"],
-      "requiredEvidence": ["exit-terms-review", "portability-deletion-report", "insurance-decision", "continuity-approval"],
+      "taskIds": [
+        "review-provider-exit-terms",
+        "verify-data-export-and-deletion",
+        "decide-insurance-contract",
+        "approve-provider-continuity"
+      ],
+      "requiredRoles": [
+        "juridico",
+        "financeiro",
+        "seguranca",
+        "operacao",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "exit-terms-review",
+        "portability-deletion-report",
+        "insurance-decision",
+        "continuity-approval"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -107,12 +242,29 @@
       "id": "institutions",
       "order": 8,
       "title": "Instituições e doações",
-      "requirementIds": [62],
+      "requirementIds": [
+        62
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/institution-access-beta.md",
-      "taskIds": ["select-one-or-two-bh-institutions", "verify-documents-and-representative", "verify-receiving-capacity", "run-synthetic-pickup-rehearsal"],
-      "requiredRoles": ["operacao", "juridico", "produto", "fundador"],
-      "requiredEvidence": ["institution-document-review", "representative-acceptance", "capacity-report", "pickup-rehearsal-report"],
+      "taskIds": [
+        "select-one-or-two-bh-institutions",
+        "verify-documents-and-representative",
+        "verify-receiving-capacity",
+        "run-synthetic-pickup-rehearsal"
+      ],
+      "requiredRoles": [
+        "operacao",
+        "juridico",
+        "produto",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "institution-document-review",
+        "representative-acceptance",
+        "capacity-report",
+        "pickup-rehearsal-report"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     },
@@ -120,12 +272,31 @@
       "id": "pilot-accessibility",
       "order": 9,
       "title": "Piloto BH e acessibilidade",
-      "requirementIds": [67],
+      "requirementIds": [
+        67
+      ],
       "status": "waiting-human-or-external",
       "runbook": "docs/pilot-bh-human-homologation.md",
-      "taskIds": ["complete-publish-search-negotiate", "complete-keyboard-check", "complete-physical-device-matrix", "complete-screen-reader-check", "complete-rollback-owner"],
-      "requiredRoles": ["acessibilidade", "operacao", "observador", "fundador"],
-      "requiredEvidence": ["end-to-end-pilot-report", "keyboard-report", "physical-device-report", "screen-reader-report", "rollback-and-go-no-go-record"],
+      "taskIds": [
+        "complete-publish-search-negotiate",
+        "complete-keyboard-check",
+        "complete-physical-device-matrix",
+        "complete-screen-reader-check",
+        "complete-rollback-owner"
+      ],
+      "requiredRoles": [
+        "acessibilidade",
+        "operacao",
+        "observador",
+        "fundador"
+      ],
+      "requiredEvidence": [
+        "end-to-end-pilot-report",
+        "keyboard-report",
+        "physical-device-report",
+        "screen-reader-report",
+        "rollback-and-go-no-go-record"
+      ],
       "evidenceReference": null,
       "approvalReference": null
     }
@@ -136,5 +307,46 @@
     "founderDecisionRecorded": false,
     "launchAuthorized": false,
     "approvalReference": null
+  },
+  "consolidation": {
+    "baselineRequirementCounts": {
+      "completed": 48,
+      "partial": 11,
+      "blocked": 11,
+      "total": 70
+    },
+    "activeMarco": "Marco Definitivo — Entrega 06",
+    "sourceMatrixStatusUpdatedAt": "2026-12-12",
+    "sourceMatrixBaselineIsHistorical": true,
+    "sourceEvidenceComments": [
+      8204332221,
+      8216418301,
+      8216578179,
+      8225779687,
+      8227440369
+    ],
+    "sourceMainCommit": "d03dcc0a8eb28ffdf2f6a0ca483980ff4d15af40",
+    "checks": {
+      "launchArtifactsPresent": false,
+      "allNineAreasApproved": false,
+      "humanApprovalsPresent": false,
+      "externalProviderGatesClosed": false,
+      "technicalEvidenceEnoughForLaunch": false
+    },
+    "rules": [
+      "Do not change matrix requirement state or denominator from code-only changes.",
+      "Do not mark any area approved without its specific evidence and independent role acceptance.",
+      "Keep data collection, external providers, real payments, feature activation, and launch disabled until all launch gates are approved.",
+      "Reconcile each existing task against evidence already recorded before asking for a new human action.",
+      "When a provider or human approval is the only blocker, record the concrete missing evidence and owner; do not create duplicate tests or repeat sandbox operations."
+    ],
+    "nextActionSequence": [
+      "Record and cross-reference existing evidence for each of the 37 existing tasks; update only supported references and statuses.",
+      "Resolve the existing PagBank support form with founder-provided identity and contact through its official intake, or register that the external response is awaited.",
+      "Collect the consolidated legal/privacy and operator sign-offs for the existing review packet; technical validation in PR #547 does not approve legal content.",
+      "Resolve finance, media, infrastructure, vendor, institutions, support, and pilot blockers using their existing runbooks; reuse existing homologation evidence.",
+      "Recompute the launch gate only after every area has evidenceReference and approvalReference and all 70 matrix criteria meet original acceptance.",
+      "Record final GO/NO-GO with the founder's actual approval; never infer launch authorization."
+    ]
   }
 }
