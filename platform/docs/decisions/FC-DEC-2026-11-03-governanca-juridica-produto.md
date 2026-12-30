@@ -161,3 +161,12 @@ A alternativa de armazenar somente uma faixa foi considerada; ela não permite r
 Salvaguardas aprovadas para esse desenho: acesso do perfil restrito ao responsável autenticado; data completa não acessível a vendedor, entregador ou instituição; saída externa não contém data, emoji, identificador infantil ou faixa etária; consentimento específico; correção e remoção disponíveis; encerramento automático aos 13 anos. A segurança dessas salvaguardas em produção e a expiração/eliminação em cópias ainda precisam de prova.
 
 **Efeito operacional:** nenhuma coleta infantil é habilitada. A decisão aprova o desenho e sua justificativa interna, mas não preenche as evidências de runtime, retenção/backup, histórico de eventos, privacidade operacional ou decisão final de ativação. As flags permanecem desligadas.
+
+
+## Decisão interna do fundador — PRIV-04 (evidência de consentimento) — 30/12/2026
+
+**Decisão aprovada:** conservar, durante a conta e por até cinco anos após o encerramento, somente a versão e o hash do texto de consentimento, sem data de nascimento, emoji ou atributos infantis. A finalidade pós-encerramento é documentar o aceite e resguardar o exercício regular de direitos quando necessário, com referência ao art. 7º, VI, da LGPD.
+
+O prazo de cinco anos é uma decisão interna para esta evidência; não é apresentado como prazo geral imposto pela lei. O fundador pode rever o prazo se finalidade, necessidade ou riscos mudarem. A decisão não cobre os prazos de outras categorias de dados, não autoriza retenção indiscriminada e não autoriza execução de purge.
+
+**Efeito operacional:** migração 128 expressa a relação de cinco anos no esquema, mas a execução do vencimento, eliminação e comportamento em restauração ainda precisam de comprovação. Nenhuma coleta, encerramento real ou exclusão foi habilitada por esta decisão.
