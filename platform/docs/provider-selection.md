@@ -83,4 +83,4 @@ Os mecanismos específicos de Asaas e Lalamove já possuem confirmações própr
 
 ## Atualização do item 12 — 26/12/2026
 
-O fundador aprovou o cliente como pagador da tarifa de processamento financeiro do frete. A implementação local declara essa atribuição e mantém a tarifa desconhecida; o valor real, o contrato, a conciliação e o repasse seguem sem homologação. As referências de standby acima descrevem o estado anterior à decisão e não devem ser usadas para pedir novamente quem paga.\n
+O fundador aprovou o cliente como pagador da tarifa de processamento financeiro do frete. A implementação local declara essa atribuição e mantém a tarifa desconhecida; o valor real, o contrato, a conciliação e o repasse seguem sem homologação. As referências de standby acima descrevem o estado anterior à decisão e não devem ser usadas para pedir novamente quem paga.
