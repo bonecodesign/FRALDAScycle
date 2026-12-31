@@ -45,4 +45,4 @@
 
 ## Atualização do requisito 12 — 26/12/2026
 
-O fundador aprovou que o cliente absorva a tarifa de processamento financeiro do frete. O código local declara `processingFeePayer: "customer"` no contrato de projeção e no breakdown. Isso não altera o percentual de 5% da comissão logística da FraldaCycle. A tarifa do processador permanece desconhecida (`null`), o total final com essa tarifa não é apresentado e o checkout com frete segue bloqueado. Item 12 permanece `bloqueado` até tarifa/condições contratuais, cálculo final e conciliação/repasse externos serem homologados.\n
+O fundador aprovou que o cliente absorva a tarifa de processamento financeiro do frete. O código local declara `processingFeePayer: "customer"` no contrato de projeção e no breakdown. Isso não altera o percentual de 5% da comissão logística da FraldaCycle. A tarifa do processador permanece desconhecida (`null`), o total final com essa tarifa não é apresentado e o checkout com frete segue bloqueado. Item 12 permanece `bloqueado` até tarifa/condições contratuais, cálculo final e conciliação/repasse externos serem homologados.
