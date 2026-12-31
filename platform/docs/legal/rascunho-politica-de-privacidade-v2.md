@@ -1,6 +1,6 @@
 # Política de Privacidade FraldaCycle — rascunho v2
 
-Estado: **pré-operacional, não vigente e pendente de revisão jurídica e do encarregado**.
+Estado: **minuta pré-operacional, não vigente**. As decisões internas do fundador e as pendências estão no [registro de retenção](../privacy-retention-decision-register-2026-12-30.md). A minuta não comprova operação, expurgo ou homologação de fornecedor.
 
 Controladora: `[RAZÃO SOCIAL]`, CNPJ `[CNPJ]`, endereço `[ENDEREÇO]`.  
 Canal de privacidade: `[PRIVACIDADE]`.  
@@ -27,7 +27,7 @@ O responsável pode corrigir ou remover perfis na sessão autenticada. A remoç�
 
 A personalização etária muda somente a ordem padrão de ofertas; não bloqueia produtos nem revela perfil a terceiros. Após encerramento etário do último perfil, usa-se relevância geral.
 
-Marketing etário exige consentimento separado, opcional e desmarcado por padrão. Usa apenas faixas amplas. O fornecedor de e-mail recebe destinatário, mensagem pronta e identificador técnico, nunca data, emoji, quantidade de perfis ou código de faixa. Cancelamento de marketing produz efeito em até 24 horas.
+Marketing etário exige consentimento separado, opcional e desmarcado por padrão. A seleção por faixa ocorre apenas internamente. Nenhum parceiro ou fornecedor recebe faixa etária, nascimento, emoji ou identificador infantil. A coleta e campanhas permanecem desligadas, sem fornecedor ou fluxo real homologado. Cancelamento de marketing produz efeito em até 24 horas.
 
 ## 5. Operações, logística e fotos
 
@@ -55,7 +55,7 @@ Solicitação é protocolada no nível 1, validada no nível 2, autorizada minim
 
 ## 11. Retenção
 
-| Dado | Prazo aprovado de produto |
+| Dado | Prazo interno ou proposta pendente |
 |---|---|
 | Cadastro incompleto | 24 horas |
 | Data de perfil removido | eliminação operacional imediata; backup até 30 dias |
@@ -64,11 +64,11 @@ Solicitação é protocolada no nível 1, validada no nível 2, autorizada minim
 | Foto de entrega | 30 dias; disputa até 90 dias após encerramento |
 | Documento de disputa familiar | até 30 dias após decisão |
 | Cópia de certidão do entregador | até 30 dias após validação |
-| Logs técnicos | 30 dias; IP completo por 7 dias e depois mascarado |
-| Eventos de marketing individual | 30 dias; navegação autorizada até 90 dias |
-| Registros financeiros | 5 anos, sujeitos a validação contábil/jurídica |
+| Logs técnicos | Proposta pendente: 30 dias; IP completo por 7 dias e depois mascarado |
+| Eventos de marketing individual | Proposta pendente: 30 dias; navegação autorizada até 90 dias |
+| Registros financeiros | Proposta pendente: 5 anos, sujeita a análise das obrigações aplicáveis |
 
-Prazos permanecem sujeitos a validação profissional e obrigação legal específica.
+Os prazos propostos não são decisões aprovadas nem autorizam expurgo. As decisões internas não demonstram execução real; dependem de inventário, controles e comprovação operacional.
 
 ## 12. Direitos e segurança
 
