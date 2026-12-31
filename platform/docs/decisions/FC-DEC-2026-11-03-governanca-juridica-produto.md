@@ -177,3 +177,10 @@ O prazo de cinco anos é uma decisão interna para esta evidência; não é apre
 **Decisão aprovada:** a faixa etária derivada pode ser usada somente internamente para seleção de ofertas e, quando houver consentimento opcional separado, para selecionar marketing familiar. A faixa etária, data de nascimento, emoji e identificadores de perfis infantis não serão enviados a parceiros nem a fornecedores. Fornecedor de e-mail recebe somente destinatário, conteúdo final e identificador técnico, sem sinal etário ou atributo infantil.
 
 Esta regra de fronteira externa não aprova integração, campanha ou compartilhamento real. A implementação e os testes sintéticos confirmam uma parte do contrato; comprovação ponta a ponta com fornecedor não existe. Nenhuma coleta infantil ou campanha é habilitada, e a feature permanece desligada.
+
+
+## Decisão interna do fundador — PRIV-07 — 30/12/2026
+
+**Decisão aprovada:** diante de incidente que possa envolver dados infantis, conter o evento, preservar somente evidência mínima necessária sob acesso restrito e avaliar, caso a caso, a comunicação à pessoa afetada e à ANPD conforme os critérios legais e regulamentares aplicáveis. Não há aviso externo automático: a avaliação deve registrar risco, alcance, fundamento, decisão, responsável e eventual prazo aplicável.
+
+Esta decisão interna não constitui plano operacional homologado, não substitui a avaliação dos fatos de cada incidente e não autoriza comunicação real por canal ainda não verificado. Identidades e aceites dos responsáveis, canais, contrato de fornecedor e exercício humano observado continuam pendentes. O acesso excepcional a perfil infantil permanece desligado enquanto não existir segunda pessoa independente; o assistente não conta como aprovador independente. Nenhuma coleta ou operação é habilitada por esta decisão.
