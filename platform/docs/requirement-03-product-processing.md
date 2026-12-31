@@ -10,7 +10,7 @@ Exemplo sintético: produto de R$ 100,00, comissão FraldaCycle R$ 8,00, parcela
 
 ## Bloqueios externos mantidos
 
-- Proposta contratual com preço, tarifas por método, retenções, estornos, chargebacks e split; definir responsabilidade por tarifas do frete sem misturar com o item 12 em standby.
+- Proposta contratual com preço, tarifas por método, retenções, estornos, chargebacks e split. A tarifa de processamento do produto permanece atribuída ao vendedor; para o frete, o fundador aprovou em 26/12/2026 que o cliente absorva a tarifa (item 12). O valor real e a liquidação continuam pendentes de contrato e homologação.
 - Contrato de marketplace/pagamentos, LGPD/PCI, escrow/garantias e destinatários aptos.
 - Sandbox, segurança de credenciais, reconciliação assinada de cobranças e webhooks, observabilidade, reversões e homologação com a equipe responsável.
 - Aprovação expressa antes de qualquer ativação, cobrança, repasse, provisão paga ou publicação externa.

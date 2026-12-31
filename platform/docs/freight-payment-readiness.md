@@ -12,7 +12,7 @@ Quando houver cotação de entrega, ela precisa estar `confirmed`, ter sido acei
 - comissão logística de 5% da FraldaCycle;
 - valor total apresentado ao comprador.
 
-A tarifa de processamento não é inventada: `providerProcessingFeeCents: null`. O resultado declara `externalChargeCreated: false` e `freightCheckoutBlocked: true` quando há frete. **Não cria cobrança, split remoto, repasse nem promessa de entrega.** A contratação e a homologação financeira continuam obrigatórias.
+A decisão interna do fundador define o cliente como pagador da tarifa de processamento do frete. Essa tarifa é separada da comissão logística de 5% da FraldaCycle. Como o valor do processador segue desconhecido, `providerProcessingFeeCents` e `customerTotalWithProcessingCents` permanecem `null`; o resultado declara `externalChargeCreated: false` e `freightCheckoutBlocked: true` quando há frete. **Não cria cobrança, split remoto, repasse nem promessa de entrega.** A contratação e a homologação financeira continuam obrigatórias.
 
 ## Proteção contra cobrança incompleta
 
@@ -26,4 +26,4 @@ Os testes `payments.test.mjs` cobrem cálculo, autenticação, inconsistências 
 
 ## O que continua faltando
 
-Processador de pagamentos contratado e configurado; tarifa real; divisão/retenção e conciliação do frete por recebedor; idempotência de liquidação; reversões; entrega homologada e prova operacional. Os itens 2, 9 e 11 da matriz de requisitos continuam parciais até essas evidências existirem. O item 12 (processamento da tarifa financeira do frete) permanece em standby conforme a decisão comercial vigente.
+Processador de pagamentos contratado e configurado; tarifa real; divisão/retenção e conciliação do frete por recebedor; idempotência de liquidação; reversões; entrega homologada e prova operacional. Os itens 2, 9 e 11 da matriz de requisitos continuam parciais até essas evidências existirem. O item 12 continua bloqueado para tarifa real, contrato, conciliação e repasse externo. A decisão de que o cliente paga a tarifa já está registrada e exposta no cálculo local; ela não representa tarifa homologada nem libera checkout.

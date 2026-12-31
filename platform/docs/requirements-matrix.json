@@ -306,12 +306,14 @@
       "status": "bloqueado",
       "references": [
         "packages/contracts/commercial-rules.js",
+        "packages/contracts/freight-processing-cost.js",
         "apps/api/payment-service.js",
-        "tests/commercial-rules.test.mjs",
-        "tests/payments.test.mjs"
+        "tests/freight-processing-cost.test.mjs",
+        "tests/delivery-quote-checkout.test.mjs",
+        "tests/freight-settlement.test.mjs"
       ],
-      "evidence": "CI do commit 9491eae: testes automatizados; escopo e limites em beta-inspection-2026-10-05.md.",
-      "reason": "Fundador aprovou que o cliente absorve a tarifa de processamento do frete (issue #339, comentário 8170951299). Regra técnica e homologação de tarifa, cálculo, transparência, conciliação e repasse externo permanecem pendentes; o requisito continua bloqueado."
+      "evidence": "Contrato local e testes sintéticos existentes cobrem pagador cliente e tarifa desconhecida; não comprovam preço, cobrança ou liquidação do provedor.",
+      "reason": "Decisão interna do fundador: cliente absorve a tarifa de processamento financeiro do frete (issue #339, comentário 8170951299). O contrato e o breakdown expõem processingFeePayer=customer; a tarifa real e o total final com processamento permanecem null, com checkout bloqueado. Faltam condições contratuais, tarifa, conciliação e repasse externo; o requisito continua bloqueado."
     },
     {
       "id": 13,
