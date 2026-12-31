@@ -1008,10 +1008,11 @@
         "tests/account-closure-inventory.test.mjs",
         "tests/account-closure-retention-postgres.test.mjs",
         "tests/account-closure-retention-plan.test.mjs",
-        "docs/privacy-deletion-beta.md"
+        "docs/privacy-deletion-beta.md",
+        "docs/privacy-retention-decision-register-2026-12-30.md"
       ],
-      "evidence": "Senha e código por e-mail, janela de sete dias, bloqueio de novas operações, interrupção transacional da renovação Premium, cancelamento e revisão de pendências estão comprovados por HTTP/PostgreSQL. Após resolver obrigações, é criado um único inventário FC-CLOSURE-INVENTORY-2. Em 10/11/2026, o sistema passou a gerar também um plano idempotente com os prazos aprovados para financeiro, aceites, suporte, segurança, marketing, navegação, logs e dados infantis. A migração força revisão profissional pendente e proíbe execução ou apagamento automático; testes garantem ausência de DELETE de conta e preservação do titular. A decisão interna de cinco anos aplica-se somente à versão/hash de consentimento infantil; não aprova a retenção das demais categorias nem a execução da purga.",
-      "reason": "Fluxo, inventário e plano técnico de retenção estão implementados. Purga final, identidade humana, decisão jurídica de cada categoria, comprovantes externos e atendimento integral dependem de revisão jurídica, privacidade e operação."
+      "evidence": "Senha e código por e-mail, janela de sete dias, bloqueio de novas operações, interrupção transacional da renovação Premium, cancelamento e revisão de pendências estão comprovados por HTTP/PostgreSQL. O sistema gera inventário e plano idempotente de retenção. Decisões internas do fundador já cobrem períodos específicos (cadastro incompleto 24 h, remoção e backup de perfil infantil, prova de consentimento, histórico de alterações, fotos/disputas, certidão e exportação), consolidados em docs/privacy-retention-decision-register-2026-12-30.md. Permanecem sem decisão os períodos propostos para logs/IP, marketing/navegação, registros financeiros e classes de conta adulta/suporte/transação/fornecedor. A execução de expurgo e a restauração sem ressuscitar dados continuam sem prova.",
+      "reason": "Fluxo, inventário e plano técnico de retenção estão implementados. Algumas categorias têm prazo interno aprovado e outras continuam propostas ou sem inventário; expurgo final, prova externa, restauração correta e atendimento real seguem pendentes. Nenhuma purga está autorizada."
     },
     {
       "id": 46,
@@ -1337,10 +1338,11 @@
         "apps/app/delivery-proof.html",
         "apps/site/help.html",
         "docs/legal/politicas-privacidade-cookies-termos-pre-operacionais.md",
-        "docs/product-readiness-plan.md"
+        "docs/product-readiness-plan.md",
+        "docs/decisions/FC-DEC-2026-11-03-governanca-juridica-produto.md"
       ],
-      "evidence": "CI do commit 9491eae: testes automatizados; escopo e limites em beta-inspection-2026-10-05.md. Revisão local da cópia das três superfícies em outubro de 2026 removeu afirmação de cobertura ativa e a opção marcada de seguro nas telas de entrega; regressão navegável 83/83 e contratos visuais 11/11 aprovados.",
-      "reason": "Cópia local revisada sem prometer cobertura ativa; contratação, limites, exclusões e homologação do seguro ainda pendentes."
+      "evidence": "Revisão local removeu afirmações de cobertura ativa e a opção marcada de seguro nas telas de entrega; regressão navegável 83/83 e contratos visuais 11/11 aprovados. Decisão interna do fundador: não contratar seguro específico da plataforma para o piloto e não prometer cobertura; direitos legais e eventuais obrigações obrigatórias permanecem preservados. As minutas LEG-09/10 mantêm esse limite.",
+      "reason": "A regra de produto para o piloto é não oferecer seguro específico e não alegar cobertura. Requisito permanece parcial até revisão final de termos/interfaces e confirmação das obrigações legais aplicáveis; nenhuma contratação ou cobertura foi afirmada."
     },
     {
       "id": 62,

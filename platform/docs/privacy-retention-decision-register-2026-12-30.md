@@ -1,0 +1,30 @@
+# Registro de retenção por categoria — FraldaCycle
+**Data:** 30/12/2026. **Estado:** consolidação de decisões internas e propostas; não ativa coleta ou expurgo e não certifica conformidade.
+
+As decisões abaixo refletem regras internas de produto. Um prazo aprovado pelo fundador não significa que a lei imponha esse mesmo prazo. A execução depende de inventário real, controles e comprovação por sistema/fornecedor. Não executar purga ou alterar retenção de produção por este registro.
+
+| Categoria | Prazo / evento | Estado | Base e pendência |
+| --- | --- | --- | --- |
+| Cadastro familiar incompleto | 24 h após abandono | Decidido internamente | Decisão de produto #4. Comprovar execução no runtime antes de ativação. |
+| Data de nascimento e emoji infantis | Enquanto o perfil estiver ativo; apagar do banco operacional na remoção e no encerramento aos 13 anos | Decidido internamente | Decisões #5–7 e PRIV-01. Expurgo em cópias e restauração sem ressuscitar perfil não comprovados. |
+| Evidência de consentimento infantil | Durante a conta e por até 5 anos após encerramento; somente versão/hash | Decidido internamente | PRIV-04 (30/12/2026). Prazo interno, não prazo geral imposto pela lei. Vencimento, eliminação e restauração ainda sem prova. |
+| Histórico minimizado de alteração de perfil | 12 meses, sem valor anterior | Decidido internamente | Decisão #24. Inventariar notificações antigas que possam conter emoji e definir tratamento antes de ativação. |
+| Cópia de backup após remoção | Até 30 dias; dado removido não pode voltar ativo ao restaurar | Decidido internamente | Decisão #17. Retenção externa e restauração com reaplicação de exclusões não comprovadas integralmente. |
+| Foto de entrega | Até 30 dias após confirmação; em disputa, até 90 dias após decisão | Decidido internamente | Decisão #40. Execução em storage/fornecedor ainda precisa de prova. |
+| Documento de disputa familiar | Até 30 dias após decisão | Decidido internamente | Decisão #25. Acesso restrito e eliminação real precisam de prova. |
+| Cópia de certidão de entregador | Até 30 dias após verificação humana | Decidido internamente | Decisão #41. Necessidade e proporcionalidade, armazenamento e descarte seguem gates aplicáveis. |
+| Artefato de exportação | Disponível por 7 dias | Decidido internamente | Decisão #15. Geração e armazenamento real permanecem desligados. |
+| Logs técnicos e IP | Proposta de 30 dias; IP integral até 7 dias e depois mascarado | Proposta, falta decisão | Confirmar necessidade por finalidade e sistemas; não presumir validade jurídica uniforme. |
+| Eventos individuais de marketing e navegação | Proposta de 30 dias para eventos; navegação autorizada até 90 dias | Proposta, falta decisão | Confirmar escopo e necessidade, mantendo consentimento separado e revogável. Faixa etária permanece apenas interna. |
+| Registros financeiros | Proposta de 5 anos | Proposta, falta decisão | Requer identificar obrigações efetivas e validação contábil/jurídica antes de decisão final. Não usar como prazo genérico para todos os dados. |
+| Conta adulta, endereço, suporte, transações e registros de fornecedor | Sem prazo único consolidado | Falta inventário e decisão por finalidade | Separar obrigações operacionais/financeiras, disputa e direitos; não aplicar retenção global nem purga automática. |
+
+## Próximo pacote de decisão do fundador
+
+Decidir em conjunto, depois de completar o mapa finalidade × dado × sistema × operador × marco inicial:
+1. logs técnicos/IP;
+2. eventos individuais de marketing/navegação;
+3. registros financeiros (após análise contábil e das obrigações concretas);
+4. dados de conta adulta, endereço, suporte, transação e fornecedor após encerramento.
+
+Até essa decisão e as provas técnicas aplicáveis, o estado da matriz permanece inalterado.

@@ -92,7 +92,7 @@ A implementação de produção não pode alterar o protótipo para acomodar lim
 
 - [x] remessas persistentes e idempotentes;
 - [x] modalidades de retirada, parceiro, Correios e expressa;
-- [x] seguro e timeline persistente de rastreamento;
+- [x] timeline persistente de rastreamento; nenhuma cobertura de seguro está ativa ou prometida para o piloto;
 - [x] controle de acesso para comprador, vendedor e entregador;
 - [x] prova de entrega com mídia, recebedor, horário e coordenadas;
 - [x] conclusão atômica da remessa e transação;
