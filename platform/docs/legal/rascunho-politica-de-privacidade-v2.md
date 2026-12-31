@@ -27,7 +27,7 @@ O responsável pode corrigir ou remover perfis na sessão autenticada. A remoç�
 
 A personalização etária muda somente a ordem padrão de ofertas; não bloqueia produtos nem revela perfil a terceiros. Após encerramento etário do último perfil, usa-se relevância geral.
 
-Marketing etário exige consentimento separado, opcional e desmarcado por padrão. A seleção por faixa ocorre apenas internamente. Nenhum parceiro ou fornecedor recebe faixa etária, nascimento, emoji ou identificador infantil. A coleta e campanhas permanecem desligadas, sem fornecedor ou fluxo real homologado. Cancelamento de marketing produz efeito em até 24 horas.
+Marketing etário exige consentimento separado, opcional e desmarcado por padrão. A seleção por faixa ocorre apenas internamente. Nenhum parceiro ou fornecedor recebe faixa etária, nascimento, emoji, quantidade de perfis ou identificador infantil, inclusive no conteúdo do e-mail. A coleta e campanhas permanecem desligadas, sem fornecedor ou fluxo real homologado. Cancelamento de marketing produz efeito em até 24 horas.
 
 ## 5. Operações, logística e fotos
 
