@@ -8,12 +8,14 @@ Estado atualizado em 2026-12-30: fundação técnica preparatória. A decisão i
 - ativar significa habilitar os canais promocionais disponíveis; desativar revoga todos imediatamente;
 - avisos operacionais, segurança e recuperação de conta permanecem separados;
 - promoção só é elegível uma vez a cada 30 dias;
-- navegação individual para marketing expira em 90 dias;
-- abertura e clique individuais expiram em 30 dias;
+- o comportamento técnico atual prevê expiração de navegação individual para marketing em 90 dias;
+- o comportamento técnico atual prevê expiração de eventos individuais de abertura/clique em 30 dias;
 - cookies necessários permanecem ativos;
 - análise e marketing são escolhas opcionais independentes;
 - preferências autenticadas são versionadas e possuem histórico auditável;
 - estados antigos mistos de marketing são migrados para desativado, sem ampliar consentimento.
+
+Os prazos de 90 e 30 dias acima descrevem configuração técnica; não equivalem à decisão de retenção por categoria. A decisão PRIV-04b sobre logs, eventos de marketing e navegação permanece pendente e sua proposta está no registro de retenção. Não ampliar esses prazos para outras categorias.
 
 Antes do login, a futura camada pública deve manter a escolha somente no dispositivo. Depois do login, a preferência da conta deve prevalecer. O banner público com `Aceitar`, `Recusar` e `Personalizar` em igual destaque ainda precisa ser ligado a todas as páginas antes do lançamento.
 
@@ -55,7 +57,7 @@ arquivos reais.
 
 O fluxo atual exige senha e código por e-mail vinculados à finalidade, abre a solicitação com janela cancelável de sete dias, bloqueia novas operações, interrompe a renovação Premium e preserva o acompanhamento de obrigações existentes. O worker classifica solicitações vencidas entre pendências operacionais e prontas para revisão; quando não há pendências, cria um inventário técnico único das categorias de dados. Ele nunca apaga a conta nem autoriza exclusão automática.
 
-Permanecem pendentes a decisão do fundador sobre retenção por categoria e anonimização após os prazos aplicáveis, a conferência de identidade e o procedimento final de atendimento. `automaticErasureAllowed` permanece falso em todas as respostas e registros. Não ativar purga ou anonimização antes da decisão documentada do fundador e das provas técnicas necessárias.
+Permanecem pendentes as decisões do fundador para categorias de retenção ainda não cobertas por decisão explícita, a anonimização após os prazos aplicáveis, a conferência de identidade e o procedimento final de atendimento. Os valores técnicos não decididos continuam sem autorização para purga ou anonimização. `automaticErasureAllowed` permanece falso em todas as respostas e registros. Não ativar purga ou anonimização antes da decisão documentada do fundador e das provas técnicas necessárias.
 
 
 ## Governança do fundador — 30/12/2026
