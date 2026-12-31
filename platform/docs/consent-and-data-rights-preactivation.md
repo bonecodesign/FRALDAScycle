@@ -13,7 +13,9 @@ Estado atualizado em 2026-12-30: fundação técnica preparatória. A decisão i
 - cookies necessários permanecem ativos;
 - análise e marketing são escolhas opcionais independentes;
 - preferências autenticadas são versionadas e possuem histórico auditável;
-- estados antigos mistos de marketing são migrados para desativado, sem ampliar consentimento.\n\nOs prazos de 90 e 30 dias acima descrevem configuração técnica; não equivalem à decisão de retenção por categoria. A decisão PRIV-04b sobre logs, eventos de marketing e navegação permanece pendente e sua proposta está no registro de retenção. Não ampliar esses prazos para outras categorias.
+- estados antigos mistos de marketing são migrados para desativado, sem ampliar consentimento.
+
+Os prazos de 90 e 30 dias acima descrevem configuração técnica; não equivalem à decisão de retenção por categoria. A decisão PRIV-04b sobre logs, eventos de marketing e navegação permanece pendente e sua proposta está no registro de retenção. Não ampliar esses prazos para outras categorias.
 
 Antes do login, a futura camada pública deve manter a escolha somente no dispositivo. Depois do login, a preferência da conta deve prevalecer. O banner público com `Aceitar`, `Recusar` e `Personalizar` em igual destaque ainda precisa ser ligado a todas as páginas antes do lançamento.
 
