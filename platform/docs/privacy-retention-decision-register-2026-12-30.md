@@ -3,6 +3,8 @@
 
 As decisões abaixo refletem regras internas de produto. Um prazo aprovado pelo fundador não significa que a lei imponha esse mesmo prazo. A execução depende de inventário real, controles e comprovação por sistema/fornecedor. Não executar purga ou alterar retenção de produção por este registro.
 
+O plano técnico legado `FC-CLOSURE-RETENTION-1` e o campo de código `approvedGeneralRules` contêm valores padrão para várias classes. O nome do campo e a presença desses números no código não bastam para demonstrar aprovação do fundador por categoria. Este registro considera decididos somente os intervalos associados a decisão explícita; os demais permanecem propostas até decisão rastreável. Nenhum valor autoriza execução de expurgo.
+
 | Categoria | Prazo / evento | Estado | Base e pendência |
 | --- | --- | --- | --- |
 | Cadastro familiar incompleto | 24 h após abandono | Decidido internamente | Decisão de produto #4. Comprovar execução no runtime antes de ativação. |
