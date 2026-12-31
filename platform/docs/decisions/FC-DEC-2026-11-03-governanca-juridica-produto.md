@@ -170,3 +170,10 @@ Salvaguardas aprovadas para esse desenho: acesso do perfil restrito ao responsá
 O prazo de cinco anos é uma decisão interna para esta evidência; não é apresentado como prazo geral imposto pela lei. O fundador pode rever o prazo se finalidade, necessidade ou riscos mudarem. A decisão não cobre os prazos de outras categorias de dados, não autoriza retenção indiscriminada e não autoriza execução de purge.
 
 **Efeito operacional:** migração 128 expressa a relação de cinco anos no esquema, mas a execução do vencimento, eliminação e comportamento em restauração ainda precisam de comprovação. Nenhuma coleta, encerramento real ou exclusão foi habilitada por esta decisão.
+
+
+## Decisão interna do fundador — PRIV-06 — 30/12/2026
+
+**Decisão aprovada:** a faixa etária derivada pode ser usada somente internamente para seleção de ofertas e, quando houver consentimento opcional separado, para selecionar marketing familiar. A faixa etária, data de nascimento, emoji e identificadores de perfis infantis não serão enviados a parceiros nem a fornecedores. Fornecedor de e-mail recebe somente destinatário, conteúdo final e identificador técnico, sem sinal etário ou atributo infantil.
+
+Esta regra de fronteira externa não aprova integração, campanha ou compartilhamento real. A implementação e os testes sintéticos confirmam uma parte do contrato; comprovação ponta a ponta com fornecedor não existe. Nenhuma coleta infantil ou campanha é habilitada, e a feature permanece desligada.
