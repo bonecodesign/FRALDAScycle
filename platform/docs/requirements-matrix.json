@@ -10,13 +10,11 @@
       "status": "concluido",
       "references": [
         "packages/contracts/commercial-rules.js",
-        "packages/contracts/freight-processing-cost.js",
         "apps/api/payment-service.js",
-        "tests/freight-processing-cost.test.mjs",
-        "tests/delivery-quote-checkout.test.mjs",
-        "tests/freight-settlement.test.mjs"
+        "tests/commercial-rules.test.mjs",
+        "tests/payments.test.mjs"
       ],
-      "evidence": "Contrato local e testes sintéticos existentes cobrem pagador cliente e tarifa desconhecida; não comprovam preço, cobrança ou liquidação do provedor.",
+      "evidence": "CI do commit 9491eae: testes automatizados; escopo e limites em beta-inspection-2026-10-05.md.",
       "reason": "Preço informado, desconto de 8% e líquido antes da tarifa; integração financeira real é tratada nos itens 3 e 13."
     },
     {
@@ -308,11 +306,13 @@
       "status": "bloqueado",
       "references": [
         "packages/contracts/commercial-rules.js",
+        "packages/contracts/freight-processing-cost.js",
         "apps/api/payment-service.js",
-        "tests/commercial-rules.test.mjs",
-        "tests/payments.test.mjs"
+        "tests/freight-processing-cost.test.mjs",
+        "tests/delivery-quote-checkout.test.mjs",
+        "tests/freight-settlement.test.mjs"
       ],
-      "evidence": "CI do commit 9491eae: testes automatizados; escopo e limites em beta-inspection-2026-10-05.md.",
+      "evidence": "Contrato local e testes sintéticos existentes cobrem pagador cliente e tarifa desconhecida; não comprovam preço, cobrança ou liquidação do provedor.",
       "reason": "Decisão interna do fundador: cliente absorve a tarifa de processamento financeiro do frete (issue #339, comentário 8170951299). O contrato e o breakdown expõem processingFeePayer=customer; a tarifa real e o total final com processamento permanecem null, com checkout bloqueado. Faltam condições contratuais, tarifa, conciliação e repasse externo; o requisito continua bloqueado."
     },
     {
