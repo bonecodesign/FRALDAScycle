@@ -1247,10 +1247,11 @@
         "tests/operational-control-postgres.test.mjs",
         "docs/pilot-run-2026-10-02.md",
         "config/pilot-session.v1.json",
-        "tests/pilot-session.test.mjs"
+        "tests/pilot-session.test.mjs",
+        "docs/legal/FC-LEG-18-incidentes-dados-v1-minuta.md"
       ],
       "evidence": "HTTP/PostgreSQL comprova console privado com abertura idempotente, fila, atribuição, contenção, histórico, versão concorrente e auditoria. Pausa é imediata; retomada exige três contas e confirmações independentes na sequência exata: nível 3 solicita, nível 4 revisa e nível 5 autoriza por último. A senha e o código por e-mail são consumidos individualmente em cada etapa. PRIV-07 adiciona avaliação classificada e decisão de comunicação sem despacho externo. Em 11/11/2026, o adaptador WhatsApp inativo passou a restringir origem Meta e painel, proibir redirecionamento autenticado, sanitizar falhas e manter comandos de texto incapazes de aplicar ações. Não comprova conta Meta, template ou exercício humano real.",
-      "reason": "Console, avaliação de privacidade, decisão de comunicação, aprovação conjunta, nomeação/aceite e adaptador Meta inativo estão implementados; parecer jurídico, canais reais, conta Meta, número, template aprovado, pessoas reais e exercício humano permanecem pendentes."
+      "reason": "Console e triagem sintéticos estão implementados; a decisão interna PRIV-07 define contenção, evidência mínima e avaliação caso a caso de comunicação sem aviso automático. Identidades aceitas, canais reais, fornecedor, exercício humano observado e homologação operacional continuam pendentes; o requisito permanece parcial."
     },
     {
       "id": 57,
