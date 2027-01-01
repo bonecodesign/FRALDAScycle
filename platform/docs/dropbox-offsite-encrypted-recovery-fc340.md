@@ -5,7 +5,7 @@
 ## Preservamos o que já existia
 
 - `npm run db:backup`: `pg_dump` privado (.dump + SHA-256), sem sobrescrita, exigindo `sslmode=verify-full` e CA oficial para conexão remota.
-- `npm run db:restore`: exige banco diferente e confirmação de destino remoto, podendo apagar objetos. Nunca apontar para o Supabase-BR atual.
+- `npm run db:restore`: agora exige cópia de trabalho local vazia, `127.0.0.1`, nome `fc_child_restore_…` e confirmações específicas; aplica quarentena familiar antes de terminar. Não aceita destino hospedado, não autoriza lançamento. Consulte [instruções do banco](../database/README.md).
 
 ## Novo componente FC-340
 
