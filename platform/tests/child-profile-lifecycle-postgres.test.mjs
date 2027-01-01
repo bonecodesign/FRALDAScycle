@@ -49,7 +49,21 @@ test("age limit warning and closure are atomic, private and idempotent in Postgr
       assert.deepEqual(await repository.process(new Date("2026-10-23T19:00:00Z")), { warnings: 0, closed: 1 });
       assert.equal(await createChildProfileRepository(database).operationProfileState(ageOnlyAccount), "age_limit_ended");
 
-      const profiles = (await database.query(`SELECT birth_date,emoji,deleted_at,lifecycle_ended_reason FROM child_profiles ORDER BY emoji`)).rows;
+      const profiles = (await database.query(`SELECT id,birth_date,emoji,deleted_at,lifecycle_ended_reason FROM child_profiles ORDER BY emoji`)).rows;
+      const tombstones = (await database.query('SELECT profile_id FROM fc_child_privacy.deletion_outbox')).rows;
+      assert.deepEqual(tombstones.map(row=>row.profile_id).sort(),profiles.filter(row=>row.lifecycle_ended_reason==='age_limit').map(row=>row.id).sort());
+      // Physical deletion also captures a tombstone; a repeated hard deletion
+      // of a closed row does not duplicate its event.
+      const hardDeleted=profiles.find(row=>row.emoji==='⭐');
+      await database.query('DELETE FROM child_profiles WHERE id=$1',[hardDeleted.id]);
+      const previousClosed=profiles.find(row=>row.lifecycle_ended_reason==='age_limit');
+      await database.query('DELETE FROM child_profiles WHERE id=$1',[previousClosed.id]);
+      const afterHardDelete=(await database.query('SELECT profile_id FROM fc_child_privacy.deletion_outbox')).rows;
+      assert.deepEqual(afterHardDelete.map(row=>row.profile_id).sort(),[...tombstones.map(row=>row.profile_id),hardDeleted.id].sort());
+      // An unprivileged database role cannot read or alter the internal outbox.
+      await database.query('CREATE ROLE fc_fixture_unprivileged NOLOGIN');
+      const access=(await database.query("SELECT has_schema_privilege('fc_fixture_unprivileged','fc_child_privacy','USAGE') AS schema_access, has_table_privilege('fc_fixture_unprivileged','fc_child_privacy.deletion_outbox','SELECT,INSERT,UPDATE,DELETE') AS table_access")).rows[0];
+      assert.deepEqual(access,{schema_access:false,table_access:false});
       const ended = profiles.find(row => row.lifecycle_ended_reason === "age_limit");
       assert.equal(ended.birth_date, null);
       assert.equal(ended.emoji, null);
