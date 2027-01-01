@@ -8,7 +8,8 @@ import { createDatabase } from '../database/client.js';
 import { migrate } from '../database/migrate.js';
 import { createChildProfileRepository } from '../database/child-profile-repository.js';
 import { createBackupPlan, createRestorePlan, executeBackupPlan, executeRestorePlan } from '../database/recovery.js';
-import { captureChildDeletionJournal,replayChildDeletionJournal } from '../database/child-deletion-restore.js';
+import { createChildProfileService } from '../apps/api/child-profile-service.js';
+import { captureChildDeletionJournal,replayChildDeletionJournal,quarantineUnprovenChildRestore } from '../database/child-deletion-restore.js';
 import { nativePostgresTools, withNativeTestPostgres, spawnPostgresTestTool } from '../tools/native-postgres.mjs';
 
 const bin = await nativePostgresTools();
@@ -90,6 +91,44 @@ test('isolated restore replays authenticated post-backup deletions without the s
       assert.deepEqual(await restored(),after);
       const tombstones=(await target.query('SELECT profile_id FROM fc_child_privacy.deletion_outbox ORDER BY profile_id')).rows;
       assert.deepEqual(tombstones.map(row=>row.profile_id),[removed.id,absent.id].sort());
+      // Now simulate the founder-approved fallback: even an authenticated
+      // but potentially incomplete journal cannot release old family profiles.
+      await target.query(`INSERT INTO account_notices(user_id,kind,message)
+        VALUES($1,'exchange_difference_payment','Unrelated fixture')`,[account]);
+      await target.query(`INSERT INTO notification_outbox(kind,recipient,payload,recipient_user_id)
+        VALUES('account_lifecycle_notice','restore-fixture@example.test','{"channel":"email","event":"child_profile_age_limit_warning"}'::jsonb,$1)`,[account]);
+      const quarantine={backupSha256,expectedQuarantinedDatabase:'fc_child_restore_fixture',confirmQuarantine:'QUARANTINE_UNPROVEN_RESTORE'};
+      await assert.rejects(quarantineUnprovenChildRestore(target,{...quarantine,confirmQuarantine:'NO'}),/TARGET_INVALID/);
+      assert.deepEqual(await restored(),after);
+      assert.deepEqual(await quarantineUnprovenChildRestore(target,quarantine),
+        {quarantined:1,alreadyApplied:false,newConsentRequired:true,releaseAllowed:false});
+      const rows=(await target.query('SELECT id,birth_date,emoji,deleted_at,recovery_quarantined_at,personalization_enabled FROM child_profiles')).rows;
+      assert.ok(rows.every(row=>row.deleted_at&&row.birth_date===null&&row.emoji===null&&row.personalization_enabled===false));
+      assert.ok(rows.find(row=>row.id===retained.id).recovery_quarantined_at);
+      assert.equal(rows.find(row=>row.id===removed.id).recovery_quarantined_at,null);
+      assert.equal((await target.query("SELECT count(*)::int AS n FROM account_notices WHERE kind='child_profile_change' AND read_at IS NULL")).rows[0].n,0);
+      assert.equal((await target.query("SELECT count(*)::int AS n FROM account_notices WHERE kind='exchange_difference_payment' AND read_at IS NULL")).rows[0].n,1);
+      assert.equal((await target.query("SELECT status FROM notification_outbox WHERE kind='account_lifecycle_notice'")).rows[0].status,'cancelled');
+      // The feature remains off in production. Enable it only in this fixture
+      // to prove that the existing explicit consent path creates a new UUID.
+      const service=createChildProfileService(createChildProfileRepository(target),{featureEnabled:true,now:()=>new Date('2027-01-01T12:00:00Z')});
+      const actor={id:account,role:'customer',adultDeclared:true};
+      assert.deepEqual(await service.list(actor),[]);
+      assert.deepEqual(await service.personalizationSignals(actor),[]);
+      const input={birthDate:'2024-01-01',emoji:'⭐',consentVersion:'FC-CHILD-PROFILE-1',personalizationEnabled:true};
+      await assert.rejects(service.create(actor,{...input,consentConfirmed:false}),error=>error.code==='child_profile_consent_required');
+      await assert.rejects(service.update(actor,retained.id,{birthDate:input.birthDate,emoji:input.emoji,expectedVersion:retained.version}),error=>error.code==='child_profile_not_found');
+      const fresh=await service.create(actor,{...input,consentConfirmed:true});
+      assert.ok(![removed.id,retained.id,absent.id].includes(fresh.id));
+      assert.deepEqual((await service.list(actor)).map(row=>row.id),[fresh.id]);
+      assert.deepEqual(await quarantineUnprovenChildRestore(target,quarantine),
+        {quarantined:1,alreadyApplied:true,newConsentRequired:true,releaseAllowed:false});
+      await assert.rejects(quarantineUnprovenChildRestore(target,{...quarantine,backupSha256:'f'.repeat(64)}),/RECEIPT_CONFLICT/);
+      assert.deepEqual((await service.list(actor)).map(row=>row.id),[fresh.id]);
+      assert.equal((await target.query('SELECT count(*)::int AS n FROM child_profile_consent_evidence WHERE child_profile_id=$1',[fresh.id])).rows[0].n,1);
+      // The historical dump was read but never modified by the fallback.
+      assert.equal((await readFile(dump+'.sha256','utf8')).trim(),backupSha256);
+
     } finally {
       if (target) await target.close();
       if (source) await source.close();
