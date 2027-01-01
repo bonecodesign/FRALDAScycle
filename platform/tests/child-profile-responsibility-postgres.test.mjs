@@ -39,7 +39,9 @@ test('plausibility suspends and levelled decision restores without copying child
   const removalTicket=(await database.query(`INSERT INTO support_tickets(requester_id,category,subject,details,idempotency_key) VALUES($1,'account','Remoção de perfil','Exercício sintético.','family-dispute-3') RETURNING id`,[account])).rows[0];
   const removal=await repository.open({actorId:level1,profileId:profile.id,supportTicketId:removalTicket.id,reasonCode:'responsibility_contested',evidenceReference:null});
   await repository.verify({actorId:level2,disputeId:removal.id,plausible:true,note:'Verificação sintética.'});
-  await repository.decide({actorId:level3,disputeId:removal.id,outcome:'remove',note:'Remoção sintética.'});
+  assert.equal((await database.query('SELECT count(*)::int AS n FROM fc_child_privacy.deletion_outbox')).rows[0].n,0);
+   await repository.decide({actorId:level3,disputeId:removal.id,outcome:'remove',note:'Remoção sintética.'});
+   assert.deepEqual((await database.query('SELECT profile_id FROM fc_child_privacy.deletion_outbox')).rows,[{profile_id:profile.id}]);
   const removed=(await database.query(`SELECT birth_date,emoji,deleted_at,personalization_enabled FROM child_profiles WHERE id=$1`,[profile.id])).rows[0];
   assert.equal(removed.birth_date,null);assert.equal(removed.emoji,null);assert.ok(removed.deleted_at);assert.equal(removed.personalization_enabled,false);
  }finally{await database.close();}});
