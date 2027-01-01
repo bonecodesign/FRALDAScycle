@@ -219,21 +219,32 @@ export async function executeRestorePlan(plan, options = {}) {
   if (!timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(normalized, "hex"))) {
     throw new Error("Restore dump checksum mismatch");
   }
-  return executePlan(plan, options);
+  await executePlan(plan, options);
+  // A raw restore is never a release decision. Bind the privacy fallback to
+  // the digest actually checked by this operation, not a caller's assertion.
+  if (await sha256File(dumpFile) !== actual) throw new Error("Restore dump changed during execution");
+  return Object.freeze({ backupSha256: actual, releaseAllowed: false });
 }
 
 const mode = process.argv[2];
 if (isMainModule(import.meta.url)) {
-  const plan = mode === "backup" ? createBackupPlan() : mode === "restore" ? createRestorePlan() : null;
-  if (!plan) {
+  async function main() {
+    if (mode === "backup") return executeBackupPlan(createBackupPlan());
+    if (mode === "restore") {
+      // The public CLI can no longer perform a raw restore without the
+      // founder-approved family-profile quarantine. Library-only restore
+      // remains for explicitly isolated synthetic tests.
+      const { restoreGuardedWorkingCopy } = await import("./guarded-recovery.js");
+      const result = await restoreGuardedWorkingCopy(process.env);
+      console.log(JSON.stringify(result));
+      return;
+    }
     console.error("Usage: node database/recovery.js <backup|restore>");
     process.exitCode = 2;
-  } else {
-    const execution = mode === "backup" ? executeBackupPlan(plan)
-      : mode === "restore" ? executeRestorePlan(plan) : null;
-    execution.catch((error) => {
-      console.error(error.message);
-      process.exitCode = 1;
-    });
   }
+  main().catch(() => {
+    // A PostgreSQL or migration error can contain private row data.
+    console.error("Recovery failed; target must remain isolated. No release authorized.");
+    process.exitCode = 1;
+  });
 }
