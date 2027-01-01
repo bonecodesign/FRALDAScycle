@@ -36,5 +36,11 @@ test('plausibility suspends and levelled decision restores without copying child
   await database.query(`UPDATE child_profile_responsibility_disputes SET decided_at=now()-interval '31 days',evidence_delete_by=now()-interval '1 day' WHERE id=$1`,[opened.id]);
   assert.deepEqual(await repository.purgeExpiredEvidence(),{deleted:1});
   const purged=(await database.query(`SELECT evidence_reference,evidence_deleted_at FROM child_profile_responsibility_disputes WHERE id=$1`,[opened.id])).rows[0];assert.equal(purged.evidence_reference,null);assert.ok(purged.evidence_deleted_at);
+  const removalTicket=(await database.query(`INSERT INTO support_tickets(requester_id,category,subject,details,idempotency_key) VALUES($1,'account','Remoção de perfil','Exercício sintético.','family-dispute-3') RETURNING id`,[account])).rows[0];
+  const removal=await repository.open({actorId:level1,profileId:profile.id,supportTicketId:removalTicket.id,reasonCode:'responsibility_contested',evidenceReference:null});
+  await repository.verify({actorId:level2,disputeId:removal.id,plausible:true,note:'Verificação sintética.'});
+  await repository.decide({actorId:level3,disputeId:removal.id,outcome:'remove',note:'Remoção sintética.'});
+  const removed=(await database.query(`SELECT birth_date,emoji,deleted_at,personalization_enabled FROM child_profiles WHERE id=$1`,[profile.id])).rows[0];
+  assert.equal(removed.birth_date,null);assert.equal(removed.emoji,null);assert.ok(removed.deleted_at);assert.equal(removed.personalization_enabled,false);
  }finally{await database.close();}});
 });
