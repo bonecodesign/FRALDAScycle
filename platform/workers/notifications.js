@@ -147,6 +147,11 @@ export async function loadNotificationConfig(env = process.env, options = {}) {
 
 async function main() {
   const config = await loadNotificationConfig();
+  // An inactive transport must not consume queued delivery attempts.
+  if (!config.notificationWebhookUrl || !config.notificationWebhookSecret) {
+    console.log("Notification transport inactive; queue preserved");
+    return;
+  }
   const database = createDatabase(config);
   const repository = createNotificationRepository(database);
   try {
