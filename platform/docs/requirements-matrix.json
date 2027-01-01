@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2027-01-01",
   "baseline": "28b5870dc7873e5874424c9ba9ee4489e578faf6",
   "denominator": 70,
   "requirements": [
@@ -1089,10 +1089,14 @@
         "docs/required-operational-notices.md",
         "docs/operational-preferences-beta.md",
         "tests/postgres-beta.test.mjs",
-        "docs/beta-validation-2026-10-05.md"
+        "docs/beta-validation-2026-10-05.md",
+        "tools/brevo-operational-notice-sandbox.mjs",
+        "tests/brevo-operational-notice-sandbox.test.mjs",
+        "tests/notification-worker-inactive.test.mjs",
+        "docs/incident-drill-local.md"
       ],
-      "evidence": "Pagamento, entrega e aprovação geram avisos internos idempotentes e fila externa para e-mail verificado com payload restrito a canal e evento; disputa e segurança permanecem cobertas por seus fluxos específicos. Testes unitários e PostgreSQL cobrem geração, elegibilidade, minimização e transporte sintético.",
-      "reason": "Geração automática, fila externa minimizada e transporte protegido estão preparados localmente. Fornecedor, SDK, credenciais, templates e homologação da entrega externa continuam pendentes."
+      "evidence": "Pagamento, entrega e aprovação geram avisos internos idempotentes e fila externa para e-mail verificado com payload restrito a canal e evento; disputa e segurança permanecem cobertas por seus fluxos específicos. Testes unitários e PostgreSQL cobrem geração, elegibilidade, minimização e transporte sintético. PR #575 integrado após CI 5/5: 13 templates mínimos em português, probe sandbox e proteção da fila sem transporte. Em 01/01/2027, conta gratuita Brevo com 2FA, remetente verificado e chave temporária restrita: uma transação sintética em sandbox (HTTP 201 exigido pelo workflow, cabeçalho X-Sib-Sandbox: drop) aprovada em job privado 3/3 etapas, sem envio real. Chave revogada no provedor. Evidência sanitizada: issue #339, comentário 8292569210.",
+      "reason": "Fornecedor Brevo, templates e requisição sandbox validados; credencial temporária revogada. Pendentes: limpeza residual dos segredos temporários no GitHub, domínio/remetente oficiais e autenticação, transporte produtivo, entrega autorizada, eventos, retries/idempotência de ponta a ponta e aceite de privacidade. Despacho real continua proibido."
     },
     {
       "id": 50,
@@ -1130,7 +1134,7 @@
         "tests/support-attention-single-snapshot.test.mjs",
         "docs/fc353-support-attention-single-snapshot.md"
       ],
-      "evidence": "Conversa assíncrona por protocolo e operação interna permanecem locais. O manifesto FC de canais registra e valida, sem credenciais, que domínio, remetente, provedor de e-mail, WhatsApp de emergência, escala humana, privacidade, acessibilidade e exercício real continuam ausentes; qualquer alegação antecipada falha fechada. FC-353 (23/11/2026), PR #352, CI 5/5: fila e contadores de tickets vencidos em SELECT único, evitando divergências entre leitura paginada e total. É exclusivamente prévia interna, sem canal de suporte externo, plantão, disparo ou SLA real.",
+      "evidence": "Conversa assíncrona por protocolo e operação interna permanecem locais. O manifesto FC de canais registra e valida, sem credenciais, que domínio, remetente, provedor de e-mail, WhatsApp de emergência, escala humana, privacidade, acessibilidade e exercício real continuam ausentes; qualquer alegação antecipada falha fechada. FC-353 (23/11/2026), PR #352, CI 5/5: fila e contadores de tickets vencidos em SELECT único, evitando divergências entre leitura paginada e total. É exclusivamente prévia interna, sem canal de suporte externo, plantão, disparo ou SLA real. O teste sandbox Brevo de 01/01/2027 (issue #339, comentário 8292569210) comprova aceitação da requisição sem envio, não entrega ou canal oficial de suporte.",
       "reason": "E-mail oficial, WhatsApp de emergência, equipe real e homologação ainda ausentes; despacho externo permanece proibido."
     },
     {
@@ -1253,7 +1257,7 @@
         "tests/pilot-session.test.mjs",
         "docs/legal/FC-LEG-18-incidentes-dados-v1-minuta.md"
       ],
-      "evidence": "HTTP/PostgreSQL comprova console privado com abertura idempotente, fila, atribuição, contenção, histórico, versão concorrente e auditoria. Pausa é imediata; retomada exige três contas e confirmações independentes na sequência exata: nível 3 solicita, nível 4 revisa e nível 5 autoriza por último. A senha e o código por e-mail são consumidos individualmente em cada etapa. PRIV-07 adiciona avaliação classificada e decisão de comunicação sem despacho externo. Em 11/11/2026, o adaptador WhatsApp inativo passou a restringir origem Meta e painel, proibir redirecionamento autenticado, sanitizar falhas e manter comandos de texto incapazes de aplicar ações. Não comprova conta Meta, template ou exercício humano real.",
+      "evidence": "HTTP/PostgreSQL comprova console privado com abertura idempotente, fila, atribuição, contenção, histórico, versão concorrente e auditoria. Pausa é imediata; retomada exige três contas e confirmações independentes na sequência exata: nível 3 solicita, nível 4 revisa e nível 5 autoriza por último. A senha e o código por e-mail são consumidos individualmente em cada etapa. PRIV-07 adiciona avaliação classificada e decisão de comunicação sem despacho externo. Em 11/11/2026, o adaptador WhatsApp inativo passou a restringir origem Meta e painel, proibir redirecionamento autenticado, sanitizar falhas e manter comandos de texto incapazes de aplicar ações. Não comprova conta Meta, template ou exercício humano real. O sandbox Brevo foi validado sem entrega, sem provar segundo fator real, acionamento humano ou canal oficial.",
       "reason": "Console e triagem sintéticos estão implementados; a decisão interna PRIV-07 define contenção, evidência mínima e avaliação caso a caso de comunicação sem aviso automático. Identidades aceitas, canais reais, fornecedor, exercício humano observado e homologação operacional continuam pendentes; o requisito permanece parcial."
     },
     {
