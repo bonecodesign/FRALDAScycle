@@ -133,7 +133,7 @@ export function createChildProfileRepository(database) {
         if (!current) return null;
         if (current.version !== expectedVersion) return { conflict: true };
         const row = (await client.query(
-          `UPDATE child_profiles SET birth_date=NULL,personalization_enabled=false,deleted_at=now(),version=version+1,updated_at=now()
+          `UPDATE child_profiles SET birth_date=NULL,emoji=NULL,personalization_enabled=false,deleted_at=now(),version=version+1,updated_at=now()
            WHERE id=$1 AND account_id=$2 RETURNING id,version,deleted_at,personalization_enabled`,
           [profileId, accountId],
         )).rows[0];
