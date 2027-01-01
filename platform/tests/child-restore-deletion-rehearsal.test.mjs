@@ -1,28 +1,36 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, chmod, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, chmod, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDatabase } from '../database/client.js';
+import { migrate } from '../database/migrate.js';
+import { createChildProfileRepository } from '../database/child-profile-repository.js';
 import { createBackupPlan, createRestorePlan, executeBackupPlan, executeRestorePlan } from '../database/recovery.js';
+import { captureChildDeletionJournal,replayChildDeletionJournal } from '../database/child-deletion-restore.js';
 import { nativePostgresTools, withNativeTestPostgres, spawnPostgresTestTool } from '../tools/native-postgres.mjs';
 
 const bin = await nativePostgresTools();
-test('isolated restore rehearsal detects and reapplies a synthetic deletion after backup', {
+test('isolated restore replays authenticated post-backup deletions without the source database', {
   skip: !bin && !process.env.CI ? 'PostgreSQL temporário indisponível.' : false,
   timeout: 120_000,
 }, async () => {
   await withNativeTestPostgres(async databaseUrl => {
-    const sourceUrl = new URL(databaseUrl);
-    assert.equal(sourceUrl.hostname, '127.0.0.1');
-    assert.equal(sourceUrl.pathname, '/postgres');
-    const targetUrl = new URL(sourceUrl);
-    targetUrl.pathname = '/child_restore_fixture';
+    const adminUrl = new URL(databaseUrl);
+    assert.equal(adminUrl.hostname, '127.0.0.1');
+    assert.equal(adminUrl.pathname, '/postgres');
+    const sourceUrl = new URL(adminUrl);
+    sourceUrl.pathname = '/fc_child_source_fixture';
+    const targetUrl = new URL(adminUrl);
+    targetUrl.pathname = '/fc_child_restore_fixture';
     const directory = await mkdtemp(join(tmpdir(), 'fc-child-restore-fixture-'));
     await chmod(directory, 0o700);
+    const offDump = join(directory,'independent-fixture');
+    await mkdir(offDump,{mode:0o700});
     const dump = join(directory, 'fixture.dump');
-    const source = createDatabase({ databaseUrl: sourceUrl.toString(), databaseSsl: false });
-    let target;
+    const admin = createDatabase({ databaseUrl: adminUrl.toString(), databaseSsl: false });
+    let source,target;
     const spawnImpl = (command, args, options) => spawnPostgresTestTool(bin, command, args, options);
     const env = {
       DATABASE_URL: sourceUrl.toString(),
@@ -31,54 +39,61 @@ test('isolated restore rehearsal detects and reapplies a synthetic deletion afte
       CONFIRM_DATABASE_RESTORE: 'RESTORE',
     };
     try {
-      // Synthetic table only. No hosted connection and no real child data.
-      await source.query(`CREATE TABLE child_restore_fixture (
-        profile_id integer PRIMARY KEY, birth_date date, emoji text,
-        deleted_at timestamptz, personalization_enabled boolean NOT NULL
-      )`);
-      await source.query(`INSERT INTO child_restore_fixture VALUES
-        (1, '2024-01-01', 'star', NULL, true),
-        (2, '2024-02-01', 'moon', NULL, true)`);
+      await admin.query('CREATE DATABASE fc_child_source_fixture');
+      source=createDatabase({databaseUrl:sourceUrl.toString(),databaseSsl:false});
+      await migrate(source);
+      const account='11111111-1111-4111-8111-111111111111';
+      await source.query(`INSERT INTO users(id,email,password_hash,display_name,role,adult_declaration_version,adult_declared_at)
+        VALUES($1,'restore-fixture@example.test','fixture','Família sintética','customer','FC-AGE-1',now())`,[account]);
+      const profiles=createChildProfileRepository(source);
+      const create=emoji=>profiles.create({accountId:account,birthDate:'2024-01-01',emoji,consentVersion:'FC-CHILD-PROFILE-1'});
+      const removed=await create('🍼'), retained=await create('⭐');
       await executeBackupPlan(createBackupPlan(env), { spawnImpl });
+      const backupSha256=(await readFile(dump+'.sha256','utf8')).trim();
 
-      // Fixture journal is deliberately held outside the dump; it is not a
-      // durable or authenticated production deletion ledger.
-      const independentFixtureJournal = [{ profileId: 1 }];
-      await source.query(`UPDATE child_restore_fixture
-        SET birth_date=NULL, emoji=NULL, deleted_at=now(), personalization_enabled=false
-        WHERE profile_id=1`);
-      await source.query('CREATE DATABASE child_restore_fixture');
+      await profiles.remove({accountId:account,profileId:removed.id,expectedVersion:removed.version});
+      // This profile was born and deleted after the backup, so it is absent
+      // from the restored DB but its tombstone must still be retained.
+      const absent=await create('🌙');
+      await profiles.remove({accountId:account,profileId:absent.id,expectedVersion:absent.version});
+      const key=randomBytes(32);
+      const captured=await captureChildDeletionJournal(source,{sourceId:'synthetic-fixture',backupSha256,key});
+      await writeFile(join(offDump,'journal.enc'),captured.artifact,{mode:0o600,flag:'wx'});
+      // Simulated trusted checkpoint held separately in the test harness.
+      // This is local durability, not external provider/custody evidence.
+      const checkpoint={sourceId:'synthetic-fixture',backupSha256,minimumCoverageAt:captured.coveredThrough,artifactSha256:captured.artifactSha256};
+      await source.close();source=null;
+      await admin.query('DROP DATABASE fc_child_source_fixture');
+      await admin.query('CREATE DATABASE fc_child_restore_fixture');
       target = createDatabase({ databaseUrl: targetUrl.toString(), databaseSsl: false });
       await executeRestorePlan(createRestorePlan(env), { spawnImpl });
-
-      let restored = (await target.query(
-        'SELECT profile_id, birth_date, emoji, deleted_at, personalization_enabled FROM child_restore_fixture ORDER BY profile_id'
-      )).rows;
-      assert.ok(restored[0].birth_date, 'old backup recreates the active synthetic profile');
-      assert.equal(restored[0].personalization_enabled, true);
-
-      // Local-only demonstration, not production replay or evidence of
-      // journal completeness. Repeat to check idempotence.
-      for (let pass=0; pass<2; pass++) {
-        for (const event of independentFixtureJournal) {
-          const result = await target.query(`UPDATE child_restore_fixture
-            SET birth_date=NULL, emoji=NULL, deleted_at=COALESCE(deleted_at,now()),
-                personalization_enabled=false WHERE profile_id=$1`, [event.profileId]);
-          assert.equal(result.rowCount, 1);
-        }
-      }
-      restored = (await target.query(
-        'SELECT profile_id, birth_date, emoji, deleted_at, personalization_enabled FROM child_restore_fixture ORDER BY profile_id'
-      )).rows;
-      assert.equal(restored[0].birth_date, null);
-      assert.equal(restored[0].emoji, null);
-      assert.ok(restored[0].deleted_at);
-      assert.equal(restored[0].personalization_enabled, false);
-      assert.ok(restored[1].birth_date);
-      assert.equal(restored[1].personalization_enabled, true);
+      const restored=()=>target.query('SELECT id,birth_date,emoji,deleted_at,personalization_enabled,version FROM public.child_profiles ORDER BY id').then(result=>result.rows);
+      const before=await restored();
+      assert.equal(before.length,2);
+      assert.ok(before.find(row=>row.id===removed.id).birth_date);
+      assert.equal(before.find(row=>row.id===removed.id).personalization_enabled,true);
+      const artifact=await readFile(join(offDump,'journal.enc'));
+      const options={artifact,key,checkpoint,expectedQuarantinedDatabase:'fc_child_restore_fixture'};
+      // Missing coverage proof must leave the database unchanged.
+      await assert.rejects(replayChildDeletionJournal(target,{...options,checkpoint:null}),/INVALID/);
+      await assert.rejects(replayChildDeletionJournal(target,{...options,expectedQuarantinedDatabase:'fc_child_restore_other'}),/TARGET_INVALID/);
+      assert.deepEqual(await restored(),before);
+      assert.deepEqual(await replayChildDeletionJournal(target,options),{events:2,updated:1,remaining:0,releaseAllowed:false});
+      const after=await restored();
+      const closed=after.find(row=>row.id===removed.id);
+      assert.equal(closed.birth_date,null);
+      assert.equal(closed.emoji,null);
+      assert.ok(closed.deleted_at);
+      assert.equal(closed.personalization_enabled,false);
+      assert.deepEqual(after.find(row=>row.id===retained.id),before.find(row=>row.id===retained.id));
+      assert.deepEqual(await replayChildDeletionJournal(target,options),{events:2,updated:0,remaining:0,releaseAllowed:false});
+      assert.deepEqual(await restored(),after);
+      const tombstones=(await target.query('SELECT profile_id FROM fc_child_privacy.deletion_outbox ORDER BY profile_id')).rows;
+      assert.deepEqual(tombstones.map(row=>row.profile_id),[removed.id,absent.id].sort());
     } finally {
       if (target) await target.close();
-      await source.close();
+      if (source) await source.close();
+      await admin.close();
       await rm(directory, { recursive: true, force: true });
     }
   });
