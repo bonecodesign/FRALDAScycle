@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { mkdtemp, chmod, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import { createDatabase } from '../database/client.js';
 import { migrate } from '../database/migrate.js';
 import { createChildProfileRepository } from '../database/child-profile-repository.js';
 import { createBackupPlan, createRestorePlan, executeBackupPlan, executeRestorePlan } from '../database/recovery.js';
+import { createGuardedRestorePlan, restoreGuardedWorkingCopy } from '../database/guarded-recovery.js';
 import { createChildProfileService } from '../apps/api/child-profile-service.js';
 import { captureChildDeletionJournal,replayChildDeletionJournal,quarantineUnprovenChildRestore } from '../database/child-deletion-restore.js';
 import { nativePostgresTools, withNativeTestPostgres, spawnPostgresTestTool } from '../tools/native-postgres.mjs';
@@ -15,7 +16,7 @@ import { nativePostgresTools, withNativeTestPostgres, spawnPostgresTestTool } fr
 const bin = await nativePostgresTools();
 test('isolated restore replays authenticated post-backup deletions without the source database', {
   skip: !bin && !process.env.CI ? 'PostgreSQL temporário indisponível.' : false,
-  timeout: 120_000,
+  timeout: 180_000,
 }, async () => {
   await withNativeTestPostgres(async databaseUrl => {
     const adminUrl = new URL(databaseUrl);
@@ -128,6 +129,38 @@ test('isolated restore replays authenticated post-backup deletions without the s
       assert.equal((await target.query('SELECT count(*)::int AS n FROM child_profile_consent_evidence WHERE child_profile_id=$1',[fresh.id])).rows[0].n,1);
       // The historical dump was read but never modified by the fallback.
       assert.equal((await readFile(dump+'.sha256','utf8')).trim(),backupSha256);
+      assert.equal(createHash('sha256').update(await readFile(dump)).digest('hex'),backupSha256);
+
+      // Exercise the actual CLI's orchestration against a different fresh
+      // disposable target, using the same fixture dump, without any journal.
+      await target.close(); target=null;
+      await admin.query('CREATE DATABASE fc_child_restore_guarded');
+      const guardedUrl=new URL(adminUrl);
+      guardedUrl.pathname='/fc_child_restore_guarded';
+      const guardedEnv={...env,RESTORE_DATABASE_URL:guardedUrl.toString(),
+        CONFIRM_UNPROVEN_CHILD_RESTORE:'QUARANTINE_UNPROVEN_RESTORE',
+        CONFIRM_GUARDED_RESTORE_TARGET:`127.0.0.1:${guardedUrl.port||5432}/fc_child_restore_guarded`};
+      assert.throws(()=>createGuardedRestorePlan({...guardedEnv,NODE_ENV:'production'}),/CONFIRMATION_REQUIRED/);
+      assert.throws(()=>createGuardedRestorePlan({...guardedEnv,CONFIRM_GUARDED_RESTORE_TARGET:'wrong'}),/TARGET_INVALID/);
+      assert.throws(()=>createGuardedRestorePlan({...guardedEnv,DATABASE_URL:guardedUrl.toString()}),/different/);
+      assert.throws(()=>createGuardedRestorePlan({...guardedEnv,
+        RESTORE_DATABASE_URL:guardedUrl.toString().replace('127.0.0.1','localhost')}),/TARGET_INVALID/);
+      const result=await restoreGuardedWorkingCopy(guardedEnv,{spawnImpl});
+      assert.deepEqual(result,{workingCopyPrepared:true,oldProfilesQuarantined:2,newConsentRequired:true,releaseAllowed:false});
+      target=createDatabase({databaseUrl:guardedUrl.toString(),databaseSsl:false});
+      const guardedRows=(await target.query('SELECT id,birth_date,emoji,deleted_at,recovery_quarantined_at,personalization_enabled FROM child_profiles')).rows;
+      assert.equal(guardedRows.length,2);
+      assert.ok(guardedRows.every(row=>row.deleted_at&&row.recovery_quarantined_at&&row.birth_date===null&&row.emoji===null&&row.personalization_enabled===false));
+      const receipt=(await target.query('SELECT backup_sha256,quarantined_count FROM fc_child_privacy.restore_quarantine_receipt')).rows;
+      assert.deepEqual(receipt,[{backup_sha256:backupSha256,quarantined_count:2}]);
+      // A second CLI run cannot overwrite an already restored database, even
+      // with the original confirmation; later work stays preserved.
+      await target.close();target=null;
+      await assert.rejects(restoreGuardedWorkingCopy(guardedEnv,{spawnImpl:()=>{
+        throw new Error('must not spawn pg_restore against populated target');
+      }}),/NOT_FRESH_OR_OFFLINE/);
+      assert.equal(createHash('sha256').update(await readFile(dump)).digest('hex'),backupSha256);
+
 
     } finally {
       if (target) await target.close();
