@@ -49,9 +49,10 @@ test("age limit warning and closure are atomic, private and idempotent in Postgr
       assert.deepEqual(await repository.process(new Date("2026-10-23T19:00:00Z")), { warnings: 0, closed: 1 });
       assert.equal(await createChildProfileRepository(database).operationProfileState(ageOnlyAccount), "age_limit_ended");
 
-      const profiles = (await database.query(`SELECT birth_date,deleted_at,lifecycle_ended_reason FROM child_profiles ORDER BY emoji`)).rows;
+      const profiles = (await database.query(`SELECT birth_date,emoji,deleted_at,lifecycle_ended_reason FROM child_profiles ORDER BY emoji`)).rows;
       const ended = profiles.find(row => row.lifecycle_ended_reason === "age_limit");
       assert.equal(ended.birth_date, null);
+      assert.equal(ended.emoji, null);
       assert.ok(ended.deleted_at);
       assert.equal((await database.query(`SELECT count(*)::int AS count FROM account_notices WHERE user_id=$1 AND kind='child_profile_age_limit'`, [account])).rows[0].count, 2);
       const jobs = (await database.query(`SELECT payload::text AS payload FROM notification_outbox WHERE recipient_user_id=$1 AND kind='account_lifecycle_notice'`, [account])).rows;

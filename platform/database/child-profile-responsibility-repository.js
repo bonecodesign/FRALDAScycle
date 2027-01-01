@@ -47,7 +47,7 @@ export function createChildProfileResponsibilityRepository(database){return Obje
     if(input.outcome==='restore')await client.query(`UPDATE child_profiles SET responsibility_suspended_at=NULL,
       personalization_enabled=COALESCE(responsibility_previous_personalization,false),responsibility_previous_personalization=NULL,updated_at=now()
       WHERE id=$1 AND deleted_at IS NULL`,[dispute.profile_id]);
-    else await client.query(`UPDATE child_profiles SET birth_date=NULL,personalization_enabled=false,deleted_at=now(),
+    else await client.query(`UPDATE child_profiles SET birth_date=NULL,emoji=NULL,personalization_enabled=false,deleted_at=now(),
       responsibility_suspended_at=NULL,responsibility_previous_personalization=NULL,responsibility_ended_reason='dispute_confirmed',version=version+1,updated_at=now()
       WHERE id=$1 AND deleted_at IS NULL`,[dispute.profile_id]);
     const row=(await client.query(`UPDATE child_profile_responsibility_disputes SET status='resolved',decided_by=$2,outcome=$3,

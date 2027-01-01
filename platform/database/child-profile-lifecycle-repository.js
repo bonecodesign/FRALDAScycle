@@ -41,7 +41,7 @@ export function createChildProfileLifecycleRepository(database) {
              ON CONFLICT(profile_id,event_type) DO NOTHING
              RETURNING profile_id,account_id
            ), ended AS (
-             UPDATE child_profiles p SET birth_date=NULL,personalization_enabled=false,
+             UPDATE child_profiles p SET birth_date=NULL,emoji=NULL,personalization_enabled=false,
                lifecycle_ended_reason='age_limit',deleted_at=now(),updated_at=now(),version=version+1
              FROM inserted i WHERE p.id=i.profile_id
              RETURNING p.id,p.account_id,p.version
