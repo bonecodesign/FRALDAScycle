@@ -116,7 +116,7 @@ export function createRestorePlan(env = process.env) {
   });
 }
 
-export function executePlan(plan, { spawnImpl = spawn, parentEnv = process.env, timeoutMs = 120_000 } = {}) {
+export function executePlan(plan, { spawnImpl = spawn, parentEnv = process.env, timeoutMs = 120_000, quiet = false } = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
     throw new Error("PostgreSQL command timeout must be a positive integer");
   }
@@ -127,7 +127,7 @@ export function executePlan(plan, { spawnImpl = spawn, parentEnv = process.env, 
     let child;
     try {
       child = spawnImpl(plan.command, plan.args, {
-        stdio: "inherit",
+        stdio: quiet ? "ignore" : "inherit",
         env: { ...inheritedEnv, ...plan.env },
         shell: false,
         umask: 0o077,
