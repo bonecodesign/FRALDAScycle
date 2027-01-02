@@ -16,12 +16,16 @@ O plano técnico legado `FC-CLOSURE-RETENTION-1` e o campo de código `approvedG
 | Documento de disputa familiar | Até 30 dias após decisão | Decidido internamente | Decisão #25. Acesso restrito e eliminação real precisam de prova. |
 | Cópia de certidão de entregador | Até 30 dias após verificação humana | Decidido internamente | Decisão #41. Necessidade e proporcionalidade, armazenamento e descarte seguem gates aplicáveis. |
 | Artefato de exportação | Disponível por 7 dias | Decidido internamente | Decisão #15. Geração e armazenamento real permanecem desligados. |
-| Logs técnicos e IP | Proposta de 30 dias; IP integral até 7 dias e depois mascarado | Proposta, falta decisão | Confirmar necessidade por finalidade e sistemas; não presumir validade jurídica uniforme. |
-| Eventos individuais de marketing e navegação | Proposta de 30 dias para eventos; navegação autorizada até 90 dias | Proposta, falta decisão | Confirmar escopo e necessidade, mantendo consentimento separado e revogável. Faixa etária permanece apenas interna. |
-| Registros financeiros | Proposta de 5 anos | Proposta, falta decisão | Requer identificar obrigações efetivas e validação contábil/jurídica antes de decisão final. Não usar como prazo genérico para todos os dados. |
+| Logs técnicos e IP | Proposta de 30 dias; IP integral até 7 dias e depois mascarado | Aprovado provisoriamente em 02/01/2027 | Confirmar necessidade por finalidade e sistemas; não presumir validade jurídica uniforme. |
+| Eventos individuais de marketing e navegação | Proposta de 30 dias para eventos; navegação autorizada até 90 dias | Aprovado provisoriamente em 02/01/2027 | Confirmar escopo e necessidade, mantendo consentimento separado e revogável. Faixa etária permanece apenas interna. |
+| Registros financeiros | Proposta de 5 anos | Aprovado provisoriamente em 02/01/2027 | Requer identificar obrigações efetivas e validação contábil/jurídica antes de decisão final. Não usar como prazo genérico para todos os dados. |
 | Conta adulta, endereço, suporte, transações e registros de fornecedor | Sem prazo único consolidado | Falta inventário e decisão por finalidade | Separar obrigações operacionais/financeiras, disputa e direitos; não aplicar retenção global nem purga automática. |
 
-## Próximo pacote de decisão do fundador
+## Aprovação provisória em 02/01/2027
+
+O fundador aprovou o pacote como diretriz interna provisória, sujeito à validação jurídica e contábil, com implementação e testes exclusivamente isolados e sem excluir dados reais. Registro na issue #339, comentário 8305356756. O planejador existente incorpora os cinco prazos numéricos como metadados imutáveis e mantém executionAllowed e automaticErasureAllowed falsos. Os valores legados não autorizam execução. Os marcos iniciais e categorias sem prazo consolidado exigem complementação. Nenhum expurgo foi implementado por esta alteração.
+
+## Complementação pendente
 
 Decidir em conjunto, depois de completar o mapa finalidade × dado × sistema × operador × marco inicial:
 1. logs técnicos/IP;
