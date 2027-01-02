@@ -53,3 +53,45 @@ Três novos arquivos integralmente examinados/processados (manifesto, FC597, rea
 - platform/database/payment-repository.js (a9bf77bb6cb907713dbf9e6859012777e65d43d8): parcial 0–6000/46433; reserva/liberação e reembolso de carteira, bloqueio de linha, lançamentos idempotentes, auditoria e fila de reembolso.
 ### Retomada
 Seis leituras integrais adicionais, 23 acumuladas. Continuar payment-service e payment-repository a partir de 6000, runtime, migrações posteriores, evidências efetivas de execução PagBank, 30 FC-LEG e seis complementares ainda pendentes, trechos FC-GATE e marcos. Sem testes novos, alteração funcional ou promoção de status.
+
+## Bloco 05 — 2027-01-01
+Leitura integral das 30 minutas atuais em platform/docs/legal, inventário confirmado pela PR #227. Blobs por documento:
+- FC-LEG-01: 7d5c30dd00c422090d932e190994beb9dc46d70f
+- FC-LEG-02: e800bf3a6f98948c9c73a88cb37749f91533153b
+- FC-LEG-03: eb79f04e12c59e35e5cdb0803cc988034a66f8f5
+- FC-LEG-04: 6001af37d509088da2f2631e00d4a7b5fbe788f1
+- FC-LEG-05: 8f13ec5d033d0878e3c609775bba752c5cc96890
+- FC-LEG-06: a3c95c33bf5b94a93d6685a5dca87c7a5f38d128
+- FC-LEG-07: e0672d87d4e3f4965212455fa16d5a7f19a4f39b
+- FC-LEG-08: deebf46dc3d2c7ce07d3706ba1ab1c1422dd042b
+- FC-LEG-09: 1489574aac03cedf7a890fc87e3a2722aeab0263
+- FC-LEG-10: c7e0f366831174d168a4e7700c6dfb798e5b31c1
+- FC-LEG-11: 6181e2d2b79dd1a44c1817e87a2e93c342ec15d7
+- FC-LEG-12: 8f5b07e457c3753fe143a06f585aa067f0e05cd0
+- FC-LEG-13: 4b5f5fdc640e694fe1d54b0367d054e569b2013c
+- FC-LEG-14: d1cff339a05a7b2a095688dc3b64d024cdddd1c9
+- FC-LEG-15: 4b3e71d1791f55bca64e9c744dc3cddebe87b884
+- FC-LEG-16: a519f99f50a2b4f618e43f927cc1e10fdfb81482
+- FC-LEG-17: 84b89c75f9dd7937cf4e6ab4b74e02ee66aafd02
+- FC-LEG-18: 3ebd9b56e1a098815be3491adeb7c75ace2db790
+- FC-LEG-19: a7a3610240084d2e07207878d0fbd5ef6e767bdb
+- FC-LEG-20: 7ddd4dec92f6595f442c8b661a451732e720db3d
+- FC-LEG-21: d6b04fc38a9240129e1992d5f19b5049e209d9fb
+- FC-LEG-22: 6c618ea3daad95e5309a8589f9aceecb5ab530a2
+- FC-LEG-23: 0e62794b19ae9605ca03d1d1c8c80fb922a048e0
+- FC-LEG-24: d7e4b406e46e7b3b889aa3859551229d3cec4d1d
+- FC-LEG-25: f375b295ed5fb6f57975c46a6e0bd71b8dd2ddcf
+- FC-LEG-26: c82b5bd71234740b4431bb7c6b23085024e77ddd
+- FC-LEG-27: cecfe9d6ce4c48600cbed2ece8932243ef02eb3b
+- FC-LEG-28: b86cc90154ac5d03eef311e15b2b9675e385bfff
+- FC-LEG-29: 933637649dfcd56188cfca21e0ec9710feb244e0
+- FC-LEG-30: 76da392295d16de567cf51320fb822e7c890669a
+### Síntese e confrontos
+- 01–05: cadastro incompleto 24h, anúncios 30 dias, teto 99,99% na minuta (confrontar regra comercial posterior), doação institucional gratuita, cookies opcionais recusáveis. 04 prevê três anúncios ativos no piloto e três unidades comuns/cinco Premium por anúncio; conferir limite Premium vigente.
+- 06–10: sem autocustódia, conciliação antes de débito definitivo, reembolso à origem quando possível, Premium 14,90 e carência três dias; Lalamove preferencial, sem retirada comprador/Correios; autonomia real de entregadores.
+- 11–15: certidão purgada até 30 dias da verificação humana, recurso distinto cinco dias úteis; instituições verificadas; FC-LEG-13 distingue remoção manual do último perfil e expiração aos 13 anos com relevância geral, resolvendo distinção conceitual anteriormente sinalizada; ROPA 12 atividades hipotéticas, RIPD modelo não concluído.
+- 16–20: retenção por categoria; divergência textual entre 02/13 (histórico 12 meses como proposta) e 16 (decidido #24), consultar registro 30/12 antes de consolidar. Exportação 24h, link sete dias, limite antifraude não restringe direitos legais. Incidentes caso a caso; DPA não assinado. Asaas histórico em 20 superado pela prioridade PagBank documentada.
+- 21–25: suporte e recurso, licença limitada sem treinamento IA, cache 24h/backups 30 dias, acesso pós-operação sete dias; marketing separado, revogação meta 24h; GMV não equivale receita própria; aprovações profissionais distintas do fundador.
+- 26–30: WCAG 2.1 AA meta, piloto BH convite sem dinheiro real, matriz preliminar de riscos, autoridades com prazos legais prevalecentes, checklist NO-GO. Nenhuma minuta vigente ou homologada.
+### Retomada
+53 arquivos integrais acumulados (23+30). Seis complementares, FC-GATE, serviços financeiros a partir de 6000, runtime, migrações, marcos e logs efetivos PagBank permanecem pendentes. Nenhuma alteração funcional ou teste novo.
