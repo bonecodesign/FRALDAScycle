@@ -29,6 +29,12 @@ export function buildAccountClosureRetentionPlan(inventory) {
     version: ACCOUNT_CLOSURE_RETENTION_VERSION,
     ...(classified ? { contentReview } : {}),
     policyStatus: "pending_professional_review",
+    internalDirectiveStatus: "provisionally_approved",
+    internalDirectiveReference: "https://github.com/bonecodesign/FRALDAScycle/issues/339#issuecomment-8305356756",
+    // Only these durations have provisional approval. Event anchors remain to be validated.
+    provisionalRetention: Object.freeze({ technicalLogsDays: 30, fullIpDays: 7, marketingEventsDays: 30, navigationDays: 90, financialYears: 5 }),
+    unresolvedCategories: Object.freeze(["adult_account", "addresses", "support_tickets", "transactions", "provider_records"]),
+    legacyDurationsAreExecutionAuthority: false,
     executionAllowed: false,
     automaticErasureAllowed: false,
     categories: [
