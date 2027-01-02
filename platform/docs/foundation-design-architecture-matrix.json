@@ -1,0 +1,1130 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2027-01-02",
+  "purpose": "Inventário complementar de evidências, sem ampliar os 70 requisitos.",
+  "operationalMatrix": "platform/docs/requirements-matrix.json",
+  "globalPercentage": null,
+  "percentageRule": "Calcular apenas dentro de um conjunto com critérios e denominador explícitos. Não somar rotas, critérios visuais e requisitos operacionais.",
+  "sources": [
+    {
+      "path": "OWNERSHIP.md",
+      "blobSha": "87e2efdc69802544a67eab306048c24193706f3d"
+    },
+    {
+      "path": "README.md",
+      "blobSha": "166d60c2d27740f8e1de2ab27663e58673d6dd43"
+    },
+    {
+      "path": "RELATORIO_AUDITORIA_FINAL.md",
+      "blobSha": "6c8fb07eea34b99f9f0433c6b962fbb0203db985"
+    },
+    {
+      "path": "platform/docs/ux-readiness-2026-10-01.md",
+      "blobSha": "9c2b9f751eaff8b306e3384180a694971c51b5c2"
+    },
+    {
+      "path": "platform/docs/visual-fidelity/MATRIZ_CONFORMIDADE_VISUAL.md",
+      "blobSha": "2e22c146af1b3ea726369a4fb764c98b83effa18"
+    },
+    {
+      "path": "architecture/README.md",
+      "blobSha": "0751be398f4ea8b4878972903c2bcd7d4e3d2d0d"
+    },
+    {
+      "path": "architecture/migration-manifest.json",
+      "blobSha": "75517a9c8c7a185fafbf0a9c55deb790ba11e5bd"
+    },
+    {
+      "path": "platform/docs/product-readiness-plan.md",
+      "blobSha": "f12aae7b95838c6276bb59383bb4c4ffeacf03d5"
+    },
+    {
+      "path": "platform/database/README.md",
+      "blobSha": "033e39bcd9049faeacd9e4541208cb1a906dbc4d"
+    },
+    {
+      "path": "platform/apps/site/source.json",
+      "blobSha": "162fee83368999c57318d1a885bc1b082d9c29f9"
+    },
+    {
+      "path": "platform/apps/app/source.json",
+      "blobSha": "25835d169ed44bf80e4ed1b2d0ccd2ef55854e68"
+    },
+    {
+      "path": "platform/apps/admin/source.json",
+      "blobSha": "e1d945924be093f16f794c9d4efac0c8a29531b3"
+    }
+  ],
+  "visualCriteria": [
+    {
+      "id": "DS-01",
+      "criterion": "Paleta semântica consolidada",
+      "boards": "7–8, 16, 21–24",
+      "evidence": "`platform/packages/ui/tokens.css`",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "DS-02",
+      "criterion": "Poppins em títulos e Inter na interface",
+      "boards": "7–9, 16, 21",
+      "evidence": "`tokens.css` e fontes das superfícies",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "DS-03",
+      "criterion": "Escala 4px, raios e sombras",
+      "boards": "7, 11–13, 16, 21–24",
+      "evidence": "`tokens.css`",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "DS-04",
+      "criterion": "Estados, foco, alvo mínimo e contraste AA",
+      "boards": "9–12, 15, 17, 22–25",
+      "evidence": "tokens e testes de contrato",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "DS-05",
+      "criterion": "Movimento 150–300ms e redução de movimento",
+      "boards": "7, 12, 18, 21–23",
+      "evidence": "`tokens.css`",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "ST-01",
+      "criterion": "Cabeçalho institucional completo",
+      "boards": "30–45",
+      "evidence": "`platform/apps/site/index.html`",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "ST-02",
+      "criterion": "Hero e CTAs normativos",
+      "boards": "30–45",
+      "evidence": "`platform/apps/site/index.html`",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "ST-03",
+      "criterion": "Como funciona e categorias",
+      "boards": "46–48",
+      "evidence": "Site e catálogo",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "ST-04",
+      "criterion": "Bloco de doação com regra higiênica",
+      "boards": "46–48",
+      "evidence": "Site",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "ST-05",
+      "criterion": "Rodapé e responsividade",
+      "boards": "21–24, 46–48",
+      "evidence": "Site e CSS compartilhado",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-01",
+      "criterion": "Splash e onboarding",
+      "boards": "30–45",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-02",
+      "criterion": "Login, cadastro, recuperação e OTP",
+      "boards": "40–45",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-03",
+      "criterion": "Home e navegação inferior com 5 itens",
+      "boards": "14, 40–48",
+      "evidence": "protótipo App",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-04",
+      "criterion": "Busca, filtros e resultados",
+      "boards": "46–48",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-05",
+      "criterion": "Detalhes, perfil, favoritos e publicação",
+      "boards": "46–48",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-06",
+      "criterion": "Negociação e comunicação protegida",
+      "boards": "49–51",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-07",
+      "criterion": "Pagamentos permitidos e transparência",
+      "boards": "52–60",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AP-08",
+      "criterion": "Logística e rastreamento",
+      "boards": "61–62",
+      "evidence": "protótipo App",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-01",
+      "criterion": "Acesso administrativo e RBAC",
+      "boards": "63",
+      "evidence": "Admin e testes RBAC",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-02",
+      "criterion": "Navegação agrupada por módulos",
+      "boards": "63–64",
+      "evidence": "Admin",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-03",
+      "criterion": "Dashboard e indicadores sintéticos rotulados",
+      "boards": "63–64",
+      "evidence": "Admin",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-04",
+      "criterion": "Gestão, moderação, auditoria e alertas",
+      "boards": "63–65",
+      "evidence": "Admin",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-05",
+      "criterion": "Relatórios, exportação e inteligência",
+      "boards": "64",
+      "evidence": "Admin",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "AD-06",
+      "criterion": "Estados vazios, erro, carregamento e responsividade",
+      "boards": "15, 22–25, 63–65",
+      "evidence": "Admin e CSS",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "RG-01",
+      "criterion": "Proibição de fluxos e integrações não aprovados",
+      "boards": "52–60 + normas",
+      "evidence": "testes de plataforma",
+      "sourceStatus": "Implementado",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    },
+    {
+      "id": "RG-02",
+      "criterion": "Dados exclusivamente sintéticos e rotulados",
+      "boards": "19, 25, 63–68",
+      "evidence": "rótulos globais em Site, App e Admin + contrato automatizado",
+      "sourceStatus": "Em validação",
+      "currentAcceptance": "nao_reavaliado",
+      "next": "Comparar captura atual com prancha e registrar teste e aceite."
+    }
+  ],
+  "routes": [
+    {
+      "surface": "site",
+      "route": "/site/home",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/search",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/detail",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/seller",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/favorites",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/publish",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/impact",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/help",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/login",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/component-states",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/advanced-components",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/design-tokens",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/responsive-lab",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/accessibility-lab",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "site",
+      "route": "/site/motion-lab",
+      "source": "platform/apps/site/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/splash",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/onboarding",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/login",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/register",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/recovery",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/verify",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/home",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/search",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/favorites",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-1",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-2",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-3",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-4",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-5",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-6",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-7",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/publish-8",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/chat",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/safety",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/negotiation-evidence",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/payment",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/payment-success",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/wallet",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/wallet-cards",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/refund",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/dispute",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery-options",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery-reschedule",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery-proof",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery-confirm",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/delivery-rate",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/auth-error",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/auth-locked",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/auth-offline",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/notifications",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/notification-settings",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/profile",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/profile-ads",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/profile-history",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/profile-reviews",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/addresses",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/settings",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/data-export",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/account-closure",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/my-impact",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/help",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/state-offline",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/state-permission",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/state-removed",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "courier",
+      "route": "/courier/home",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "courier",
+      "route": "/courier/job",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "courier",
+      "route": "/courier/route",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "courier",
+      "route": "/courier/proof",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "courier",
+      "route": "/courier/history",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/listing",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "app",
+      "route": "/app/exchange",
+      "source": "platform/apps/app/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/dashboard",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/users",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/roles",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/ads",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/operations",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/work-items",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/finance",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/logistics",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/reports",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/data",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/forecast",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/alerts",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/infrastructure",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/security",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/moderation",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/audit",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/settings",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/partnerships",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/innovation",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    },
+    {
+      "surface": "admin",
+      "route": "/admin/launch",
+      "source": "platform/apps/admin/source.json",
+      "inventoryStatus": "documentado",
+      "visualAcceptance": "nao_reavaliado",
+      "runtimeAcceptance": "nao_reavaliado",
+      "productionStatus": "nao_comprovado"
+    }
+  ],
+  "limitations": [
+    "Inventário de rotas extraído dos três source.json, sem afirmar cobertura integral do roteador atual.",
+    "Percentuais históricos não equivalem a aprovação estética atual.",
+    "Nenhuma tela foi renderizada nesta organização documental.",
+    "Propostas e reservas citadas em fontes antigas dependem da decisão vigente de produto e não devem ser reintroduzidas."
+  ]
+}
